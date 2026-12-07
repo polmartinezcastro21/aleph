@@ -1,0 +1,169 @@
+"""Tablas de la base de datos.
+
+- Compartidas por todos los usuarios: instruments, prices.
+- De cada usuario: portfolios (y sus transactions y target_allocations), watchlist.
+Las posiciones (lo que tienes) no se guardan: se calculan a partir de transactions.
+"""
+
+import enum
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+class InstrumentType(enum.StrEnum):
+    FUND = "fund"  # fondo de inversión
+    ETF = "etf"
+    STOCK = "stock"  # acción
+
+
+class TransactionType(enum.StrEnum):
+    BUY = "buy"
+    SELL = "sell"
+    # Dividendo: quantity = participaciones con derecho, price = importe por participación.
+    DIVIDEND = "dividend"
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str | None] = mapped_column(String(255), unique=True)
+    base_currency: Mapped[str] = mapped_column(String(3), default="EUR")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    portfolios: Mapped[list["Portfolio"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+class Instrument(Base):
+    __tablename__ = "instruments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    type: Mapped[InstrumentType] = mapped_column(
+        Enum(InstrumentType, name="instrument_type", values_callable=lambda e: [m.value for m in e])
+    )
+    isin: Mapped[str] = mapped_column(String(12), unique=True)
+    # Código con el que lo encuentra la fuente de datos (p. ej. "AMP.MC").
+    ticker: Mapped[str | None] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(200))
+    currency: Mapped[str] = mapped_column(String(3), default="EUR")
+    market: Mapped[str | None] = mapped_column(String(50))
+    manager: Mapped[str | None] = mapped_column(String(100))  # gestora (fondos/ETFs)
+    sector: Mapped[str | None] = mapped_column(String(100))  # acciones
+    expense_ratio: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))  # comisión anual en %
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (CheckConstraint("char_length(isin) = 12", name="isin_length"),)
+
+
+class Price(Base):
+    """Precio de cierre (o valor liquidativo, en fondos) de un instrumento en un día."""
+
+    __tablename__ = "prices"
+
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), primary_key=True
+    )
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    close: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+
+    __table_args__ = (CheckConstraint("close > 0", name="close_positive"),)
+
+
+class Portfolio(Base):
+    __tablename__ = "portfolios"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    broker: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    user: Mapped[User] = relationship(back_populates="portfolios")
+    transactions: Mapped[list["Transaction"]] = relationship(
+        back_populates="portfolio", cascade="all, delete-orphan"
+    )
+    target_allocations: Mapped[list["TargetAllocation"]] = relationship(
+        cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (UniqueConstraint("user_id", "name", name="portfolio_name_per_user"),)
+
+
+class Transaction(Base):
+    __tablename__ = "transactions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    portfolio_id: Mapped[int] = mapped_column(
+        ForeignKey("portfolios.id", ondelete="CASCADE"), index=True
+    )
+    # RESTRICT: no se puede borrar un instrumento que aparece en operaciones.
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id", ondelete="RESTRICT"))
+    type: Mapped[TransactionType] = mapped_column(
+        Enum(
+            TransactionType, name="transaction_type", values_callable=lambda e: [m.value for m in e]
+        )
+    )
+    date: Mapped[date] = mapped_column(Date)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+    price: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+    fees: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0"))
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    portfolio: Mapped[Portfolio] = relationship(back_populates="transactions")
+    instrument: Mapped[Instrument] = relationship()
+
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint("price >= 0", name="price_not_negative"),
+        CheckConstraint("fees >= 0", name="fees_not_negative"),
+    )
+
+
+class TargetAllocation(Base):
+    """Porcentaje objetivo de cada instrumento dentro de una cartera."""
+
+    __tablename__ = "target_allocations"
+
+    portfolio_id: Mapped[int] = mapped_column(
+        ForeignKey("portfolios.id", ondelete="CASCADE"), primary_key=True
+    )
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="RESTRICT"), primary_key=True
+    )
+    percent: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+
+    __table_args__ = (CheckConstraint("percent > 0 AND percent <= 100", name="percent_range"),)
+
+
+class WatchlistItem(Base):
+    """Instrumentos que un usuario sigue aunque no los tenga."""
+
+    __tablename__ = "watchlist"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), primary_key=True
+    )
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
