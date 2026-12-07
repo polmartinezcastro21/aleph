@@ -13,7 +13,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # 2. Backend (API) en una ventana nueva, en http://localhost:8000
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$raiz\backend'; uv run alembic upgrade head; uv run uvicorn app.main:app --reload --port 8000"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$raiz\backend'; uv run alembic upgrade head; Write-Host 'Actualizando precios...'; uv run python -m app.cli update; uv run uvicorn app.main:app --reload --port 8000"
 
 # 3. Frontend en una ventana nueva, en http://localhost:5173
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$env:Path += ';$herramientas\node'; cd '$raiz\frontend'; npm run dev"

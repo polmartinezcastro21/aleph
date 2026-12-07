@@ -17,7 +17,9 @@ from app.models import (
 
 def crear_datos(session):
     user = User(name="Pol")
-    fondo = Instrument(type=InstrumentType.FUND, isin="IE00B03HD191", name="Fondo de prueba")
+    fondo = Instrument(
+        type=InstrumentType.FUND, isin="IE00B03HD191", ticker="FONDO", name="Fondo de prueba"
+    )
     cartera = Portfolio(user=user, name="MyInvestor", broker="MyInvestor")
     session.add_all([user, fondo, cartera])
     session.flush()
@@ -61,6 +63,6 @@ def test_no_se_permiten_cantidades_negativas(session):
 
 
 def test_isin_debe_tener_12_caracteres(session):
-    session.add(Instrument(type=InstrumentType.STOCK, isin="ES123", name="Mal ISIN"))
+    session.add(Instrument(type=InstrumentType.STOCK, isin="ES123", ticker="X", name="Mal ISIN"))
     with pytest.raises(IntegrityError):
         session.flush()

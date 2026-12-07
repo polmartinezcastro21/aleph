@@ -32,7 +32,24 @@ cartera/
 
 Luego abre http://localhost:5173. La documentación interactiva de la API está en http://localhost:8000/docs.
 
+## Datos de mercado
+
+Los precios salen de Yahoo Finance (gratis, vía `yfinance`). Cada carga pasa un control de
+calidad (precios vacíos o negativos, fechas futuras, saltos y huecos sospechosos) y queda
+registrada en la tabla `price_ingestions`. `iniciar.ps1` actualiza los precios al arrancar.
+
+```powershell
+cd backend
+uv run python -m app.cli add IE00B03HD191              # alta por ISIN
+uv run python -m app.cli add IWDA.AS --isin IE00B4L5Y983  # alta por ticker
+uv run python -m app.cli update                        # actualizar todos los precios
+uv run python -m app.cli list
+```
+
 ## Tests
+
+Los tests usan una base de datos aparte (`cartera_test`) y una fuente de datos falsa, así que no
+necesitan internet ni tocan los datos reales.
 
 ```powershell
 cd backend

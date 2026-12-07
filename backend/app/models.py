@@ -60,9 +60,11 @@ class Instrument(Base):
     type: Mapped[InstrumentType] = mapped_column(
         Enum(InstrumentType, name="instrument_type", values_callable=lambda e: [m.value for m in e])
     )
-    isin: Mapped[str] = mapped_column(String(12), unique=True)
-    # Código con el que lo encuentra la fuente de datos (p. ej. "AMP.MC").
-    ticker: Mapped[str | None] = mapped_column(String(32))
+    # Opcional: la fuente de datos no siempre lo da (p. ej. en acciones).
+    isin: Mapped[str | None] = mapped_column(String(12), unique=True)
+    # De dónde salen los precios y con qué código los encuentra (p. ej. "yahoo" + "AMP.MC").
+    data_source: Mapped[str] = mapped_column(String(20), default="yahoo")
+    ticker: Mapped[str] = mapped_column(String(32))
     name: Mapped[str] = mapped_column(String(200))
     currency: Mapped[str] = mapped_column(String(3), default="EUR")
     market: Mapped[str | None] = mapped_column(String(50))
@@ -71,7 +73,10 @@ class Instrument(Base):
     expense_ratio: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))  # comisión anual en %
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    __table_args__ = (CheckConstraint("char_length(isin) = 12", name="isin_length"),)
+    __table_args__ = (
+        CheckConstraint("char_length(isin) = 12", name="isin_length"),
+        UniqueConstraint("data_source", "ticker", name="ticker_per_source"),
+    )
 
 
 class Price(Base):
@@ -84,8 +89,36 @@ class Price(Base):
     )
     date: Mapped[date] = mapped_column(Date, primary_key=True)
     close: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+    # Precio ajustado por dividendos y splits: sirve para calcular la rentabilidad total.
+    adj_close: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
 
     __table_args__ = (CheckConstraint("close > 0", name="close_positive"),)
+
+
+class IngestionStatus(enum.StrEnum):
+    OK = "ok"
+    WARNING = "warning"  # se guardó, pero con avisos de calidad
+    ERROR = "error"
+
+
+class PriceIngestion(Base):
+    """Registro de cada actualización de precios: qué se descargó y qué problemas hubo."""
+
+    __tablename__ = "price_ingestions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), index=True
+    )
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[IngestionStatus] = mapped_column(
+        Enum(
+            IngestionStatus, name="ingestion_status", values_callable=lambda e: [m.value for m in e]
+        )
+    )
+    rows_saved: Mapped[int] = mapped_column(default=0)
+    message: Mapped[str | None] = mapped_column(Text)
 
 
 class Portfolio(Base):

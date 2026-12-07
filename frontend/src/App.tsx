@@ -1,35 +1,40 @@
 import { useEffect, useState } from 'react'
 import './App.css'
-
-type Health = { status: string; database: string }
+import { api } from './api'
+import { Market } from './pages/Market'
 
 function App() {
-  const [health, setHealth] = useState<Health | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [backendOk, setBackendOk] = useState<boolean | null>(null)
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(setHealth)
-      .catch((e: Error) => setError(e.message))
+    api
+      .health()
+      .then(() => setBackendOk(true))
+      .catch(() => setBackendOk(false))
   }, [])
 
   return (
-    <main className="app">
-      <h1>Cartera</h1>
-      <p className="subtitle">Seguimiento de inversiones y análisis de mercado</p>
-      <section className="status">
-        <h2>Estado del sistema</h2>
-        {error && <p className="bad">No se puede conectar con el backend ({error})</p>}
-        {!error && !health && <p>Comprobando…</p>}
-        {health && (
-          <ul>
-            <li className="ok">API: {health.status}</li>
-            <li className="ok">Base de datos: {health.database}</li>
-          </ul>
+    <>
+      <header className="topbar">
+        <span className="brand">Cartera</span>
+        <nav>
+          <a className="active">Mercado</a>
+        </nav>
+        <span
+          className={`dot ${backendOk ? 'on' : backendOk === false ? 'off' : ''}`}
+          title={backendOk ? 'Conectado' : 'Sin conexión con el backend'}
+        />
+      </header>
+      <main className="app">
+        {backendOk === false ? (
+          <p className="banner bad">
+            No se puede conectar con el backend. ¿Está arrancado? (scripts\iniciar.ps1)
+          </p>
+        ) : (
+          <Market />
         )}
-      </section>
-    </main>
+      </main>
+    </>
   )
 }
 
