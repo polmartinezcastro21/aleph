@@ -32,6 +32,11 @@ class InstrumentType(enum.StrEnum):
     STOCK = "stock"  # acción
 
 
+class PortfolioKind(enum.StrEnum):
+    REAL = "real"
+    PRACTICE = "practice"  # cartera de práctica, con dinero ficticio
+
+
 class TransactionType(enum.StrEnum):
     BUY = "buy"
     SELL = "sell"
@@ -128,6 +133,11 @@ class Portfolio(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(100))
     broker: Mapped[str | None] = mapped_column(String(100))
+    kind: Mapped[PortfolioKind] = mapped_column(
+        Enum(PortfolioKind, name="portfolio_kind", values_callable=lambda e: [m.value for m in e]),
+        default=PortfolioKind.REAL,
+        server_default=PortfolioKind.REAL.value,
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     user: Mapped[User] = relationship(back_populates="portfolios")
