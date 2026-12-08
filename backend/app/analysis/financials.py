@@ -47,6 +47,31 @@ CONCEPTS: dict[str, tuple[str, ...]] = {
 }
 
 
+# Lo mismo para los informes oficiales ESEF, que usan los conceptos de las normas IFRS.
+ESEF_CONCEPTS: dict[str, tuple[str, ...]] = {
+    "revenue": ("ifrs-full:Revenue", "ifrs-full:RevenueFromContractsWithCustomers"),
+    "gross_profit": ("ifrs-full:GrossProfit",),
+    "operating_income": ("ifrs-full:ProfitLossFromOperatingActivities",),
+    "ebit": ("ifrs-full:ProfitLossFromOperatingActivities",),
+    "net_income": ("ifrs-full:ProfitLossAttributableToOwnersOfParent", "ifrs-full:ProfitLoss"),
+    "pretax_income": ("ifrs-full:ProfitLossBeforeTax",),
+    "interest_expense": ("ifrs-full:FinanceCosts",),
+    "depreciation": ("ifrs-full:DepreciationAndAmortisationExpense",),
+    "total_assets": ("ifrs-full:Assets",),
+    "current_assets": ("ifrs-full:CurrentAssets",),
+    "total_liabilities": ("ifrs-full:Liabilities",),
+    "current_liabilities": ("ifrs-full:CurrentLiabilities",),
+    "equity": ("ifrs-full:EquityAttributableToOwnersOfParent", "ifrs-full:Equity"),
+    "total_equity_with_minorities": ("ifrs-full:Equity",),
+    "retained_earnings": ("ifrs-full:RetainedEarnings",),
+    "cash": ("ifrs-full:CashAndCashEquivalents",),
+    "net_ppe": ("ifrs-full:PropertyPlantAndEquipment",),
+    "receivables": ("ifrs-full:TradeAndOtherCurrentReceivables",),
+    "operating_cash_flow": ("ifrs-full:CashFlowsFromUsedInOperatingActivities",),
+    "capex": ("ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",),
+    "dividends_paid": ("ifrs-full:DividendsPaidClassifiedAsFinancingActivities",),
+}
+
 # Partidas que no son dinero y no se convierten de moneda.
 NON_MONETARY = {*CONCEPTS["shares"], *CONCEPTS["tax_rate"]}
 
@@ -56,6 +81,7 @@ class Financials:
     """Cuentas anuales: {fecha de cierre: {partida: valor}}. Años ordenados del más reciente."""
 
     by_year: dict[date, dict[str, float]] = field(default_factory=dict)
+    concepts: dict[str, tuple[str, ...]] = field(default_factory=lambda: CONCEPTS)
 
     @property
     def years(self) -> list[date]:
@@ -65,7 +91,7 @@ class Financials:
         if year is None or year not in self.by_year:
             return None
         items = self.by_year[year]
-        for name in CONCEPTS[concept]:
+        for name in self.concepts.get(concept, ()):
             if name in items:
                 return items[name]
         return None
@@ -83,8 +109,16 @@ class Financials:
             {
                 y: {k: v if k in NON_MONETARY else v * rate for k, v in items.items()}
                 for y, items in self.by_year.items()
-            }
+            },
+            self.concepts,
         )
+
+    def on_or_near(self, concept: str, day: date, tolerance_days: int = 10) -> float | None:
+        """Valor del ejercicio que cierra en `day` (con unos días de margen entre fuentes)."""
+        for y in self.by_year:
+            if abs((y - day).days) <= tolerance_days:
+                return self.get(concept, y)
+        return None
 
     def series(self, concept: str) -> list[tuple[date, float]]:
         """Histórico del concepto, del año más antiguo al más reciente."""

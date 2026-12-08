@@ -67,6 +67,8 @@ class Instrument(Base):
     )
     # Opcional: la fuente de datos no siempre lo da (p. ej. en acciones).
     isin: Mapped[str | None] = mapped_column(String(12), unique=True)
+    # Identificador mundial de entidades legales: enlaza con los informes oficiales (ESEF).
+    lei: Mapped[str | None] = mapped_column(String(20), unique=True)
     # De dónde salen los precios y con qué código los encuentra (p. ej. "yahoo" + "AMP.MC").
     data_source: Mapped[str] = mapped_column(String(20), default="yahoo")
     ticker: Mapped[str] = mapped_column(String(32))
@@ -348,3 +350,17 @@ class FxRate(Base):
     currency: Mapped[str] = mapped_column(String(3), primary_key=True)
     date: Mapped[date] = mapped_column(Date, primary_key=True)
     eur_per_unit: Mapped[Decimal] = mapped_column(Numeric(20, 10))
+
+
+class EsefFiling(Base):
+    """Informe anual oficial (formato ESEF) ya procesado, para no volver a descargarlo."""
+
+    __tablename__ = "esef_filings"
+
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), primary_key=True
+    )
+    period_end: Mapped[date] = mapped_column(Date, primary_key=True)
+    url: Mapped[str] = mapped_column(String(300))
+    facts_saved: Mapped[int] = mapped_column(default=0)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

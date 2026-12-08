@@ -14,6 +14,7 @@ import sys
 from sqlalchemy import func, select
 
 from app.db import SessionLocal
+from app.fundamentals.esef_ingestion import update_esef_universe
 from app.fundamentals.ingestion import load_universe, update_universe
 from app.fundamentals.yahoo import YahooFundamentals
 from app.market_data.fx import update_fx
@@ -91,6 +92,16 @@ def cmd_fx(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_esef(args: argparse.Namespace) -> int:
+    with SessionLocal() as session:
+        results = update_esef_universe(session, args.code)
+        errors = [(i.ticker, m) for i, s, m in results if s == "error"]
+    print(f"Terminado: {len(results)} empresas con informe oficial, {len(errors)} con error")
+    for ticker, message in errors:
+        print(f"  {ticker}: {message[:150]}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cartera", description="Datos de mercado de Cartera")
     sub = parser.add_subparsers(required=True)
@@ -113,6 +124,10 @@ def main(argv: list[str] | None = None) -> int:
     p_fun.set_defaults(func=cmd_fundamentals)
 
     sub.add_parser("fx", help="Actualizar tipos de cambio a euros").set_defaults(func=cmd_fx)
+
+    p_esef = sub.add_parser("esef", help="Descargar los informes anuales oficiales (ESEF)")
+    p_esef.add_argument("code", nargs="?", default="es")
+    p_esef.set_defaults(func=cmd_esef)
 
     args = parser.parse_args(argv)
     return args.func(args)

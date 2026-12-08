@@ -80,6 +80,9 @@ export type CompanyDetail = ScreenerRow & {
   beneish_detail: ScoreDetail | null
   internal_checks: Check[]
   provider_checks: Check[]
+  source_checks: Check[]
+  source_year: string | null
+  lei: string | null
   checks_summary: { checked: number; errors: number; warnings: number; level: string }
   valuation_years: Record<string, number | string | null>[]
   valuation_vs_history: Record<string, HistoryCompare>

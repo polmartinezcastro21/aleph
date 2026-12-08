@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.analysis.factors import FACTORS, FactorScore, factor_scores
-from app.analysis.financials import CONCEPTS, Financials
+from app.analysis.financials import CONCEPTS, ESEF_CONCEPTS, Financials
 from app.analysis.history import compare_with_history, valuation_by_year
 from app.analysis.metrics import (
     MarketData,
@@ -23,6 +23,7 @@ from app.analysis.metrics import (
 from app.analysis.reliability import (
     Check,
     beneish,
+    cross_source_checks,
     internal_checks,
     provider_checks,
     reliability_summary,
@@ -57,6 +58,10 @@ class CompanyAnalysis:
     beneish: ScoreResult | None = None
     internal_checks: list[Check] = field(default_factory=list)
     provider_checks: list[Check] = field(default_factory=list)
+    # Contraste con el informe anual oficial (segunda fuente, ESEF)
+    source_checks: list[Check] = field(default_factory=list)
+    source_year: date | None = None
+    official: Financials | None = None
     valuation_years: list[dict] = field(default_factory=list)
     valuation_vs_history: dict[str, dict] = field(default_factory=dict)
 
@@ -78,6 +83,15 @@ class CompanyAnalysis:
             out.append("Apenas cubre los intereses de su deuda")
         if any(c.status == "error" for c in self.internal_checks):
             out.append("Las cuentas de la fuente no cuadran")
+        # Las reservas españolas ya se tratan aparte: no cuentan como discrepancia.
+        source_errors = [
+            c
+            for c in self.source_checks
+            if c.status == "error" and c.name != "Beneficios retenidos"
+        ]
+        if source_errors:
+            names = ", ".join(c.name.lower() for c in source_errors)
+            out.append(f"Yahoo y el informe oficial no coinciden en: {names}")
         if sum(c.status == "error" for c in self.provider_checks) >= 2:
             out.append("Nuestros cálculos y los del proveedor no coinciden")
         return out
@@ -91,7 +105,20 @@ class CompanyAnalysis:
         last = self.financials.years[0] if years else None
         stale = last is not None and (date.today() - last).days > 550
         notes = [self.currency_note] if self.currency_note else []
-        checks = reliability_summary(self.internal_checks + self.provider_checks)
+        checks = reliability_summary(
+            self.internal_checks
+            + self.provider_checks
+            + [c for c in self.source_checks if c.name != "Beneficios retenidos"]
+        )
+        if self.source_checks:
+            agree = sum(c.status == "ok" for c in self.source_checks)
+            counted = sum(c.status != "sin_dato" for c in self.source_checks)
+            notes.append(
+                f"Contrastado con el informe oficial de {self.source_year.year}: "
+                f"{agree} de {counted} cifras coinciden"
+            )
+        else:
+            notes.append("Sin informe oficial para contrastar (solo una fuente)")
         if checks["errors"]:
             notes.append(
                 f"{checks['errors']} comprobaciones de los datos fallan (ver «Contraste de datos»)"
@@ -156,8 +183,10 @@ def _latest_snapshots(session: Session, ids: list[int]) -> dict[int, MarketSnaps
     return {s.instrument_id: s for s in rows}
 
 
-def _financials(session: Session, ids: list[int]) -> dict[int, Financials]:
-    wanted = {name for names in CONCEPTS.values() for name in names}
+def _financials(
+    session: Session, ids: list[int], source: str = "yahoo", concepts=CONCEPTS
+) -> dict[int, Financials]:
+    wanted = {name for names in concepts.values() for name in names}
     rows = session.execute(
         select(
             FinancialItem.instrument_id,
@@ -166,6 +195,7 @@ def _financials(session: Session, ids: list[int]) -> dict[int, Financials]:
             FinancialItem.value,
         ).where(
             FinancialItem.instrument_id.in_(ids),
+            FinancialItem.source == source,
             FinancialItem.period_type == PeriodType.ANNUAL,
             FinancialItem.item.in_(wanted),
         )
@@ -173,7 +203,7 @@ def _financials(session: Session, ids: list[int]) -> dict[int, Financials]:
     data: dict[int, dict[date, dict[str, float]]] = defaultdict(lambda: defaultdict(dict))
     for inst, period_end, item, value in rows:
         data[inst][period_end][item] = float(value)
-    return {i: Financials(dict(data[i])) for i in ids}
+    return {i: Financials(dict(data[i]), concepts) for i in ids}
 
 
 def _prices(session: Session, ids: list[int], since: date) -> dict[int, list[tuple[date, float]]]:
@@ -199,6 +229,7 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
     }
     snapshots = _latest_snapshots(session, ids)
     fins = _financials(session, ids)
+    official = _financials(session, ids, source="esef", concepts=ESEF_CONCEPTS)
     prices = _prices(session, ids, today - timedelta(days=5 * 366))
     rates = latest_rates(session)
 
@@ -229,6 +260,7 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
         metrics["piotroski"] = pio.score
         metrics["altman_z"] = alt.score
         years = valuation_by_year(f_eur, inst_prices)
+        source_checks, source_year = cross_source_checks(f, official[inst.id])
         reported = {
             k: float(getattr(snap, k))
             if snap is not None and getattr(snap, k) is not None
@@ -247,6 +279,9 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
             currency_note=currency_note,
             beneish=beneish(f_eur, sector),
             internal_checks=internal_checks(f_eur, m.market_cap, m.price),
+            source_checks=source_checks,
+            source_year=source_year,
+            official=official[inst.id],
             provider_checks=provider_checks(f, metrics, reported),
             valuation_years=years,
             valuation_vs_history=compare_with_history(metrics, years),

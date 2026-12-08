@@ -9,6 +9,7 @@ Tres tipos de comprobación:
 """
 
 from dataclasses import dataclass
+from datetime import date
 
 from app.analysis.financials import Financials
 from app.analysis.metrics import Criterion, ScoreResult, _div
@@ -147,6 +148,46 @@ def provider_checks(
         detail = "" if diff is None else f"diferencia del {diff:.0%}"
         checks.append(Check(name, status, ours, theirs, detail))
     return checks
+
+
+CROSS_SOURCE_CONCEPTS = [
+    ("revenue", "Ventas"),
+    ("operating_income", "Beneficio operativo"),
+    ("net_income", "Beneficio neto"),
+    ("total_assets", "Activos totales"),
+    ("total_liabilities", "Pasivos totales"),
+    ("equity", "Patrimonio"),
+    ("cash", "Caja"),
+    ("operating_cash_flow", "Flujo de caja operativo"),
+    ("retained_earnings", "Beneficios retenidos"),
+]
+
+
+def cross_source_checks(yahoo: Financials, official: Financials) -> tuple[list[Check], date | None]:
+    """Compara Yahoo con el informe anual oficial (ESEF) en el último ejercicio común.
+
+    Las dos fuentes deberían dar exactamente la misma cifra: ambas salen de las mismas cuentas.
+    Una diferencia indica un error de una de ellas o que clasifican la partida de otra forma.
+    """
+    common = [y for y in yahoo.years if any(abs((y - o).days) <= 10 for o in official.years)]
+    if not common:
+        return [], None
+    year = common[0]  # el más reciente
+    checks = []
+    for concept, label in CROSS_SOURCE_CONCEPTS:
+        ours = yahoo.get(concept, year)
+        theirs = official.on_or_near(concept, year)
+        diff = _rel_diff(ours, theirs)
+        status = (
+            "error" if ours and theirs and (ours > 0) != (theirs > 0) else _status(diff, 0.02, 0.10)
+        )
+        detail = (
+            "" if diff is None else ("idénticas" if diff < 0.0005 else f"diferencia del {diff:.1%}")
+        )
+        if concept == "retained_earnings" and status == "error":
+            detail += " · en cuentas españolas suele deberse a las reservas"
+        checks.append(Check(label, status, ours, theirs, detail))
+    return checks, year
 
 
 def reliability_summary(checks: list[Check]) -> dict:

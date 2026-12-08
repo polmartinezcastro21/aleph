@@ -150,6 +150,9 @@ def company(instrument_id: int, session: SessionDep, universe: str = "es") -> di
         "beneish_detail": _score(a.beneish) if a.beneish else None,
         "internal_checks": [_check(c) for c in a.internal_checks],
         "provider_checks": [_check(c) for c in a.provider_checks],
+        "source_checks": [_check(c) for c in a.source_checks],
+        "source_year": a.source_year,
+        "lei": a.instrument.lei,
         "checks_summary": reliability_summary(a.internal_checks + a.provider_checks),
         "valuation_years": [
             {k: (v.isoformat() if k == "year" else _num(v)) for k, v in r.items()}

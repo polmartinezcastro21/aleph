@@ -64,14 +64,41 @@ export function ReliabilityCard({ c }: { c: CompanyDetail }) {
         <div>
           <h2>Contraste de datos</h2>
           <p className="muted small">
-            ¿Podemos creernos los números? Se comprueba que las cuentas cuadren entre sí y se comparan
-            nuestros cálculos con los que publica el proveedor de datos.
+            ¿Podemos creernos los números? Se comparan con el informe oficial de la empresa, se
+            comprueba que las cuentas cuadren entre sí y se contrastan nuestros cálculos con los del
+            proveedor de datos.
           </p>
         </div>
         <span className={`quality-pill quality-${s.level === 'sin datos' ? 'baja' : s.level}`}>
           Fiabilidad {s.level} · {s.errors} errores · {s.warnings} avisos
         </span>
       </div>
+
+      <h3>Yahoo frente al informe anual oficial</h3>
+      {c.source_checks.length ? (
+        <>
+          <p className="muted small">
+            Segunda fuente independiente: el informe anual que la empresa presenta en formato digital
+            oficial (ESEF), recopilado por XBRL International en filings.xbrl.org. Ejercicio{' '}
+            {c.source_year?.slice(0, 4)}. Las dos cifras deberían ser iguales: salen de las mismas
+            cuentas. Importes en {currency}.
+          </p>
+          <ChecksTable checks={c.source_checks} currency={currency} theirsLabel="Informe oficial" />
+          {c.lei && (
+            <p className="muted small">
+              Ver los informes:{' '}
+              <a href={`https://filings.xbrl.org/entity/${c.lei}`} target="_blank" rel="noreferrer">
+                filings.xbrl.org
+              </a>
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="muted small">
+          No hay informe oficial disponible para esta empresa (las del Latibex y BME Growth no están
+          obligadas a publicarlo en este formato), así que solo tenemos una fuente.
+        </p>
+      )}
 
       <h3>Coherencia de las cuentas</h3>
       <ChecksTable checks={c.internal_checks} currency="EUR" theirsLabel="Debería ser" />
