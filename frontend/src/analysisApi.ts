@@ -32,6 +32,27 @@ export type ScreenerRow = {
   analysts: Analysts
   factors: Record<FactorKey, number | null>
   data_quality: { score: number; level: 'alta' | 'media' | 'baja' }
+  beneish: number | null
+  beneish_zone: string | null
+  alerts: string[]
+}
+
+export type Check = {
+  name: string
+  status: 'ok' | 'aviso' | 'error' | 'sin_dato'
+  ours: number | null
+  theirs: number | null
+  detail: string
+}
+
+export type HistoryCompare = {
+  current: number | null
+  median: number | null
+  min: number | null
+  max: number | null
+  verdict: string | null
+  diff?: number | null
+  years: number
 }
 
 export type ScoreDetail = {
@@ -56,6 +77,12 @@ export type CompanyDetail = ScreenerRow & {
   factor_details: Record<FactorKey, { score: number | null; metrics: Record<string, number | null> }>
   piotroski_detail: ScoreDetail
   altman_detail: ScoreDetail
+  beneish_detail: ScoreDetail | null
+  internal_checks: Check[]
+  provider_checks: Check[]
+  checks_summary: { checked: number; errors: number; warnings: number; level: string }
+  valuation_years: Record<string, number | string | null>[]
+  valuation_vs_history: Record<string, HistoryCompare>
   data_quality: ScreenerRow['data_quality'] & {
     notes: string[]
     metrics_available: number

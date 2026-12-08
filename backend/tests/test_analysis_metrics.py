@@ -123,6 +123,23 @@ def test_altman_z():
     assert r.zone == "segura"
 
 
+def test_altman_z2_para_empresas_no_industriales():
+    r = altman_z(empresa_sana(), market_cap=2800, sector="Utilities")
+    # Z'' = 6,56·CC/A + 3,26·BR/A + 6,72·EBIT/A + 1,05·Patrimonio/Pasivo
+    expected = 6.56 * 300 / 2000 + 3.26 * 500 / 2000 + 6.72 * 150 / 2000 + 1.05 * 1100 / 1000
+    assert r.score == pytest.approx(expected)  # ≈ 3,46
+    assert r.zone == "segura"
+    assert "Z''" in r.note
+
+
+def test_altman_avisa_si_faltan_las_reservas():
+    f = empresa_sana()
+    f.by_year[Y25]["Retained Earnings"] = 5.0  # casi nada, con un patrimonio de 1.100
+    r = altman_z(f, market_cap=500, sector="Industrials")
+    assert r.zone.endswith("(no concluyente)")
+    assert "reservas" in r.note
+
+
 def test_altman_no_aplica_a_bancos():
     r = altman_z(empresa_sana(), market_cap=2800, sector="Financial Services")
     assert r.score is None and "bancos" in r.note

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.analysis.factors import FACTORS, FactorScore, factor_scores
 from app.analysis.financials import CONCEPTS, Financials
+from app.analysis.history import compare_with_history, valuation_by_year
 from app.analysis.metrics import (
     MarketData,
     ScoreResult,
@@ -18,6 +19,13 @@ from app.analysis.metrics import (
     fundamental_metrics,
     piotroski,
     price_metrics,
+)
+from app.analysis.reliability import (
+    Check,
+    beneish,
+    internal_checks,
+    provider_checks,
+    reliability_summary,
 )
 from app.market_data.fx import latest_rates
 from app.models import (
@@ -46,6 +54,33 @@ class CompanyAnalysis:
     analysts: dict
     factors: dict[str, FactorScore] = field(default_factory=dict)
     currency_note: str | None = None
+    beneish: ScoreResult | None = None
+    internal_checks: list[Check] = field(default_factory=list)
+    provider_checks: list[Check] = field(default_factory=list)
+    valuation_years: list[dict] = field(default_factory=list)
+    valuation_vs_history: dict[str, dict] = field(default_factory=dict)
+
+    @property
+    def alerts(self) -> list[str]:
+        """Señales de alerta para revisar antes de fiarse de esta empresa (o de sus datos)."""
+        out = []
+        if self.altman.zone == "riesgo":
+            out.append("Altman Z en zona de riesgo de quiebra")
+        if self.beneish and self.beneish.zone == "posible manipulación":
+            out.append("Beneish: señales de posible maquillaje contable")
+        if self.piotroski.score is not None and self.piotroski.score <= 2:
+            out.append("Piotroski muy bajo: la empresa empeora")
+        fcf = [v for _, v in self.financials.series("free_cash_flow")[-3:]]
+        if len(fcf) == 3 and all(v < 0 for v in fcf):
+            out.append("Caja libre negativa los últimos 3 años")
+        coverage = self.metrics.get("interest_coverage")
+        if coverage is not None and coverage < 1.5:
+            out.append("Apenas cubre los intereses de su deuda")
+        if any(c.status == "error" for c in self.internal_checks):
+            out.append("Las cuentas de la fuente no cuadran")
+        if sum(c.status == "error" for c in self.provider_checks) >= 2:
+            out.append("Nuestros cálculos y los del proveedor no coinciden")
+        return out
 
     @property
     def data_quality(self) -> dict:
@@ -56,6 +91,11 @@ class CompanyAnalysis:
         last = self.financials.years[0] if years else None
         stale = last is not None and (date.today() - last).days > 550
         notes = [self.currency_note] if self.currency_note else []
+        checks = reliability_summary(self.internal_checks + self.provider_checks)
+        if checks["errors"]:
+            notes.append(
+                f"{checks['errors']} comprobaciones de los datos fallan (ver «Contraste de datos»)"
+            )
         if years < 3:
             notes.append(f"Solo {years} años de cuentas")
         if stale:
@@ -65,6 +105,7 @@ class CompanyAnalysis:
         if self.analysts.get("coverage_reliability", "").startswith(("sin", "muy baja")):
             notes.append("Casi sin cobertura de analistas")
         score = 100 * coverage * min(years, 4) / 4 * (0.6 if stale else 1)
+        score *= max(0.5, 1 - 0.15 * checks["errors"])  # cada comprobación fallida resta
         level = "alta" if score >= 75 else "media" if score >= 45 else "baja"
         return {
             "score": round(score),
@@ -182,14 +223,49 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
         elif currency is None:
             currency_note = "La fuente no indica la moneda de las cuentas (se asume euros)"
 
-        metrics = fundamental_metrics(f_eur, m) | price_metrics(prices.get(inst.id, []), today)
+        inst_prices = prices.get(inst.id, [])
+        metrics = fundamental_metrics(f_eur, m) | price_metrics(inst_prices, today)
         pio, alt = piotroski(f_eur), altman_z(f_eur, m.market_cap, sector)
         metrics["piotroski"] = pio.score
         metrics["altman_z"] = alt.score
+        years = valuation_by_year(f_eur, inst_prices)
+        reported = {
+            k: float(getattr(snap, k))
+            if snap is not None and getattr(snap, k) is not None
+            else None
+            for k in REPORTED_FIELDS
+        }
         result[inst.id] = CompanyAnalysis(
-            inst, prof, snap, f, metrics, pio, alt, analyst_view(m), currency_note=currency_note
+            inst,
+            prof,
+            snap,
+            f,
+            metrics,
+            pio,
+            alt,
+            analyst_view(m),
+            currency_note=currency_note,
+            beneish=beneish(f_eur, sector),
+            internal_checks=internal_checks(f_eur, m.market_cap, m.price),
+            provider_checks=provider_checks(f, metrics, reported),
+            valuation_years=years,
+            valuation_vs_history=compare_with_history(metrics, years),
         )
     return result
+
+
+REPORTED_FIELDS = [
+    "reported_revenue",
+    "reported_ebitda",
+    "reported_net_margin",
+    "reported_operating_margin",
+    "reported_roe",
+    "reported_debt_to_equity",
+    "reported_total_debt",
+    "reported_total_cash",
+    "reported_free_cashflow",
+    "reported_revenue_growth",
+]
 
 
 # Caché en memoria: analizar todo el universo tarda ~1-2 s y los datos cambian una vez al día.

@@ -213,26 +213,42 @@ def piotroski(f: Financials) -> ScoreResult:
 FINANCIAL_SECTORS = {"Financial Services", "Real Estate"}
 
 
+# El Z original (1968) se diseñó con empresas industriales. Para el resto se usa el Z''
+# (Altman, 1995), que quita "ventas / activos": esa variable castiga a negocios con muchos
+# activos y pocas ventas (eléctricas, telecos, autopistas) aunque estén sanos.
+MANUFACTURING_SECTORS = {"Industrials", "Basic Materials"}
+
+
 def altman_z(f: Financials, market_cap: float | None, sector: str | None) -> ScoreResult:
     """Altman Z-score: riesgo de quiebra en los próximos ~2 años.
 
-    > 2,99 zona segura · 1,81-2,99 zona gris · < 1,81 zona de riesgo.
+    Z (industria):  > 2,99 segura · 1,81-2,99 gris · < 1,81 riesgo.
+    Z'' (resto):    > 2,60 segura · 1,10-2,60 gris · < 1,10 riesgo.
     No sirve para bancos, aseguradoras ni inmobiliarias (sus balances son distintos).
     """
     if sector in FINANCIAL_SECTORS:
         return ScoreResult(None, 0, 0, note="No aplicable a bancos, seguros e inmobiliarias")
     g = f.latest
     ta = g("total_assets")
-    parts = {
-        "Capital circulante / activos": (
-            1.2,
-            _div(_sub(g("current_assets"), g("current_liabilities")), ta),
-        ),
-        "Beneficios retenidos / activos": (1.4, _div(g("retained_earnings"), ta)),
-        "EBIT / activos": (3.3, _div(g("ebit"), ta)),
-        "Capitalización / pasivos": (0.6, _div(market_cap, g("total_liabilities"))),
-        "Ventas / activos": (1.0, _div(g("revenue"), ta)),
-    }
+    working_capital = _div(_sub(g("current_assets"), g("current_liabilities")), ta)
+    manufacturing = sector in MANUFACTURING_SECTORS
+    if manufacturing:
+        parts = {
+            "Capital circulante / activos": (1.2, working_capital),
+            "Beneficios retenidos / activos": (1.4, _div(g("retained_earnings"), ta)),
+            "EBIT / activos": (3.3, _div(g("ebit"), ta)),
+            "Capitalización / pasivos": (0.6, _div(market_cap, g("total_liabilities"))),
+            "Ventas / activos": (1.0, _div(g("revenue"), ta)),
+        }
+        safe, distress, model = 2.99, 1.81, "Z original (empresas industriales)"
+    else:
+        parts = {
+            "Capital circulante / activos": (6.56, working_capital),
+            "Beneficios retenidos / activos": (3.26, _div(g("retained_earnings"), ta)),
+            "EBIT / activos": (6.72, _div(g("ebit"), ta)),
+            "Patrimonio contable / pasivos": (1.05, _div(g("equity"), g("total_liabilities"))),
+        }
+        safe, distress, model = 2.6, 1.1, "Z'' (empresas no industriales)"
     criteria = [
         Criterion(k, None if v is None else True, "sin dato" if v is None else f"{w} × {v:.3f}")
         for k, (w, v) in parts.items()
@@ -243,11 +259,24 @@ def altman_z(f: Financials, market_cap: float | None, sector: str | None) -> Sco
             0,
             sum(v is not None for _, v in parts.values()),
             criteria,
-            note="Faltan datos para calcularlo",
+            note=f"{model}: faltan datos para calcularlo",
         )
     z = sum(w * v for w, v in parts.values())
-    zone = "segura" if z > 2.99 else "gris" if z >= 1.81 else "riesgo"
-    return ScoreResult(z, 0, 5, criteria, zone)
+    zone = "segura" if z > safe else "gris" if z >= distress else "riesgo"
+    note = f"{model}: > {safe:g} segura · {distress:g}-{safe:g} gris · < {distress:g} riesgo"
+    note = note.replace(".", ",")
+
+    # En cuentas españolas, los beneficios acumulados suelen ir a "reservas" y la fuente solo
+    # clasifica como "beneficios retenidos" una parte pequeña: el Z sale más bajo de lo real.
+    retained, equity = g("retained_earnings"), g("equity")
+    if retained is not None and equity and equity > 0 and retained < 0.2 * equity:
+        if zone != "segura":
+            zone = f"{zone} (no concluyente)"
+        note += (
+            ". Ojo: los «beneficios retenidos» de la fuente parecen no incluir las reservas "
+            "(habitual en cuentas españolas), así que el resultado puede salir más bajo de lo real"
+        )
+    return ScoreResult(z, 0, len(parts), criteria, zone, note)
 
 
 def _sub(a: float | None, b: float | None) -> float | None:

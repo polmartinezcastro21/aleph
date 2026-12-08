@@ -1,6 +1,9 @@
 # Secretos y configuración local
 .env
 
+# Registros de la actualización diaria
+logs/
+
 # Python
 .venv/
 __pycache__/

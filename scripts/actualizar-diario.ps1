@@ -1,0 +1,52 @@
+﻿# Actualización diaria de Cartera (la lanza el Programador de tareas de Windows).
+# Arranca la base de datos si hace falta, actualiza precios, fundamentales y tipos de cambio,
+# y deja un registro en logs\actualizacion-AAAA-MM-DD.log
+
+$raiz = Split-Path $PSScriptRoot -Parent
+$herramientas = "C:\Users\Pol\herramientas"
+$pgdata = "$herramientas\pgdata"
+$env:Path = "$env:Path;$herramientas\postgresql\bin;C:\Users\Pol\.local\bin"
+$env:PYTHONIOENCODING = "utf-8"
+$env:PYTHONUNBUFFERED = "1"  # escribir el registro a medida que avanza
+
+$logs = Join-Path $raiz "logs"
+New-Item -ItemType Directory -Force $logs | Out-Null
+$log = Join-Path $logs ("actualizacion-{0:yyyy-MM-dd}.log" -f (Get-Date))
+Start-Transcript -Path $log -Append | Out-Null
+
+try {
+    Write-Host "== Inicio: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+
+    # 1. Base de datos
+    & pg_ctl -D $pgdata status *> $null
+    $arrancadaAqui = $false
+    if ($LASTEXITCODE -ne 0) {
+        & pg_ctl -D $pgdata -l "$pgdata\postgres.log" -o "-p 5432 -c listen_addresses=localhost" -w start
+        $arrancadaAqui = $true
+    }
+
+    Set-Location (Join-Path $raiz "backend")
+    uv run alembic upgrade head
+
+    # 2. Precios de todo lo dado de alta (fondos, ETFs, acciones)
+    uv run python -m app.cli update
+
+    # 3. Fundamentales, analistas y tipos de cambio del universo español (~15 min)
+    uv run python -m app.cli fundamentals es
+
+    # Si la base de datos la arrancó este script, se vuelve a parar para no dejarla encendida.
+    if ($arrancadaAqui) { & pg_ctl -D $pgdata stop }
+    Write-Host "== Fin: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+}
+catch {
+    Write-Host "ERROR: $_"
+    exit 1
+}
+finally {
+    Stop-Transcript | Out-Null
+}
+
+# Se borran los registros de más de 30 días.
+Get-ChildItem $logs -Filter "actualizacion-*.log" |
+    Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+    Remove-Item

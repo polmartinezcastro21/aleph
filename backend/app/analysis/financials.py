@@ -33,6 +33,17 @@ CONCEPTS: dict[str, tuple[str, ...]] = {
     "capex": ("Capital Expenditure",),
     "free_cash_flow": ("Free Cash Flow",),
     "dividends_paid": ("Cash Dividends Paid",),
+    # Para el Beneish M-score y las comprobaciones de coherencia
+    "receivables": ("Accounts Receivable", "Receivables"),
+    "cost_of_revenue": ("Cost Of Revenue", "Reconciled Cost Of Revenue"),
+    "sga": ("Selling General And Administration",),
+    "depreciation": (
+        "Reconciled Depreciation",
+        "Depreciation And Amortization",
+        "Depreciation Amortization Depletion",
+    ),
+    "net_ppe": ("Net PPE",),
+    "total_equity_with_minorities": ("Total Equity Gross Minority Interest",),
 }
 
 

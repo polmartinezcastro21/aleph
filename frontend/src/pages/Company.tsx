@@ -13,6 +13,7 @@ import {
 } from '../analysisApi'
 import { PriceChart } from '../components/PriceChart'
 import { formatDate } from '../format'
+import { Alerts, HistoryCard, ReliabilityCard } from '../components/Reliability'
 import { ScorePill } from './Analysis'
 
 const GROUPS: { title: string; metrics: string[] }[] = [
@@ -77,6 +78,7 @@ export function Company({
           </div>
         </div>
         <DataQuality c={c} />
+        <Alerts alerts={c.alerts} />
         {chartData.length > 0 && <PriceChart data={chartData} />}
         <p className="muted small">Precio de los últimos 5 años.</p>
       </section>
@@ -141,7 +143,9 @@ export function Company({
         </div>
       </section>
 
-      <div className="two-col">
+      <HistoryCard c={c} defs={defs} />
+
+      <div className="three-col">
         <ScoreCard
           title="Piotroski F-score"
           subtitle="¿Está mejorando la empresa respecto al año anterior? Un punto por criterio."
@@ -150,12 +154,21 @@ export function Company({
         />
         <ScoreCard
           title="Altman Z-score"
-          subtitle="Riesgo de quiebra: > 2,99 segura · 1,81–2,99 gris · < 1,81 riesgo."
+          subtitle="Riesgo de quiebra en los próximos ~2 años."
           detail={c.altman_detail}
           display={c.altman_detail.score !== null ? formatMetric(c.altman_detail.score, 'num') : '—'}
         />
+        {c.beneish_detail && (
+          <ScoreCard
+            title="Beneish M-score"
+            subtitle="¿Hay señales de que maquille sus beneficios? Por encima de -1,78 conviene investigar. Es una señal, no una prueba."
+            detail={c.beneish_detail}
+            display={c.beneish_detail.score !== null ? formatMetric(c.beneish_detail.score, 'num') : '—'}
+          />
+        )}
       </div>
 
+      <ReliabilityCard c={c} />
       <AnalystsCard c={c} />
       <StatementsCard c={c} />
 
@@ -204,7 +217,7 @@ function ScoreCard({ title, subtitle, detail, display }: { title: string; subtit
         </div>
         <div className="chart-summary">
           <span className="big">{display}</span>
-          {detail.zone && <span className={`small zone-${detail.zone}`}>zona {detail.zone}</span>}
+          {detail.zone && <span className={`small zone-${detail.zone.split(' ')[0]}`}>{detail.zone}</span>}
         </div>
       </div>
       {detail.note && <p className="muted small">{detail.note}</p>}

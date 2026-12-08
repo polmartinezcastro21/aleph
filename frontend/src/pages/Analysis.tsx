@@ -55,6 +55,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
   const [weights, setWeights] = useState(loadWeights)
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'score', desc: true })
   const [showWeights, setShowWeights] = useState(false)
+  const [hideAlerts, setHideAlerts] = useState(false)
 
   useEffect(() => {
     Promise.all([analysisApi.screener(), analysisApi.definitions()])
@@ -86,6 +87,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
       .filter((r) => !q || r.name.toLowerCase().includes(q) || r.ticker.toLowerCase().includes(q))
       .filter((r) => !sector || r.sector === sector)
       .filter((r) => qualityRank[r.data_quality.level] >= qualityRank[minQuality])
+      .filter((r) => !hideAlerts || r.alerts.length === 0)
       .map((r) => ({ ...r, score: totalScore(r.factors, weights) }))
     const value = (r: (typeof list)[number]): number | string | null => {
       if (sort.key === 'score') return r.score
@@ -93,6 +95,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
       if (sort.key === 'sector') return sectorEs(r.sector)
       if (sort.key === 'piotroski') return r.piotroski
       if (sort.key === 'analysts') return r.analysts.analyst_count
+      if (sort.key === 'alerts') return r.alerts.length
       if (sort.key in r.factors) return r.factors[sort.key as FactorKey]
       return r.metrics[sort.key] ?? null
     }
@@ -104,7 +107,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
       const cmp = typeof va === 'string' ? va.localeCompare(vb as string) : va - (vb as number)
       return sort.desc ? -cmp : cmp
     })
-  }, [rows, search, sector, minQuality, weights, sort])
+  }, [rows, search, sector, minQuality, hideAlerts, weights, sort])
 
   if (companyId !== null) {
     return <Company id={companyId} defs={defs} weights={weights} onBack={() => onOpen(null)} />
@@ -177,6 +180,10 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
             <option value="media">Datos suficientes</option>
             <option value="alta">Solo datos completos</option>
           </select>
+          <label className="check">
+            <input type="checkbox" checked={hideAlerts} onChange={(e) => setHideAlerts(e.target.checked)} />
+            Ocultar empresas con alertas
+          </label>
         </div>
 
         {error && <p className="banner bad">{error}</p>}
@@ -194,6 +201,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
                   {COLUMNS.map((c) => header(c.key, c.label, true, c.metric && defs ? defs.metrics[c.metric]?.help : undefined))}
                   {header('piotroski', 'Piotroski', true, defs?.metrics.piotroski.help)}
                   {header('analysts', 'Analistas', true, 'Número de analistas y potencial hasta su precio objetivo medio')}
+                  {header('alerts', 'Alertas', true, 'Señales a revisar: riesgo de quiebra, posible maquillaje contable, datos que no cuadran…')}
                 </tr>
               </thead>
               <tbody>
@@ -226,6 +234,9 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
                       ) : (
                         <span className="muted">—</span>
                       )}
+                    </td>
+                    <td className="num" title={r.alerts.join('\n')}>
+                      {r.alerts.length ? <span className="alert-count">⚠ {r.alerts.length}</span> : <span className="muted">—</span>}
                     </td>
                   </tr>
                 ))}

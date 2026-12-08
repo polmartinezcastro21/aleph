@@ -9,6 +9,7 @@ from app.analysis import service
 from app.analysis.definitions import METRICS, STATEMENT_ROWS
 from app.analysis.factors import FACTOR_LABELS, FACTORS
 from app.analysis.metrics import ScoreResult
+from app.analysis.reliability import Check, reliability_summary
 from app.api.deps import SessionDep
 from app.models import Instrument
 
@@ -66,6 +67,19 @@ def _row(a: service.CompanyAnalysis) -> dict:
         "analysts": {k: _num(v) for k, v in a.analysts.items()},
         "factors": {f: _num(fs.score) for f, fs in a.factors.items()},
         "data_quality": {"score": q["score"], "level": q["level"]},
+        "beneish": _num(a.beneish.score) if a.beneish else None,
+        "beneish_zone": a.beneish.zone if a.beneish else None,
+        "alerts": a.alerts,
+    }
+
+
+def _check(c: Check) -> dict:
+    return {
+        "name": c.name,
+        "status": c.status,
+        "ours": _num(c.ours),
+        "theirs": _num(c.theirs),
+        "detail": c.detail,
     }
 
 
@@ -133,6 +147,17 @@ def company(instrument_id: int, session: SessionDep, universe: str = "es") -> di
         },
         "piotroski_detail": _score(a.piotroski),
         "altman_detail": _score(a.altman),
+        "beneish_detail": _score(a.beneish) if a.beneish else None,
+        "internal_checks": [_check(c) for c in a.internal_checks],
+        "provider_checks": [_check(c) for c in a.provider_checks],
+        "checks_summary": reliability_summary(a.internal_checks + a.provider_checks),
+        "valuation_years": [
+            {k: (v.isoformat() if k == "year" else _num(v)) for k, v in r.items()}
+            for r in a.valuation_years
+        ],
+        "valuation_vs_history": {
+            m: {k: _num(v) for k, v in d.items()} for m, d in a.valuation_vs_history.items()
+        },
         "data_quality": {**a.data_quality, "last_period": a.data_quality["last_period"]},
         "statement_years": [y.isoformat() for y in years],
         "statements": statements,

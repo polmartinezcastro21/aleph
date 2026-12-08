@@ -53,6 +53,16 @@ SNAPSHOT_FIELDS = {
     "targetHighPrice": "target_high",
     "targetLowPrice": "target_low",
     "recommendationMean": "recommendation_mean",
+    "totalRevenue": "reported_revenue",
+    "ebitda": "reported_ebitda",
+    "profitMargins": "reported_net_margin",
+    "operatingMargins": "reported_operating_margin",
+    "returnOnEquity": "reported_roe",
+    "debtToEquity": "reported_debt_to_equity",
+    "totalDebt": "reported_total_debt",
+    "totalCash": "reported_total_cash",
+    "freeCashflow": "reported_free_cashflow",
+    "revenueGrowth": "reported_revenue_growth",
 }
 
 

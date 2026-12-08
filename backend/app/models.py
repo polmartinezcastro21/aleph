@@ -326,6 +326,19 @@ class MarketSnapshot(Base):
     sell: Mapped[int | None]
     strong_sell: Mapped[int | None]
 
+    # Cifras que publica el proveedor de datos (últimos 12 meses), para contrastarlas con las
+    # que calculamos nosotros a partir de las cuentas anuales.
+    reported_revenue: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
+    reported_ebitda: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
+    reported_net_margin: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    reported_operating_margin: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    reported_roe: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    reported_debt_to_equity: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))  # en %
+    reported_total_debt: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
+    reported_total_cash: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
+    reported_free_cashflow: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
+    reported_revenue_growth: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+
 
 class FxRate(Base):
     """Tipo de cambio diario: cuántos euros vale una unidad de `currency`."""

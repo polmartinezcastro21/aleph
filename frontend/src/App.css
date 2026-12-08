@@ -671,3 +671,91 @@ table.screener td:first-child {
   border-color: var(--bad);
   background: color-mix(in srgb, var(--bad) 8%, transparent);
 }
+/* ---------- Fiabilidad ---------- */
+
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.alerts {
+  font-size: 0.85rem;
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  border-left: 3px solid var(--bad);
+  background: color-mix(in srgb, var(--bad) 8%, transparent);
+}
+
+.alerts ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.alert-count {
+  color: var(--warn);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.quality-pill {
+  font-size: 0.8rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+
+.quality-pill.quality-alta {
+  color: var(--good);
+}
+
+.quality-pill.quality-media {
+  color: var(--warn);
+}
+
+.quality-pill.quality-baja {
+  color: var(--bad);
+}
+
+.card h3 {
+  font-size: 0.9rem;
+  margin: 16px 0 6px;
+}
+
+table.checks td:first-child {
+  min-width: 0;
+  width: 24px;
+  text-align: center;
+}
+
+table.checks td:nth-child(2) {
+  white-space: normal;
+}
+
+details summary {
+  cursor: pointer;
+  margin-top: 12px;
+  color: var(--accent);
+}
+
+.zone-posible {
+  color: var(--bad);
+}
+
+.zone-sin {
+  color: var(--good);
+}
+
+label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
