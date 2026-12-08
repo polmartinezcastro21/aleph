@@ -2,19 +2,25 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import { api } from './api'
 import { Analysis } from './pages/Analysis'
+import { Funds } from './pages/Funds'
 import { Market } from './pages/Market'
 import { Portfolios } from './pages/Portfolios'
 
-const PAGES = { analysis: 'Análisis', market: 'Mercado', portfolios: 'Carteras' } as const
+const PAGES = {
+  analysis: 'Análisis',
+  funds: 'Fondos',
+  market: 'Mercado',
+  portfolios: 'Carteras',
+} as const
 type Page = keyof typeof PAGES
-type Route = { page: Page; companyId: number | null }
+type Route = { page: Page; itemId: number | null }
 
-// La dirección guarda dónde estás (p. ej. #analysis/35): así funcionan "atrás" y los enlaces.
+// La dirección guarda dónde estás (p. ej. #analysis/35 o #funds/31): así funcionan "atrás" y los enlaces.
 function parseHash(): Route {
   const [page, id] = window.location.hash.slice(1).split('/')
   return {
     page: page in PAGES ? (page as Page) : 'analysis',
-    companyId: page === 'analysis' && id ? Number(id) : null,
+    itemId: id ? Number(id) : null,
   }
 }
 
@@ -32,8 +38,8 @@ function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  const go = (page: Page, companyId: number | null = null) => {
-    window.location.hash = companyId ? `${page}/${companyId}` : page
+  const go = (page: Page, itemId: number | null = null) => {
+    window.location.hash = itemId ? `${page}/${itemId}` : page
     window.scrollTo(0, 0)
   }
 
@@ -59,7 +65,9 @@ function App() {
             No se puede conectar con el backend. ¿Está arrancado? (scripts\iniciar.ps1)
           </p>
         ) : route.page === 'analysis' ? (
-          <Analysis companyId={route.companyId} onOpen={(id) => go('analysis', id)} />
+          <Analysis companyId={route.itemId} onOpen={(id) => go('analysis', id)} />
+        ) : route.page === 'funds' ? (
+          <Funds fundId={route.itemId} onOpen={(id) => go('funds', id)} />
         ) : route.page === 'market' ? (
           <Market />
         ) : (

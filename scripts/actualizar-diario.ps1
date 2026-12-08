@@ -37,6 +37,9 @@ try {
     # 4. Informes anuales oficiales (segunda fuente). Solo descarga los que sean nuevos.
     uv run python -m app.cli esef es
 
+    # 5. Fondos y ETFs: composición, comisiones de la fuente y tipo del BCE
+    uv run python -m app.cli funds
+
     # Si la base de datos la arrancó este script, se vuelve a parar para no dejarla encendida.
     if ($arrancadaAqui) { & pg_ctl -D $pgdata stop }
     Write-Host "== Fin: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"

@@ -759,3 +759,73 @@ label.check {
   font-size: 0.9rem;
   color: var(--muted);
 }
+/* ---------- Fondos ---------- */
+
+.fund-group h3 {
+  margin-top: 20px;
+}
+
+.badge-etf {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.badge {
+  margin-left: 6px;
+}
+
+button.link.plain {
+  text-decoration: none;
+  color: var(--text);
+  font-weight: 500;
+  text-align: left;
+}
+
+button.link.plain:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+table.corr td:first-child {
+  min-width: 260px;
+  white-space: normal;
+}
+
+.corr-high {
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+}
+
+.corr-mid {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+
+.corr-low {
+  background: color-mix(in srgb, var(--good) 12%, transparent);
+}
+
+.bars {
+  display: grid;
+  gap: 4px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 170px 1fr 52px;
+  align-items: center;
+  gap: 8px;
+}
+
+.bar-row .small {
+  margin: 0;
+}
+
+.sim {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.9rem;
+}
+
+.sim input {
+  width: 90px;
+}

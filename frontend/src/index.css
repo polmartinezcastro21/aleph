@@ -10,6 +10,9 @@
   --bad: #c62828;
   --warn: #c2410c;
   --warn-soft: #fff1e6;
+  --c4: #7c3aed;
+  --c5: #0891b2;
+  --c6: #be185d;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.5;
@@ -31,6 +34,9 @@
     --bad: #ef6b6b;
     --warn: #f59e4b;
     --warn-soft: #3a2614;
+    --c4: #a78bfa;
+    --c5: #22d3ee;
+    --c6: #f472b6;
     color-scheme: dark;
   }
 }
