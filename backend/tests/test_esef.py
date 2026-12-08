@@ -52,6 +52,74 @@ def test_leer_un_informe_xbrl_json():
     }
 
 
+def test_urls_con_espacios_y_acentos(monkeypatch):
+    from app.fundamentals import esef
+
+    requested = []
+
+    class FakeResponse:
+        headers = {}
+
+        def read(self):
+            return b"{}"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout):
+        requested.append(req.full_url)
+        return FakeResponse()
+
+    monkeypatch.setattr(esef.urllib.request, "urlopen", fake_urlopen)
+    esef._get_json("/LEI/2024-12-31/ESEF/ES/0/GESJ CONS-CCAA 2024 Realía.json")
+    assert requested == [
+        "https://filings.xbrl.org/LEI/2024-12-31/ESEF/ES/0/GESJ%20CONS-CCAA%202024%20Real%C3%ADa.json"
+    ]
+
+
+def test_no_se_pregunta_si_el_siguiente_informe_aun_no_puede_existir():
+    from app.fundamentals.esef_ingestion import report_may_be_due
+
+    # Tenemos el de 2025: el de 2026 no sale hasta 2027 → no hace falta preguntar.
+    assert not report_may_be_due(date(2025, 12, 31), date(2026, 12, 8))
+    assert report_may_be_due(date(2025, 12, 31), date(2027, 2, 15))
+    assert report_may_be_due(date(2024, 12, 31), date(2026, 12, 8))  # falta el de 2025
+
+
+def test_reintenta_si_el_servidor_pide_esperar(monkeypatch):
+    import urllib.error
+
+    from app.fundamentals import esef
+
+    calls, waits = [], []
+
+    class Ok:
+        headers = {}
+
+        def read(self):
+            return b'{"ok": true}'
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout):
+        calls.append(1)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many", {"Retry-After": "5"}, None)
+        return Ok()
+
+    monkeypatch.setattr(esef.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(esef, "sleep", waits.append)
+    assert esef._get_json("/x") == {"ok": True}
+    assert waits == [5]  # esperó lo que pidió el servidor
+
+
 def test_normalizar_y_emparejar_nombres():
     assert normalize_name("Industria de Diseño Textil, S.A.") == "industria de diseno textil"
     entities = {
@@ -140,6 +208,53 @@ def test_contraste_entre_fuentes():
     assert by_name["Activos totales"].status == "ok"  # 1 % de diferencia
     assert by_name["Beneficio neto"].status == "error"  # 100 frente a 140
     assert by_name["Caja"].status == "sin_dato"
+
+
+def test_beneficio_operativo_con_definicion_distinta_es_aviso():
+    yahoo = Financials({date(2025, 12, 31): {"Operating Income": 100.0}})
+    official = Financials(
+        {date(2025, 12, 31): {"ifrs-full:ProfitLossFromOperatingActivities": 60.0}}, ESEF_CONCEPTS
+    )
+    checks, _ = cross_source_checks(yahoo, official)
+    op = next(c for c in checks if c.name == "Beneficio operativo")
+    assert op.status == "aviso" and "definiciones" in op.detail
+
+
+def test_beneficios_retenidos_del_informe_oficial():
+    from app.analysis.reliability import with_official_retained_earnings
+
+    yahoo = Financials({date(2025, 12, 31): {"Retained Earnings": 950.0, "Net Income": 950.0}})
+    official = Financials(
+        {date(2025, 12, 31): {"ifrs-full:RetainedEarnings": 8000.0}}, ESEF_CONCEPTS
+    )
+    best = with_official_retained_earnings(yahoo, official)
+    assert best.latest("retained_earnings") == 8000
+    assert best.latest("net_income") == 950  # el resto no cambia
+    assert yahoo.latest("retained_earnings") == 950  # la original no se toca
+
+
+def test_informe_oficial_mal_etiquetado_se_descarta():
+    y24, y23 = date(2024, 12, 31), date(2023, 12, 31)
+    yahoo = Financials({y24: {"Total Assets": 3500.0}, y23: {"Total Assets": 3400.0}})
+    official = Financials(
+        {
+            # 2024: "pasivos" igual a activos y además hay patrimonio → no cuadra
+            y24: {
+                "ifrs-full:Assets": 2000.0,
+                "ifrs-full:Liabilities": 2000.0,
+                "ifrs-full:Equity": 1100.0,
+            },
+            y23: {
+                "ifrs-full:Assets": 3400.0,
+                "ifrs-full:Liabilities": 1400.0,
+                "ifrs-full:Equity": 2000.0,
+            },
+        },
+        ESEF_CONCEPTS,
+    )
+    checks, year = cross_source_checks(yahoo, official)
+    assert year == y23  # se salta 2024 y compara con 2023
+    assert next(c for c in checks if c.name == "Activos totales").status == "ok"
 
 
 def test_sin_ejercicio_comun_no_se_compara():

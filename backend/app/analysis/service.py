@@ -27,6 +27,7 @@ from app.analysis.reliability import (
     internal_checks,
     provider_checks,
     reliability_summary,
+    with_official_retained_earnings,
 )
 from app.market_data.fx import latest_rates
 from app.models import (
@@ -38,6 +39,14 @@ from app.models import (
     Price,
     UniverseMember,
 )
+
+KEY_SOURCE_CHECKS = {
+    "Ventas",
+    "Beneficio neto",
+    "Activos totales",
+    "Patrimonio",
+    "Flujo de caja operativo",
+}
 
 # Métricas clave para medir cuántos datos tenemos de cada empresa.
 KEY_METRICS = [m for metrics in FACTORS.values() for m, _ in metrics]
@@ -81,13 +90,17 @@ class CompanyAnalysis:
         coverage = self.metrics.get("interest_coverage")
         if coverage is not None and coverage < 1.5:
             out.append("Apenas cubre los intereses de su deuda")
-        if any(c.status == "error" for c in self.internal_checks):
-            out.append("Las cuentas de la fuente no cuadran")
-        # Las reservas españolas ya se tratan aparte: no cuentan como discrepancia.
+        broken = [
+            c.name.split(" (")[0].lower()
+            for c in self.internal_checks
+            if c.status == "error" and c.name.startswith(("El balance", "Caja libre"))
+        ]
+        if broken:
+            out.append(f"Las cuentas de la fuente no cuadran ({', '.join(broken)})")
+        # Solo se avisa por las cifras en que una diferencia es grave. En caja, pasivos o
+        # reservas las fuentes clasifican a veces de forma distinta (se ve en la ficha).
         source_errors = [
-            c
-            for c in self.source_checks
-            if c.status == "error" and c.name != "Beneficios retenidos"
+            c for c in self.source_checks if c.status == "error" and c.name in KEY_SOURCE_CHECKS
         ]
         if source_errors:
             names = ", ".join(c.name.lower() for c in source_errors)
@@ -243,10 +256,13 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
         # euros: hay que convertirlas antes de mezclarlas, o los ratios salen absurdos.
         currency = prof.financial_currency if prof else None
         currency_note = None
-        f_eur = f
+        # Para los beneficios retenidos (Altman Z) se usa el informe oficial si lo hay: Yahoo
+        # suele dejar fuera las reservas de las empresas españolas.
+        f_best = with_official_retained_earnings(f, official[inst.id])
+        f_eur = f_best
         if currency and currency != "EUR":
             if currency in rates:
-                f_eur = f.converted(rates[currency])
+                f_eur = f_best.converted(rates[currency])
                 currency_note = f"Cuentas en {currency}, convertidas a euros al cambio actual"
             else:
                 m = replace(m, market_cap=None)  # sin cambio, no se calculan ratios de valoración

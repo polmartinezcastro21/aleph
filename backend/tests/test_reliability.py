@@ -43,6 +43,17 @@ def test_cuentas_coherentes():
     assert checks["Capitalización ≈ precio × número de acciones"].status == "ok"
 
 
+def test_capitalizacion_con_acciones_antiguas_es_solo_aviso():
+    f = cuentas()
+    del f.by_year[Y25]["Ordinary Shares Number"]  # falta el dato del último año
+    # Tras una ampliación, la capitalización real es mucho mayor que precio × acciones de 2024.
+    check = por_nombre(internal_checks(f, market_cap=2000.0, price=10.0))[
+        "Capitalización ≈ precio × número de acciones"
+    ]
+    assert check.status == "aviso"
+    assert "2024" in check.detail
+
+
 def test_balance_que_no_cuadra():
     f = cuentas(**{"Total Assets": 1300.0})  # sobran 300 en el activo
     checks = por_nombre(internal_checks(f, market_cap=1000.0, price=10.0))
@@ -56,6 +67,16 @@ def test_contraste_con_el_proveedor():
     assert checks["Ventas"].status == "ok"  # 5 % de diferencia
     assert checks["Margen neto"].status == "error"  # beneficio frente a pérdida
     assert checks["ROE"].status == "sin_dato"
+
+
+def test_contraste_con_el_proveedor_diferencias_grandes_son_aviso():
+    f = cuentas()
+    # Periodos distintos: una diferencia grande es normal, no un error.
+    checks = por_nombre(provider_checks(f, {}, {"reported_revenue": 2000.0}))
+    assert checks["Ventas"].status == "aviso"
+    # Márgenes casi nulos con signo distinto (0,5 % frente a -0,2 %): tampoco es error.
+    checks = por_nombre(provider_checks(f, {"net_margin": 0.005}, {"reported_net_margin": -0.002}))
+    assert checks["Margen neto"].status != "error"
 
 
 def test_beneish_empresa_estable_sin_senales():

@@ -1,7 +1,8 @@
 """Carga de los informes oficiales ESEF (segunda fuente) en la base de datos."""
 
+import time
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -19,6 +20,15 @@ from app.models import (
 )
 
 SOURCE = "esef"
+# El informe anual se publica unos meses después del cierre (en España, como tarde en abril).
+# Se empieza a buscar el siguiente 2 meses después de que termine el ejercicio.
+MONTHS_UNTIL_NEXT_REPORT = 14
+
+
+def report_may_be_due(last_period_end: date, today: date) -> bool:
+    """¿Puede haber salido ya el informe del ejercicio siguiente al último que tenemos?"""
+    months = (today.year - last_period_end.year) * 12 + today.month - last_period_end.month
+    return months >= MONTHS_UNTIL_NEXT_REPORT
 
 
 def link_leis(
@@ -51,16 +61,20 @@ def update_esef(
     max_filings: int = 3,
     list_filings: Callable[[str], list[esef.Filing]] = esef.entity_filings,
     fetch: Callable[[str], list[StatementItem]] = esef.fetch_filing,
+    today: date | None = None,
 ) -> tuple[IngestionStatus, int, str]:
     """Descarga los informes nuevos de una empresa (los ya procesados no se repiten)."""
     started = datetime.now(UTC)
     saved, new_filings = 0, 0
-    try:
-        done = set(
-            session.scalars(
-                select(EsefFiling.period_end).where(EsefFiling.instrument_id == instrument.id)
-            )
+    done = set(
+        session.scalars(
+            select(EsefFiling.period_end).where(EsefFiling.instrument_id == instrument.id)
         )
+    )
+    if done and not report_may_be_due(max(done), today or date.today()):
+        # Ya tenemos el último informe y el siguiente aún no puede haber salido: no se pregunta.
+        return IngestionStatus.OK, 0, "al día"
+    try:
         filings = [
             f for f in list_filings(instrument.lei)[-max_filings:] if f.period_end not in done
         ]
@@ -126,8 +140,24 @@ def update_esef(
     return status, saved, message
 
 
-def update_esef_universe(session: Session, code: str, progress=print) -> list[tuple]:
-    linked = link_leis(session, code)
+def update_esef_universe(
+    session: Session, code: str, progress=print, pause: float = 2.0, relink: bool = False
+) -> list[tuple]:
+    """Actualiza los informes oficiales de un universo.
+
+    Solo vuelve a pedir la lista de entidades (lenta) si hay empresas sin LEI y `relink`.
+    Entre empresas que hacen peticiones se espera `pause` segundos para no saturar el servidor.
+    """
+    has_pending = session.scalar(
+        select(Instrument.id)
+        .join(UniverseMember)
+        .where(UniverseMember.universe == code, Instrument.lei.is_(None))
+        .limit(1)
+    )
+    no_lei_yet = not session.scalar(
+        select(Instrument.id).where(Instrument.lei.is_not(None)).limit(1)
+    )
+    linked = link_leis(session, code) if has_pending and (relink or no_lei_yet) else []
     if linked:
         progress(f"Empresas enlazadas con su LEI: {len(linked)}")
     instruments = list(
@@ -141,8 +171,13 @@ def update_esef_universe(session: Session, code: str, progress=print) -> list[tu
     results = []
     for n, inst in enumerate(instruments, 1):
         status, saved, message = update_esef(session, inst)
+        results.append((inst, status, message))
+        if message == "al día":
+            continue  # no ha hecho ninguna petición: ni mensaje ni pausa
         progress(
             f"[{n}/{len(instruments)}] {status:<5} {inst.ticker:<10} {saved:>4} cifras · {message}"
         )
-        results.append((inst, status, message))
+        time.sleep(pause)
+    up_to_date = sum(m == "al día" for _, _, m in results)
+    progress(f"{up_to_date} empresas ya tenían su último informe (no se ha consultado el servidor)")
     return results

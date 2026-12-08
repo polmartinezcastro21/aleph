@@ -74,18 +74,21 @@ def internal_checks(f: Financials, market_cap: float | None, price: float | None
 
     # Capitalización ≈ precio × acciones
     # Último número de acciones conocido (a veces falta en el último ejercicio).
-    shares = next((f.get("shares", y) for y in f.years if f.get("shares", y)), None)
+    shares_year = next((y for y in f.years if f.get("shares", y)), None)
+    shares = f.get("shares", shares_year)
     implied = price * shares if price is not None and shares is not None else None
     diff = _rel_diff(market_cap, implied)
+    status = _status(diff, 0.10, 0.30)
+    detail = (
+        "Una diferencia grande suele indicar varias clases de acciones, una "
+        "ampliación reciente o un error en el número de acciones"
+    )
+    if shares_year is not None and shares_year != f.years[0]:
+        # Con un número de acciones antiguo, una diferencia puede deberse a una ampliación.
+        status = status.replace("error", "aviso")
+        detail = f"Número de acciones de {shares_year.year} (el último disponible). " + detail
     checks.append(
-        Check(
-            "Capitalización ≈ precio × número de acciones",
-            _status(diff, 0.10, 0.30),
-            market_cap,
-            implied,
-            "Una diferencia grande suele indicar varias clases de acciones, una "
-            "ampliación reciente o un error en el número de acciones",
-        )
+        Check("Capitalización ≈ precio × número de acciones", status, market_cap, implied, detail)
     )
 
     # Años consecutivos sin huecos
@@ -141,11 +144,15 @@ def provider_checks(
     checks = []
     for name, ours, theirs, ok, warn in pairs:
         diff = _rel_diff(ours, theirs)
-        # Signos distintos (beneficio frente a pérdida) es siempre una discrepancia seria.
-        status = (
-            "error" if ours and theirs and (ours > 0) != (theirs > 0) else _status(diff, ok, warn)
-        )
+        # Comparamos periodos distintos (último año cerrado frente a últimos 12 meses), así que
+        # una diferencia grande es solo un aviso. Es error si una fuente dice beneficio y la otra
+        # pérdida, salvo que las cifras sean casi cero (márgenes por debajo del 1 %).
+        tiny = name.startswith(("Margen", "ROE")) and max(abs(ours or 0), abs(theirs or 0)) < 0.01
+        opposite = ours and theirs and (ours > 0) != (theirs > 0) and not tiny
+        status = "error" if opposite else _status(diff, ok, warn).replace("error", "aviso")
         detail = "" if diff is None else f"diferencia del {diff:.0%}"
+        if opposite:
+            detail += " · una fuente da beneficio y la otra pérdida"
         checks.append(Check(name, status, ours, theirs, detail))
     return checks
 
@@ -157,7 +164,7 @@ CROSS_SOURCE_CONCEPTS = [
     ("total_assets", "Activos totales"),
     ("total_liabilities", "Pasivos totales"),
     ("equity", "Patrimonio"),
-    ("cash", "Caja"),
+    ("cash_strict", "Caja"),
     ("operating_cash_flow", "Flujo de caja operativo"),
     ("retained_earnings", "Beneficios retenidos"),
 ]
@@ -170,6 +177,9 @@ def cross_source_checks(yahoo: Financials, official: Financials) -> tuple[list[C
     Una diferencia indica un error de una de ellas o que clasifican la partida de otra forma.
     """
     common = [y for y in yahoo.years if any(abs((y - o).days) <= 10 for o in official.years)]
+    # La segunda fuente también puede fallar (informes mal etiquetados): se usa el ejercicio
+    # más reciente cuyo balance oficial cuadre.
+    common = [y for y in common if official_balance_ok(official, y)]
     if not common:
         return [], None
     year = common[0]  # el más reciente
@@ -186,8 +196,49 @@ def cross_source_checks(yahoo: Financials, official: Financials) -> tuple[list[C
         )
         if concept == "retained_earnings" and status == "error":
             detail += " · en cuentas españolas suele deberse a las reservas"
+        if concept == "operating_income" and status == "error" and (ours > 0) == (theirs > 0):
+            # Yahoo usa un beneficio operativo "normalizado" (sin deterioros ni ventas de
+            # activos); el informe, el de las normas IFRS. Es una definición distinta, no un error.
+            status = "aviso"
+            detail += " · definiciones distintas (Yahoo lo «normaliza»)"
         checks.append(Check(label, status, ours, theirs, detail))
     return checks, year
+
+
+def official_balance_ok(official: Financials, year: date) -> bool:
+    """¿Cuadra el balance del informe oficial (activo = pasivo + patrimonio total)?
+
+    Si falta alguna partida no se puede comprobar y se da por bueno.
+    """
+    assets = official.on_or_near("total_assets", year)
+    liabilities = official.on_or_near("total_liabilities", year)
+    equity = official.on_or_near("total_equity_with_minorities", year)
+    if assets is None or liabilities is None or equity is None:
+        return True
+    diff = _rel_diff(assets, liabilities + equity)
+    return diff is not None and diff <= 0.02
+
+
+def with_official_retained_earnings(yahoo: Financials, official: Financials) -> Financials:
+    """Copia de las cuentas de Yahoo con los beneficios retenidos del informe oficial.
+
+    Yahoo suele dejar fuera las reservas en cuentas españolas; el informe oficial las incluye.
+    """
+    by_year = {}
+    replaced = False
+    for y, items in yahoo.by_year.items():
+        if not official_balance_ok(official, y):
+            by_year[y] = items
+            continue
+        official_value = official.on_or_near("retained_earnings", y)
+        if official_value is not None:
+            items = {
+                **items,
+                **{name: official_value for name in yahoo.concepts["retained_earnings"]},
+            }
+            replaced = True
+        by_year[y] = items
+    return Financials(by_year, yahoo.concepts) if replaced else yahoo
 
 
 def reliability_summary(checks: list[Check]) -> dict:

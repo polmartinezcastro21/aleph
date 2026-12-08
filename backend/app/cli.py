@@ -94,7 +94,7 @@ def cmd_fx(_: argparse.Namespace) -> int:
 
 def cmd_esef(args: argparse.Namespace) -> int:
     with SessionLocal() as session:
-        results = update_esef_universe(session, args.code)
+        results = update_esef_universe(session, args.code, relink=args.relink)
         errors = [(i.ticker, m) for i, s, m in results if s == "error"]
     print(f"Terminado: {len(results)} empresas con informe oficial, {len(errors)} con error")
     for ticker, message in errors:
@@ -127,6 +127,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p_esef = sub.add_parser("esef", help="Descargar los informes anuales oficiales (ESEF)")
     p_esef.add_argument("code", nargs="?", default="es")
+    p_esef.add_argument(
+        "--relink", action="store_true", help="volver a emparejar empresas sin LEI (lento)"
+    )
     p_esef.set_defaults(func=cmd_esef)
 
     args = parser.parse_args(argv)

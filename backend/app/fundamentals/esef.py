@@ -10,15 +10,19 @@ import gzip
 import json
 import re
 import unicodedata
+import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from difflib import SequenceMatcher
+from time import sleep
 
 from app.fundamentals.provider import StatementItem
 from app.models import PeriodType, Statement
 
 BASE_URL = "https://filings.xbrl.org"
+MAX_RETRIES = 3
 USER_AGENT = "Cartera/0.4 (app personal de analisis de inversiones)"
 
 # Concepto IFRS -> estado financiero. Solo se guardan estos (el informe tiene cientos).
@@ -50,12 +54,23 @@ IFRS_CONCEPTS: dict[str, Statement] = {
 
 def _get_json(path_or_url: str) -> dict:
     url = path_or_url if path_or_url.startswith("http") else BASE_URL + path_or_url
+    # Algunos archivos tienen espacios o acentos en el nombre: hay que codificarlos en la URL.
+    url = urllib.parse.quote(url, safe=":/?&=%[]")
     req = urllib.request.Request(url, headers={"Accept-Encoding": "gzip", "User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        data = r.read()
-        if r.headers.get("Content-Encoding") == "gzip":
-            data = gzip.decompress(data)
-    return json.loads(data)
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                data = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":
+                    data = gzip.decompress(data)
+            return json.loads(data)
+        except urllib.error.HTTPError as e:
+            # 429 = "demasiadas peticiones": se espera lo que pida el servidor y se reintenta.
+            if e.code != 429 or attempt == MAX_RETRIES:
+                raise
+            wait = e.headers.get("Retry-After")
+            sleep(int(wait) if wait and wait.isdigit() else 30 * (attempt + 1))
+    raise RuntimeError("no alcanzable")
 
 
 def list_entities(country: str = "ES") -> dict[str, str]:

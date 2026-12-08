@@ -44,6 +44,8 @@ CONCEPTS: dict[str, tuple[str, ...]] = {
     ),
     "net_ppe": ("Net PPE",),
     "total_equity_with_minorities": ("Total Equity Gross Minority Interest",),
+    # Caja en sentido estricto (sin inversiones a corto plazo), para comparar entre fuentes.
+    "cash_strict": ("Cash And Cash Equivalents",),
 }
 
 
@@ -65,6 +67,7 @@ ESEF_CONCEPTS: dict[str, tuple[str, ...]] = {
     "total_equity_with_minorities": ("ifrs-full:Equity",),
     "retained_earnings": ("ifrs-full:RetainedEarnings",),
     "cash": ("ifrs-full:CashAndCashEquivalents",),
+    "cash_strict": ("ifrs-full:CashAndCashEquivalents",),
     "net_ppe": ("ifrs-full:PropertyPlantAndEquipment",),
     "receivables": ("ifrs-full:TradeAndOtherCurrentReceivables",),
     "operating_cash_flow": ("ifrs-full:CashFlowsFromUsedInOperatingActivities",),
