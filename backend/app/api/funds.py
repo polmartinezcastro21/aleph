@@ -1,0 +1,63 @@
+"""API de fondos y ETFs."""
+
+from decimal import Decimal
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
+
+from app.analysis.service import clear_cache
+from app.api.deps import SessionDep
+from app.funds import service
+from app.funds.catalog import CATEGORIES
+from app.models import FundProfile
+
+router = APIRouter(prefix="/api/funds", tags=["fondos"])
+
+
+class ExpenseRatioIn(BaseModel):
+    value: Decimal = Field(ge=0, le=5, description="Comisión anual (TER) en %")
+    source: str = Field(min_length=3, max_length=200, description="De dónde sale el dato")
+
+
+@router.get("")
+def list_funds(session: SessionDep) -> list[dict]:
+    return service.list_funds(session)
+
+
+@router.get("/categories")
+def categories() -> dict:
+    return {k: label for k, (label, _) in CATEGORIES.items()}
+
+
+@router.get("/compare")
+def compare(session: SessionDep, ids: str = Query(description="ids separados por comas")):
+    """Evolución conjunta (base 100) y correlaciones de varios fondos."""
+    try:
+        id_list = [int(x) for x in ids.split(",") if x.strip()][:8]
+    except ValueError as e:
+        raise HTTPException(422, "ids no válidos") from e
+    return service.compare(session, id_list)
+
+
+@router.get("/{instrument_id}")
+def fund(instrument_id: int, session: SessionDep) -> dict:
+    detail = service.fund_detail(session, instrument_id)
+    if detail is None:
+        raise HTTPException(404, "Fondo no encontrado")
+    return detail
+
+
+@router.put("/{instrument_id}/expense-ratio")
+def set_expense_ratio(instrument_id: int, body: ExpenseRatioIn, session: SessionDep) -> dict:
+    """Guardar la comisión copiada del folleto (KID) del fondo. No se sobrescribe al actualizar."""
+    profile = session.get(FundProfile, instrument_id)
+    if profile is None:
+        raise HTTPException(404, "Fondo no encontrado")
+    profile.expense_ratio = body.value
+    profile.expense_ratio_source = body.source.strip()
+    session.commit()
+    clear_cache()
+    return {
+        "expense_ratio": float(body.value),
+        "expense_ratio_source": profile.expense_ratio_source,
+    }

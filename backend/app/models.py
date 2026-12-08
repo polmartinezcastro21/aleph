@@ -21,6 +21,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -364,3 +365,47 @@ class EsefFiling(Base):
     url: Mapped[str] = mapped_column(String(300))
     facts_saved: Mapped[int] = mapped_column(default=0)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------------------------------------------------------------------------
+# Fondos y ETFs
+# ---------------------------------------------------------------------------
+
+
+class FundProfile(Base):
+    """Datos de un fondo o ETF: categoría, índice de referencia, comisión y composición."""
+
+    __tablename__ = "fund_profiles"
+
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), primary_key=True
+    )
+    category: Mapped[str] = mapped_column(String(50))  # p. ej. "global", "sp500"
+    # ETF que copia el mismo índice (o uno muy parecido), para medir el coste real del fondo.
+    benchmark_id: Mapped[int | None] = mapped_column(
+        ForeignKey("instruments.id", ondelete="SET NULL")
+    )
+    index_name: Mapped[str | None] = mapped_column(String(120))
+    family: Mapped[str | None] = mapped_column(String(150))
+    inception: Mapped[date | None] = mapped_column(Date)
+    # Comisión anual (TER) en %: de la fuente (ETFs) o introducida a mano desde el folleto.
+    expense_ratio: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
+    expense_ratio_source: Mapped[str | None] = mapped_column(String(200))
+    total_assets_m: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))  # en millones
+    morningstar_rating: Mapped[int | None]
+    asset_classes: Mapped[dict | None] = mapped_column(JSONB)
+    sectors: Mapped[dict | None] = mapped_column(JSONB)
+    top_holdings: Mapped[list | None] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class MacroRate(Base):
+    """Series de tipos de interés (p. ej. la facilidad de depósito del BCE), en %."""
+
+    __tablename__ = "macro_rates"
+
+    series: Mapped[str] = mapped_column(String(40), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    value: Mapped[Decimal] = mapped_column(Numeric(10, 4))

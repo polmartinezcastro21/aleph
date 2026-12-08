@@ -17,6 +17,7 @@ from app.db import SessionLocal
 from app.fundamentals.esef_ingestion import update_esef_universe
 from app.fundamentals.ingestion import load_universe, update_universe
 from app.fundamentals.yahoo import YahooFundamentals
+from app.funds.ingestion import load_catalog, update_ecb_rate, update_fund_profiles
 from app.market_data.fx import update_fx
 from app.market_data.ingestion import InstrumentAlreadyExists, add_instrument, update_all
 from app.market_data.provider import InstrumentNotFound
@@ -102,6 +103,16 @@ def cmd_esef(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_funds(_: argparse.Namespace) -> int:
+    provider = YahooProvider()
+    with SessionLocal() as session:
+        for r in load_catalog(session, provider):
+            print(f"{r.status:<10} {r.isin}  {r.message}")
+        update_fund_profiles(session, provider)
+        print(f"Tipo del BCE: {update_ecb_rate(session)} datos nuevos")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cartera", description="Datos de mercado de Cartera")
     sub = parser.add_subparsers(required=True)
@@ -124,6 +135,10 @@ def main(argv: list[str] | None = None) -> int:
     p_fun.set_defaults(func=cmd_fundamentals)
 
     sub.add_parser("fx", help="Actualizar tipos de cambio a euros").set_defaults(func=cmd_fx)
+
+    sub.add_parser(
+        "funds", help="Cargar el catálogo de fondos y ETFs, su composición y el tipo del BCE"
+    ).set_defaults(func=cmd_funds)
 
     p_esef = sub.add_parser("esef", help="Descargar los informes anuales oficiales (ESEF)")
     p_esef.add_argument("code", nargs="?", default="es")
