@@ -1,0 +1,314 @@
+import { useEffect, useMemo, useState } from 'react'
+import { api, type PricePoint } from '../api'
+import {
+  analysisApi,
+  FACTOR_ORDER,
+  formatMetric,
+  sectorEs,
+  totalScore,
+  type CompanyDetail,
+  type Definitions,
+  type FactorKey,
+  type ScoreDetail,
+} from '../analysisApi'
+import { PriceChart } from '../components/PriceChart'
+import { formatDate } from '../format'
+import { ScorePill } from './Analysis'
+
+const GROUPS: { title: string; metrics: string[] }[] = [
+  { title: 'Valoración', metrics: ['pe', 'ev_to_ebitda', 'price_to_book', 'price_to_sales', 'fcf_yield', 'dividend_yield'] },
+  { title: 'Rentabilidad del negocio', metrics: ['roic', 'roe', 'roa', 'gross_margin', 'operating_margin', 'net_margin'] },
+  { title: 'Crecimiento', metrics: ['revenue_cagr', 'revenue_growth', 'net_income_growth', 'share_dilution'] },
+  { title: 'Deuda y solvencia', metrics: ['net_debt_to_ebitda', 'debt_to_equity', 'interest_coverage', 'current_ratio', 'fcf_to_net_income'] },
+  { title: 'Comportamiento del precio', metrics: ['return_6m', 'return_12m', 'volatility_1y', 'max_drawdown_5y'] },
+]
+
+export function Company({
+  id,
+  defs,
+  weights,
+  onBack,
+}: {
+  id: number
+  defs: Definitions | null
+  weights: Record<FactorKey, number>
+  onBack: () => void
+}) {
+  const [c, setC] = useState<CompanyDetail | null>(null)
+  const [prices, setPrices] = useState<PricePoint[]>([])
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    analysisApi.company(id).then(setC).catch((e: Error) => setError(e.message))
+    api.prices(id).then(setPrices).catch(() => setPrices([]))
+  }, [id])
+
+  const chartData = useMemo(() => {
+    const from = new Date()
+    from.setFullYear(from.getFullYear() - 5)
+    const cut = from.toISOString().slice(0, 10)
+    return prices.filter((p) => p.date >= cut).map((p) => ({ time: p.date, value: Number(p.close) }))
+  }, [prices])
+
+  if (error) return <p className="banner bad">{error}</p>
+  if (!c || !defs) return <p className="muted">Cargando ficha…</p>
+
+  const score = totalScore(c.factors, weights)
+  const m = (key: string) => formatMetric(c.metrics[key], defs.metrics[key]?.format ?? 'num')
+
+  return (
+    <div className="stack">
+      <button className="link" onClick={onBack}>← Volver al buscador</button>
+
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <h2>{c.name}</h2>
+            <p className="muted small">
+              {c.ticker} · {sectorEs(c.sector)}
+              {c.profile.industry && ` · ${c.profile.industry}`}
+              {c.country && ` · ${c.country}`}
+              {c.profile.employees && ` · ${c.profile.employees.toLocaleString('es-ES')} empleados`}
+            </p>
+          </div>
+          <div className="chart-summary">
+            <span className="big">{c.price !== null ? formatMetric(c.price, 'num') + ' €' : '—'}</span>
+            <span className="muted small">Capitalización {m('market_cap')}</span>
+          </div>
+        </div>
+        <DataQuality c={c} />
+        {chartData.length > 0 && <PriceChart data={chartData} />}
+        <p className="muted small">Precio de los últimos 5 años.</p>
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h2>Puntuación por factores</h2>
+          <span>
+            Total con tus pesos: <ScorePill value={score} />
+          </span>
+        </div>
+        <p className="muted small">
+          Percentil frente a las {''}empresas de la bolsa española: 100 = la mejor, 0 = la peor. Pasa
+          el ratón por cada métrica para ver qué significa.
+        </p>
+        <div className="factor-grid">
+          {FACTOR_ORDER.map((f) => (
+            <div key={f} className="factor-card">
+              <div className="factor-head">
+                <span>{defs.factors[f].label}</span>
+                <ScorePill value={c.factor_details[f].score} />
+              </div>
+              {Object.entries(c.factor_details[f].metrics).map(([metric, pct]) => (
+                <div key={metric} className="pct-row" title={defs.metrics[metric]?.help}>
+                  <span className="small">{defs.metrics[metric]?.label ?? metric}</span>
+                  <span className="pct-bar">
+                    <i style={{ width: pct === null ? 0 : `${pct}%` }} />
+                  </span>
+                  <span className="small num muted">{pct === null ? 'sin dato' : Math.round(pct)}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Métricas</h2>
+        <p className="muted small">
+          Calculadas por nosotros con las últimas cuentas anuales y el precio actual. "Sector" es la
+          mediana de las {c.sector_peers} empresas de su sector.
+        </p>
+        <div className="metric-groups">
+          {GROUPS.map((g) => (
+            <div key={g.title}>
+              <h3>{g.title}</h3>
+              <table className="metric-table">
+                <tbody>
+                  {g.metrics.map((key) => (
+                    <tr key={key} className="static" title={defs.metrics[key]?.help}>
+                      <td>{defs.metrics[key]?.label ?? key} <span className="muted">ⓘ</span></td>
+                      <td className="num">{m(key)}</td>
+                      <td className="num muted small">
+                        sector {formatMetric(c.sector_median[key], defs.metrics[key]?.format ?? 'num')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="two-col">
+        <ScoreCard
+          title="Piotroski F-score"
+          subtitle="¿Está mejorando la empresa respecto al año anterior? Un punto por criterio."
+          detail={c.piotroski_detail}
+          display={c.piotroski_detail.score !== null ? `${c.piotroski_detail.score} / 9` : '—'}
+        />
+        <ScoreCard
+          title="Altman Z-score"
+          subtitle="Riesgo de quiebra: > 2,99 segura · 1,81–2,99 gris · < 1,81 riesgo."
+          detail={c.altman_detail}
+          display={c.altman_detail.score !== null ? formatMetric(c.altman_detail.score, 'num') : '—'}
+        />
+      </div>
+
+      <AnalystsCard c={c} />
+      <StatementsCard c={c} />
+
+      {c.profile.summary && (
+        <section className="card">
+          <h2>A qué se dedica</h2>
+          <p className="small">{c.profile.summary}</p>
+          <p className="muted small">
+            Descripción de Yahoo Finance (en inglés).
+            {c.profile.website && (
+              <>
+                {' '}Web: <a href={c.profile.website} target="_blank" rel="noreferrer">{c.profile.website}</a>
+              </>
+            )}
+          </p>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function DataQuality({ c }: { c: CompanyDetail }) {
+  const q = c.data_quality
+  return (
+    <div className={`quality quality-${q.level}`}>
+      <b>Fiabilidad de los datos: {q.level}</b> ({q.metrics_available} de {q.metrics_total} métricas,
+      {' '}{q.years} años de cuentas{q.last_period && `, últimas de ${formatDate(q.last_period)}`})
+      {q.notes.length > 0 && (
+        <ul>
+          {q.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function ScoreCard({ title, subtitle, detail, display }: { title: string; subtitle: string; detail: ScoreDetail; display: string }) {
+  return (
+    <section className="card">
+      <div className="card-head">
+        <div>
+          <h2>{title}</h2>
+          <p className="muted small">{subtitle}</p>
+        </div>
+        <div className="chart-summary">
+          <span className="big">{display}</span>
+          {detail.zone && <span className={`small zone-${detail.zone}`}>zona {detail.zone}</span>}
+        </div>
+      </div>
+      {detail.note && <p className="muted small">{detail.note}</p>}
+      <ul className="criteria">
+        {detail.criteria.map((cr) => (
+          <li key={cr.name} className={cr.passed === null ? 'muted' : cr.passed ? 'good' : 'bad'}>
+            <span>{cr.passed === null ? '·' : cr.passed ? '✓' : '✗'}</span> {cr.name}
+            <span className="muted small"> — {cr.detail}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function AnalystsCard({ c }: { c: CompanyDetail }) {
+  const a = c.analysts
+  const last = c.analyst_history.at(-1)
+  return (
+    <section className="card">
+      <h2>Analistas</h2>
+      {!a.analyst_count ? (
+        <p className="muted">Ningún analista cubre esta empresa en la fuente de datos.</p>
+      ) : (
+        <>
+          <div className="kpis">
+            <div className="kpi">
+              <span className="muted small">Analistas</span>
+              <span className="kpi-value">{a.analyst_count}</span>
+              <span className="muted small">Fiabilidad: {a.coverage_reliability}</span>
+            </div>
+            <div className="kpi">
+              <span className="muted small">Consenso</span>
+              <span className="kpi-value">{a.consensus ?? '—'}</span>
+              <span className="muted small">
+                {a.recommendation_mean !== null && `${formatMetric(a.recommendation_mean, 'num')} (1 = compra fuerte, 5 = venta fuerte)`}
+              </span>
+            </div>
+            <div className="kpi">
+              <span className="muted small">Precio objetivo medio</span>
+              <span className="kpi-value">{last?.target_mean !== null && last?.target_mean !== undefined ? `${formatMetric(last.target_mean, 'num')} €` : '—'}</span>
+              <span className={`small ${(a.upside ?? 0) >= 0 ? 'good' : 'bad'}`}>
+                {a.upside !== null && `${formatMetric(a.upside, 'pct')} desde el precio actual`}
+              </span>
+            </div>
+            <div className="kpi">
+              <span className="muted small">Rango de objetivos</span>
+              <span className="kpi-value">
+                {last?.target_low != null && last?.target_high != null
+                  ? `${formatMetric(last.target_low, 'num')}–${formatMetric(last.target_high, 'num')} €`
+                  : '—'}
+              </span>
+              <span className="muted small">
+                {a.target_dispersion !== null && `Discrepancia: ${formatMetric(a.target_dispersion, 'pct')} del objetivo medio`}
+              </span>
+            </div>
+          </div>
+          <p className="muted small">
+            Ojo: los analistas aciertan bastante menos de lo que parece y suelen ser optimistas. Con
+            menos de 3 analistas, el "consenso" es la opinión de una o dos personas. La app guarda una
+            foto diaria para que, con el tiempo, veas cómo cambian sus opiniones
+            ({c.analyst_history.length} {c.analyst_history.length === 1 ? 'foto' : 'fotos'} hasta ahora).
+          </p>
+        </>
+      )}
+    </section>
+  )
+}
+
+function StatementsCard({ c }: { c: CompanyDetail }) {
+  if (!c.statement_years.length) return null
+  const fmt = (v: number | null, concept: string) => {
+    if (v === null) return '—'
+    if (concept === 'shares') return (v / 1e6).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' M'
+    return (v / 1e6).toLocaleString('es-ES', { maximumFractionDigits: 1 })
+  }
+  return (
+    <section className="card">
+      <h2>Cuentas anuales</h2>
+      <p className="muted small">
+        En millones de {c.profile.financial_currency ?? 'EUR'}. Fuente: Yahoo Finance.
+      </p>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th />
+              {c.statement_years.map((y) => (
+                <th key={y} className="num">{y.slice(0, 4)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {c.statements.map((s) => (
+              <tr key={s.concept} className="static">
+                <td>{s.label}</td>
+                {s.values.map((v, i) => (
+                  <td key={i} className={`num ${v !== null && v < 0 ? 'bad' : ''}`}>{fmt(v, s.concept)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}

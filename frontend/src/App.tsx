@@ -1,31 +1,41 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { api } from './api'
+import { Analysis } from './pages/Analysis'
 import { Market } from './pages/Market'
 import { Portfolios } from './pages/Portfolios'
 
-const PAGES = { market: 'Mercado', portfolios: 'Carteras' } as const
+const PAGES = { analysis: 'Análisis', market: 'Mercado', portfolios: 'Carteras' } as const
 type Page = keyof typeof PAGES
+type Route = { page: Page; companyId: number | null }
 
-function initialPage(): Page {
-  const hash = window.location.hash.slice(1)
-  return hash in PAGES ? (hash as Page) : 'market'
+// La dirección guarda dónde estás (p. ej. #analysis/35): así funcionan "atrás" y los enlaces.
+function parseHash(): Route {
+  const [page, id] = window.location.hash.slice(1).split('/')
+  return {
+    page: page in PAGES ? (page as Page) : 'analysis',
+    companyId: page === 'analysis' && id ? Number(id) : null,
+  }
 }
 
 function App() {
   const [backendOk, setBackendOk] = useState<boolean | null>(null)
-  const [page, setPage] = useState<Page>(initialPage)
+  const [route, setRoute] = useState<Route>(parseHash)
 
   useEffect(() => {
     api
       .health()
       .then(() => setBackendOk(true))
       .catch(() => setBackendOk(false))
+    const onHash = () => setRoute(parseHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  useEffect(() => {
-    window.location.hash = page
-  }, [page])
+  const go = (page: Page, companyId: number | null = null) => {
+    window.location.hash = companyId ? `${page}/${companyId}` : page
+    window.scrollTo(0, 0)
+  }
 
   return (
     <>
@@ -33,7 +43,7 @@ function App() {
         <span className="brand">Cartera</span>
         <nav>
           {(Object.keys(PAGES) as Page[]).map((p) => (
-            <a key={p} href={`#${p}`} className={p === page ? 'active' : ''} onClick={() => setPage(p)}>
+            <a key={p} href={`#${p}`} className={p === route.page ? 'active' : ''}>
               {PAGES[p]}
             </a>
           ))}
@@ -48,7 +58,9 @@ function App() {
           <p className="banner bad">
             No se puede conectar con el backend. ¿Está arrancado? (scripts\iniciar.ps1)
           </p>
-        ) : page === 'market' ? (
+        ) : route.page === 'analysis' ? (
+          <Analysis companyId={route.companyId} onOpen={(id) => go('analysis', id)} />
+        ) : route.page === 'market' ? (
           <Market />
         ) : (
           <Portfolios />

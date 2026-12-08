@@ -1,0 +1,257 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  analysisApi,
+  FACTOR_ORDER,
+  FACTOR_SHORT,
+  formatMetric,
+  sectorEs,
+  totalScore,
+  type Definitions,
+  type FactorKey,
+  type ScreenerRow,
+} from '../analysisApi'
+import { Company } from './Company'
+
+const DEFAULT_WEIGHTS: Record<FactorKey, number> = {
+  value: 1,
+  quality: 1,
+  growth: 1,
+  solvency: 1,
+  momentum: 1,
+  stability: 1,
+}
+
+const WEIGHTS_KEY = 'cartera.analysis.weights'
+
+function loadWeights(): Record<FactorKey, number> {
+  try {
+    const saved = localStorage.getItem(WEIGHTS_KEY)
+    return saved ? { ...DEFAULT_WEIGHTS, ...JSON.parse(saved) } : DEFAULT_WEIGHTS
+  } catch {
+    return DEFAULT_WEIGHTS
+  }
+}
+
+type SortKey = 'score' | 'name' | 'sector' | string
+
+const COLUMNS: { key: string; label: string; metric?: string }[] = [
+  { key: 'market_cap', label: 'Capitalización', metric: 'market_cap' },
+  { key: 'pe', label: 'PER', metric: 'pe' },
+  { key: 'ev_to_ebitda', label: 'EV/EBITDA', metric: 'ev_to_ebitda' },
+  { key: 'dividend_yield', label: 'Dividendo', metric: 'dividend_yield' },
+  { key: 'roic', label: 'ROIC', metric: 'roic' },
+  { key: 'net_debt_to_ebitda', label: 'Deuda/EBITDA', metric: 'net_debt_to_ebitda' },
+  { key: 'return_12m', label: '12 meses', metric: 'return_12m' },
+]
+
+export function Analysis({ companyId, onOpen }: { companyId: number | null; onOpen: (id: number | null) => void }) {
+  const [rows, setRows] = useState<ScreenerRow[]>([])
+  const [defs, setDefs] = useState<Definitions | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [sector, setSector] = useState('')
+  const [minQuality, setMinQuality] = useState<'baja' | 'media' | 'alta'>('media')
+  const [weights, setWeights] = useState(loadWeights)
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'score', desc: true })
+  const [showWeights, setShowWeights] = useState(false)
+
+  useEffect(() => {
+    Promise.all([analysisApi.screener(), analysisApi.definitions()])
+      .then(([r, d]) => {
+        setRows(r)
+        setDefs(d)
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WEIGHTS_KEY, JSON.stringify(weights))
+    } catch {
+      /* sin almacenamiento: los pesos no se recuerdan, pero todo funciona */
+    }
+  }, [weights])
+
+  const sectors = useMemo(
+    () => [...new Set(rows.map((r) => r.sector).filter(Boolean) as string[])].sort((a, b) => sectorEs(a).localeCompare(sectorEs(b))),
+    [rows],
+  )
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const qualityRank = { baja: 0, media: 1, alta: 2 }
+    const list = rows
+      .filter((r) => !q || r.name.toLowerCase().includes(q) || r.ticker.toLowerCase().includes(q))
+      .filter((r) => !sector || r.sector === sector)
+      .filter((r) => qualityRank[r.data_quality.level] >= qualityRank[minQuality])
+      .map((r) => ({ ...r, score: totalScore(r.factors, weights) }))
+    const value = (r: (typeof list)[number]): number | string | null => {
+      if (sort.key === 'score') return r.score
+      if (sort.key === 'name') return r.name
+      if (sort.key === 'sector') return sectorEs(r.sector)
+      if (sort.key === 'piotroski') return r.piotroski
+      if (sort.key === 'analysts') return r.analysts.analyst_count
+      if (sort.key in r.factors) return r.factors[sort.key as FactorKey]
+      return r.metrics[sort.key] ?? null
+    }
+    return list.sort((a, b) => {
+      const va = value(a)
+      const vb = value(b)
+      if (va === null) return 1 // los que no tienen dato, siempre al final
+      if (vb === null) return -1
+      const cmp = typeof va === 'string' ? va.localeCompare(vb as string) : va - (vb as number)
+      return sort.desc ? -cmp : cmp
+    })
+  }, [rows, search, sector, minQuality, weights, sort])
+
+  if (companyId !== null) {
+    return <Company id={companyId} defs={defs} weights={weights} onBack={() => onOpen(null)} />
+  }
+
+  const header = (key: SortKey, label: string, num = true, title?: string) => (
+    <th
+      className={`sortable ${num ? 'num' : ''} ${sort.key === key ? 'sorted' : ''}`}
+      title={title}
+      onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' && key !== 'sector' }))}
+    >
+      {label}
+      {sort.key === key ? (sort.desc ? ' ↓' : ' ↑') : ''}
+    </th>
+  )
+
+  return (
+    <div className="stack">
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <h2>Buscador de empresas · Bolsa española</h2>
+            <p className="muted small">
+              {visible.length} de {rows.length} empresas. Las puntuaciones son percentiles (0–100) frente
+              al resto: 80 significa "mejor que el 80 % de las empresas". No son recomendaciones.
+            </p>
+          </div>
+          <button onClick={() => setShowWeights((s) => !s)}>
+            {showWeights ? 'Ocultar pesos' : 'Ajustar pesos'}
+          </button>
+        </div>
+
+        {showWeights && defs && (
+          <div className="weights">
+            <p className="muted small full">
+              ¿Qué te importa más? La puntuación total es la media de los factores con estos pesos
+              (0 = no cuenta).
+            </p>
+            {FACTOR_ORDER.map((f) => (
+              <label key={f} title={`Métricas: ${defs.factors[f].metrics.map((m) => defs.metrics[m]?.label ?? m).join(', ')}`}>
+                <span>
+                  {defs.factors[f].label} <b>{weights[f]}</b>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={3}
+                  step={1}
+                  value={weights[f]}
+                  onChange={(e) => setWeights((w) => ({ ...w, [f]: Number(e.target.value) }))}
+                />
+              </label>
+            ))}
+            <button className="link" onClick={() => setWeights(DEFAULT_WEIGHTS)}>
+              Restablecer
+            </button>
+          </div>
+        )}
+
+        <div className="filters">
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar empresa o ticker" aria-label="Buscar" />
+          <select value={sector} onChange={(e) => setSector(e.target.value)} aria-label="Sector">
+            <option value="">Todos los sectores</option>
+            {sectors.map((s) => (
+              <option key={s} value={s}>{sectorEs(s)}</option>
+            ))}
+          </select>
+          <select value={minQuality} onChange={(e) => setMinQuality(e.target.value as typeof minQuality)} aria-label="Calidad de datos">
+            <option value="baja">Todas (también con pocos datos)</option>
+            <option value="media">Datos suficientes</option>
+            <option value="alta">Solo datos completos</option>
+          </select>
+        </div>
+
+        {error && <p className="banner bad">{error}</p>}
+        {loading && <p className="muted">Analizando empresas…</p>}
+
+        {!loading && (
+          <div className="table-wrap">
+            <table className="screener">
+              <thead>
+                <tr>
+                  {header('name', 'Empresa', false)}
+                  {header('sector', 'Sector', false)}
+                  {header('score', 'Puntuación', true, 'Media ponderada de los factores')}
+                  <th>Factores</th>
+                  {COLUMNS.map((c) => header(c.key, c.label, true, c.metric && defs ? defs.metrics[c.metric]?.help : undefined))}
+                  {header('piotroski', 'Piotroski', true, defs?.metrics.piotroski.help)}
+                  {header('analysts', 'Analistas', true, 'Número de analistas y potencial hasta su precio objetivo medio')}
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((r) => (
+                  <tr key={r.id} onClick={() => onOpen(r.id)}>
+                    <td>
+                      <span className="company-name">{r.name}</span>
+                      <span className="muted small mono"> {r.ticker.replace('.MC', '')}</span>
+                      {r.data_quality.level === 'baja' && <span className="badge" title="Pocos datos: el análisis es poco fiable">pocos datos</span>}
+                    </td>
+                    <td className="muted small">{sectorEs(r.sector)}</td>
+                    <td className="num"><ScorePill value={r.score} /></td>
+                    <td><FactorBars factors={r.factors} /></td>
+                    {COLUMNS.map((c) => (
+                      <td key={c.key} className="num">
+                        {formatMetric(r.metrics[c.key], defs?.metrics[c.metric!]?.format ?? 'num')}
+                      </td>
+                    ))}
+                    <td className="num">{r.piotroski ?? '—'}</td>
+                    <td className="num">
+                      {r.analysts.analyst_count ? (
+                        <>
+                          {r.analysts.analyst_count}
+                          {r.analysts.upside !== null && (
+                            <span className={`small ${r.analysts.upside >= 0 ? 'good' : 'bad'}`}>
+                              {' '}({formatMetric(r.analysts.upside, 'pct')})
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+export function ScorePill({ value }: { value: number | null }) {
+  if (value === null) return <span className="muted">—</span>
+  const level = value >= 66 ? 'high' : value >= 33 ? 'mid' : 'low'
+  return <span className={`score score-${level}`}>{Math.round(value)}</span>
+}
+
+export function FactorBars({ factors }: { factors: Record<FactorKey, number | null> }) {
+  return (
+    <div className="factor-bars" aria-label="Factores">
+      {FACTOR_ORDER.map((f) => (
+        <span key={f} title={`${FACTOR_SHORT[f]}: ${factors[f] === null ? 'sin datos' : Math.round(factors[f]!)}`}>
+          <i style={{ height: factors[f] === null ? '2px' : `${Math.max(factors[f]!, 4) * 0.22}px` }} className={factors[f] === null ? 'none' : ''} />
+        </span>
+      ))}
+    </div>
+  )
+}

@@ -1,0 +1,156 @@
+// Tipos y llamadas del Centro de análisis.
+
+export type MetricFormat = 'pct' | 'x' | 'num' | 'eur'
+export type MetricDef = { label: string; format: MetricFormat; better: 'high' | 'low' | null; help: string }
+export type FactorKey = 'value' | 'quality' | 'growth' | 'solvency' | 'momentum' | 'stability'
+export type Definitions = {
+  metrics: Record<string, MetricDef>
+  factors: Record<FactorKey, { label: string; metrics: string[] }>
+}
+
+export type Analysts = {
+  analyst_count: number | null
+  upside: number | null
+  target_dispersion: number | null
+  recommendation_mean: number | null
+  consensus: string | null
+  coverage_reliability: string
+}
+
+export type ScreenerRow = {
+  id: number
+  ticker: string
+  name: string
+  sector: string | null
+  industry: string | null
+  country: string | null
+  price: number | null
+  metrics: Record<string, number | null>
+  piotroski: number | null
+  altman: number | null
+  altman_zone: string | null
+  analysts: Analysts
+  factors: Record<FactorKey, number | null>
+  data_quality: { score: number; level: 'alta' | 'media' | 'baja' }
+}
+
+export type ScoreDetail = {
+  score: number | null
+  max_score: number
+  evaluated: number
+  zone: string | null
+  note: string | null
+  criteria: { name: string; passed: boolean | null; detail: string }[]
+}
+
+export type CompanyDetail = ScreenerRow & {
+  profile: {
+    industry: string | null
+    employees: number | null
+    website: string | null
+    summary: string | null
+    financial_currency: string | null
+  }
+  sector_median: Record<string, number | null>
+  sector_peers: number
+  factor_details: Record<FactorKey, { score: number | null; metrics: Record<string, number | null> }>
+  piotroski_detail: ScoreDetail
+  altman_detail: ScoreDetail
+  data_quality: ScreenerRow['data_quality'] & {
+    notes: string[]
+    metrics_available: number
+    metrics_total: number
+    years: number
+    last_period: string | null
+  }
+  statement_years: string[]
+  statements: { concept: string; label: string; values: (number | null)[] }[]
+  analyst_history: {
+    date: string
+    price: number | null
+    target_mean: number | null
+    target_low: number | null
+    target_high: number | null
+    analyst_count: number | null
+    recommendation_mean: number | null
+  }[]
+}
+
+async function get<T>(path: string): Promise<T> {
+  const r = await fetch(path)
+  if (!r.ok) {
+    const body = await r.json().catch(() => null)
+    throw new Error(body?.detail ?? `Error ${r.status}`)
+  }
+  return r.json()
+}
+
+export const analysisApi = {
+  definitions: () => get<Definitions>('/api/analysis/definitions'),
+  screener: (refresh = false) =>
+    get<ScreenerRow[]>(`/api/analysis/screener?universe=es${refresh ? '&refresh=true' : ''}`),
+  company: (id: number) => get<CompanyDetail>(`/api/analysis/companies/${id}?universe=es`),
+}
+
+export const FACTOR_ORDER: FactorKey[] = ['value', 'quality', 'growth', 'solvency', 'momentum', 'stability']
+export const FACTOR_SHORT: Record<FactorKey, string> = {
+  value: 'Valor',
+  quality: 'Calidad',
+  growth: 'Crecimiento',
+  solvency: 'Solvencia',
+  momentum: 'Momento',
+  stability: 'Estabilidad',
+}
+
+// Traducción de los sectores que da Yahoo.
+export const SECTOR_ES: Record<string, string> = {
+  'Basic Materials': 'Materiales',
+  'Communication Services': 'Telecomunicaciones y medios',
+  'Consumer Cyclical': 'Consumo cíclico',
+  'Consumer Defensive': 'Consumo básico',
+  Energy: 'Energía',
+  'Financial Services': 'Financiero',
+  Healthcare: 'Salud',
+  Industrials: 'Industria',
+  'Real Estate': 'Inmobiliario',
+  Technology: 'Tecnología',
+  Utilities: 'Servicios públicos (luz, gas, agua)',
+}
+
+export const sectorEs = (s: string | null) => (s ? (SECTOR_ES[s] ?? s) : 'Sin sector')
+
+/** Puntuación total: media de los factores disponibles, ponderada con los pesos del usuario. */
+export function totalScore(
+  factors: Record<FactorKey, number | null>,
+  weights: Record<FactorKey, number>,
+): number | null {
+  let sum = 0
+  let w = 0
+  for (const f of FACTOR_ORDER) {
+    const v = factors[f]
+    if (v !== null && weights[f] > 0) {
+      sum += v * weights[f]
+      w += weights[f]
+    }
+  }
+  return w > 0 ? sum / w : null
+}
+
+export function formatMetric(value: number | null | undefined, format: MetricFormat): string {
+  if (value === null || value === undefined) return '—'
+  switch (format) {
+    case 'pct':
+      return new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 }).format(value)
+    case 'x':
+      return `${value.toLocaleString('es-ES', { maximumFractionDigits: 1 })}×`
+    case 'eur':
+      return new Intl.NumberFormat('es-ES', {
+        style: 'currency',
+        currency: 'EUR',
+        notation: 'compact',
+        maximumFractionDigits: 1,
+      }).format(value)
+    default:
+      return value.toLocaleString('es-ES', { maximumFractionDigits: 2 })
+  }
+}

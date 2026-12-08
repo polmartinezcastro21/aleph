@@ -46,6 +46,26 @@ uv run python -m app.cli update                        # actualizar todos los pr
 uv run python -m app.cli list
 ```
 
+## Centro de análisis
+
+Analiza todas las empresas de la Bolsa de Madrid (Mercado Continuo, Latibex y BME Growth) con
+datos de Yahoo Finance: cuentas anuales, valoración y opinión de los analistas (con una foto
+diaria para ver su evolución). Todas las métricas las calcula la app con las cuentas, y cada
+una indica qué datos faltan.
+
+- **Métricas:** valoración, rentabilidad (ROIC, ROE...), crecimiento, deuda y precio.
+- **Puntuaciones:** Piotroski F-score (mejora de la empresa) y Altman Z-score (riesgo de quiebra).
+- **Factores:** valor, calidad, crecimiento, solvencia, momento y estabilidad, como percentil
+  frente al resto de empresas. Los pesos los elige el usuario. No son recomendaciones.
+- **Monedas:** las cuentas en otras monedas se convierten a euros antes de calcular ratios.
+
+```powershell
+cd backend
+uv run python -m app.cli universe es                # cargar la lista de empresas
+uv run python -m app.cli fundamentals es --prices   # cuentas, valoración, analistas y precios (~15 min)
+uv run python -m app.cli fx                         # tipos de cambio
+```
+
 ## Tests
 
 Los tests usan una base de datos aparte (`cartera_test`) y una fuente de datos falsa, así que no

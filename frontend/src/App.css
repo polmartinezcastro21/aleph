@@ -48,7 +48,7 @@
 }
 
 .app {
-  max-width: 1100px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 24px 16px 48px;
 }
@@ -423,4 +423,251 @@ button.link.muted {
   .tx-form label:first-child {
     grid-column: 1 / -1;
   }
+}
+
+/* ---------- Análisis ---------- */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filters input {
+  flex: 1 1 220px;
+}
+
+.weights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px 20px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  background: var(--bg);
+  border-radius: 8px;
+}
+
+.weights .full {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.weights label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.weights label span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.weights input[type='range'] {
+  padding: 0;
+  border: 0;
+  accent-color: var(--accent);
+}
+
+th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+th.sortable:hover,
+th.sorted {
+  color: var(--text);
+}
+
+table.screener td:first-child {
+  min-width: 220px;
+}
+
+.company-name {
+  font-weight: 500;
+}
+
+.score {
+  display: inline-block;
+  min-width: 34px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-high {
+  background: color-mix(in srgb, var(--good) 18%, transparent);
+  color: var(--good);
+}
+
+.score-mid {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn);
+}
+
+.score-low {
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+  color: var(--bad);
+}
+
+.factor-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 24px;
+}
+
+.factor-bars span {
+  width: 7px;
+  height: 22px;
+  display: flex;
+  align-items: flex-end;
+  background: var(--bg);
+  border-radius: 2px;
+}
+
+.factor-bars i {
+  width: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+.factor-bars i.none {
+  background: var(--border);
+}
+
+.factor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.factor-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.factor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.pct-row {
+  display: grid;
+  grid-template-columns: 1fr 80px 52px;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  cursor: help;
+}
+
+.pct-row .small {
+  margin: 0;
+}
+
+.pct-bar {
+  height: 6px;
+  background: var(--bg);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.pct-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.metric-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 8px 28px;
+}
+
+.metric-groups h3 {
+  font-size: 0.9rem;
+  margin: 14px 0 4px;
+}
+
+.metric-table td {
+  padding: 5px 4px;
+  cursor: help;
+}
+
+.metric-table td:first-child {
+  min-width: 0;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.criteria {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.criteria li span:first-child {
+  display: inline-block;
+  width: 16px;
+  font-weight: 700;
+}
+
+.zone-segura,
+.zone-fuerte {
+  color: var(--good);
+}
+
+.zone-gris,
+.zone-media {
+  color: var(--warn);
+}
+
+.zone-riesgo,
+.zone-débil {
+  color: var(--bad);
+}
+
+.quality {
+  font-size: 0.85rem;
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  border-left: 3px solid;
+}
+
+.quality ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.quality-alta {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 8%, transparent);
+}
+
+.quality-media {
+  border-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+}
+
+.quality-baja {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 8%, transparent);
 }

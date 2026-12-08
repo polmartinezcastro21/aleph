@@ -14,10 +14,13 @@ import sys
 from sqlalchemy import func, select
 
 from app.db import SessionLocal
+from app.fundamentals.ingestion import load_universe, update_universe
+from app.fundamentals.yahoo import YahooFundamentals
+from app.market_data.fx import update_fx
 from app.market_data.ingestion import InstrumentAlreadyExists, add_instrument, update_all
 from app.market_data.provider import InstrumentNotFound
 from app.market_data.yahoo import YahooProvider
-from app.models import Instrument, Price
+from app.models import CompanyProfile, Instrument, Price
 
 ICONS = {"ok": "OK ", "warning": "AVISO", "error": "ERROR"}
 
@@ -62,6 +65,32 @@ def cmd_list(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_universe(args: argparse.Namespace) -> int:
+    with SessionLocal() as session:
+        new, total = load_universe(session, YahooFundamentals(), args.code)
+    print(f"Universo «{args.code}»: {total} empresas ({new} nuevas)")
+    return 0
+
+
+def cmd_fundamentals(args: argparse.Namespace) -> int:
+    with SessionLocal() as session:
+        results = update_universe(
+            session, YahooFundamentals(), YahooProvider() if args.prices else None, args.code
+        )
+        errors = [(i.ticker, m) for i, s, m in results if s == "error"]
+    print(f"Terminado: {len(results)} empresas, {len(errors)} con error")
+    for ticker, message in errors:
+        print(f"  {ticker}: {message[:150]}")
+    return 0
+
+
+def cmd_fx(_: argparse.Namespace) -> int:
+    with SessionLocal() as session:
+        currencies = set(session.scalars(select(CompanyProfile.financial_currency).distinct()))
+        print(f"Tipos de cambio descargados: {update_fx(session, currencies)}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cartera", description="Datos de mercado de Cartera")
     sub = parser.add_subparsers(required=True)
@@ -73,6 +102,17 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("update", help="Actualizar los precios").set_defaults(func=cmd_update)
     sub.add_parser("list", help="Ver los instrumentos").set_defaults(func=cmd_list)
+
+    p_uni = sub.add_parser("universe", help="Cargar la lista de empresas de un universo")
+    p_uni.add_argument("code", nargs="?", default="es", help="es = bolsa española")
+    p_uni.set_defaults(func=cmd_universe)
+
+    p_fun = sub.add_parser("fundamentals", help="Actualizar cuentas, valoración y analistas")
+    p_fun.add_argument("code", nargs="?", default="es")
+    p_fun.add_argument("--prices", action="store_true", help="actualizar también los precios")
+    p_fun.set_defaults(func=cmd_fundamentals)
+
+    sub.add_parser("fx", help="Actualizar tipos de cambio a euros").set_defaults(func=cmd_fx)
 
     args = parser.parse_args(argv)
     return args.func(args)

@@ -1,0 +1,132 @@
+"""Fundamentales desde Yahoo Finance (yfinance)."""
+
+import math
+import re
+
+import pandas as pd
+import yfinance as yf
+
+from app.fundamentals.provider import (
+    CompanyData,
+    Profile,
+    Snapshot,
+    StatementItem,
+    UniverseEntry,
+)
+from app.models import PeriodType, Statement
+
+UNIVERSES = {
+    # Bolsa de Madrid (Mercado Continuo)
+    "es": yf.EquityQuery(
+        "and",
+        [yf.EquityQuery("eq", ["region", "es"]), yf.EquityQuery("is-in", ["exchange", "MCE"])],
+    ),
+}
+
+# Derechos de suscripción (temporales) y otras clases que no son la acción ordinaria.
+EXCLUDED_TICKER = re.compile(r"-(D|P)\.MC$")
+
+STATEMENTS = {
+    (Statement.INCOME, PeriodType.ANNUAL): "income_stmt",
+    (Statement.BALANCE, PeriodType.ANNUAL): "balance_sheet",
+    (Statement.CASHFLOW, PeriodType.ANNUAL): "cashflow",
+    (Statement.INCOME, PeriodType.QUARTERLY): "quarterly_income_stmt",
+    (Statement.BALANCE, PeriodType.QUARTERLY): "quarterly_balance_sheet",
+    (Statement.CASHFLOW, PeriodType.QUARTERLY): "quarterly_cashflow",
+}
+
+# Campo de Yahoo -> columna de MarketSnapshot
+SNAPSHOT_FIELDS = {
+    "currentPrice": "price",
+    "marketCap": "market_cap",
+    "enterpriseValue": "enterprise_value",
+    "sharesOutstanding": "shares_outstanding",
+    "trailingPE": "trailing_pe",
+    "forwardPE": "forward_pe",
+    "priceToBook": "price_to_book",
+    "enterpriseToEbitda": "ev_to_ebitda",
+    "dividendRate": "dividend_rate",
+    "beta": "beta",
+    "numberOfAnalystOpinions": "analyst_count",
+    "targetMeanPrice": "target_mean",
+    "targetMedianPrice": "target_median",
+    "targetHighPrice": "target_high",
+    "targetLowPrice": "target_low",
+    "recommendationMean": "recommendation_mean",
+}
+
+
+def _number(x) -> float | None:
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(x) or math.isinf(x) else x
+
+
+def statement_items(df: pd.DataFrame, statement: Statement, period: PeriodType):
+    """Convierte una tabla de yfinance (partidas × fechas) en filas sueltas."""
+    if df is None or df.empty:
+        return
+    for period_end, column in df.items():
+        for item, value in column.items():
+            v = _number(value)
+            if v is not None:
+                yield StatementItem(statement, period, period_end.date(), str(item), v)
+
+
+class YahooFundamentals:
+    name = "yahoo"
+
+    def universe(self, code: str) -> list[UniverseEntry]:
+        query = UNIVERSES[code]
+        entries, offset = [], 0
+        while True:
+            page = yf.screen(query, size=250, offset=offset, sortField="intradaymarketcap")
+            quotes = page.get("quotes", [])
+            for q in quotes:
+                ticker = q.get("symbol", "")
+                cap = _number(q.get("marketCap"))
+                if q.get("quoteType") != "EQUITY" or EXCLUDED_TICKER.search(ticker) or not cap:
+                    continue
+                entries.append(
+                    UniverseEntry(ticker, q.get("longName") or q.get("shortName") or ticker, cap)
+                )
+            if len(quotes) < 250:
+                return entries
+            offset += 250
+
+    def company(self, ticker: str) -> CompanyData:
+        t = yf.Ticker(ticker)
+        info = t.info or {}
+
+        values = {col: _number(info.get(field)) for field, col in SNAPSHOT_FIELDS.items()}
+        if values["analyst_count"] is not None:
+            values["analyst_count"] = int(values["analyst_count"])
+        try:
+            rec = t.recommendations  # filas por mes: 0m = mes actual
+            if rec is not None and not rec.empty:
+                current = rec.iloc[0]
+                for col in ("strongBuy", "buy", "hold", "sell", "strongSell"):
+                    key = re.sub(r"(?<!^)([A-Z])", r"_\1", col).lower()
+                    values[key] = int(current.get(col, 0))
+        except Exception:  # noqa: BLE001 - las recomendaciones son opcionales
+            pass
+
+        profile = Profile(
+            sector=info.get("sector"),
+            industry=info.get("industry"),
+            country=info.get("country"),
+            employees=info.get("fullTimeEmployees"),
+            website=info.get("website"),
+            summary=info.get("longBusinessSummary"),
+            financial_currency=info.get("financialCurrency"),
+        )
+
+        items: list[StatementItem] = []
+        for (statement, period), attr in STATEMENTS.items():
+            try:
+                items.extend(statement_items(getattr(t, attr), statement, period))
+            except Exception:  # noqa: BLE001 - si falta una tabla se sigue con las demás
+                continue
+        return CompanyData(profile, Snapshot(values), items)

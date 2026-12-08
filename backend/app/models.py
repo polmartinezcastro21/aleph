@@ -107,7 +107,7 @@ class IngestionStatus(enum.StrEnum):
 
 
 class PriceIngestion(Base):
-    """Registro de cada actualización de precios: qué se descargó y qué problemas hubo."""
+    """Registro de cada carga de datos (precios o fundamentales): qué se descargó y qué falló."""
 
     __tablename__ = "price_ingestions"
 
@@ -115,6 +115,8 @@ class PriceIngestion(Base):
     instrument_id: Mapped[int] = mapped_column(
         ForeignKey("instruments.id", ondelete="CASCADE"), index=True
     )
+    # Qué se cargó: "prices" o "fundamentals".
+    kind: Mapped[str] = mapped_column(String(20), default="prices", server_default="prices")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[IngestionStatus] = mapped_column(
@@ -210,3 +212,126 @@ class WatchlistItem(Base):
         ForeignKey("instruments.id", ondelete="CASCADE"), primary_key=True
     )
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------------------------------------------------------------------------
+# Análisis: universo de empresas y datos fundamentales
+# ---------------------------------------------------------------------------
+
+
+class UniverseMember(Base):
+    """Pertenencia de un instrumento a un universo de análisis (p. ej. "es" = bolsa española)."""
+
+    __tablename__ = "universe_members"
+
+    universe: Mapped[str] = mapped_column(String(30), primary_key=True)
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), primary_key=True
+    )
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CompanyProfile(Base):
+    __tablename__ = "company_profiles"
+
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), primary_key=True
+    )
+    sector: Mapped[str | None] = mapped_column(String(100))
+    industry: Mapped[str | None] = mapped_column(String(150))
+    country: Mapped[str | None] = mapped_column(String(80))
+    employees: Mapped[int | None]
+    website: Mapped[str | None] = mapped_column(String(255))
+    summary: Mapped[str | None] = mapped_column(Text)
+    financial_currency: Mapped[str | None] = mapped_column(String(3))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class PeriodType(enum.StrEnum):
+    ANNUAL = "annual"
+    QUARTERLY = "quarterly"
+
+
+class Statement(enum.StrEnum):
+    INCOME = "income"  # cuenta de resultados
+    BALANCE = "balance"  # balance
+    CASHFLOW = "cashflow"  # flujo de caja
+
+
+class FinancialItem(Base):
+    """Una partida de las cuentas de una empresa (p. ej. "Total Revenue" de 2025).
+
+    Formato "largo": una fila por partida. Así caben todas las partidas que dé la fuente sin
+    tener que cambiar la tabla, y con SQL se pueden pivotar a columnas cuando haga falta.
+    """
+
+    __tablename__ = "financial_items"
+
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), primary_key=True
+    )
+    source: Mapped[str] = mapped_column(String(20), primary_key=True)
+    statement: Mapped[Statement] = mapped_column(
+        Enum(Statement, name="statement", values_callable=lambda e: [m.value for m in e]),
+        primary_key=True,
+    )
+    period_type: Mapped[PeriodType] = mapped_column(
+        Enum(PeriodType, name="period_type", values_callable=lambda e: [m.value for m in e]),
+        primary_key=True,
+    )
+    period_end: Mapped[date] = mapped_column(Date, primary_key=True)
+    item: Mapped[str] = mapped_column(String(120), primary_key=True)
+    value: Mapped[Decimal] = mapped_column(Numeric(24, 4))
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class MarketSnapshot(Base):
+    """Foto diaria de la valoración de mercado y de la opinión de los analistas.
+
+    Guardar una foto cada día permite ver después cómo cambian los precios objetivo y las
+    recomendaciones (casi ninguna web gratuita guarda ese histórico).
+    """
+
+    __tablename__ = "market_snapshots"
+
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), primary_key=True
+    )
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    source: Mapped[str] = mapped_column(String(20), primary_key=True)
+
+    price: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    market_cap: Mapped[Decimal | None] = mapped_column(Numeric(20, 2))
+    enterprise_value: Mapped[Decimal | None] = mapped_column(Numeric(20, 2))
+    shares_outstanding: Mapped[Decimal | None] = mapped_column(Numeric(20, 2))
+    trailing_pe: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
+    forward_pe: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
+    price_to_book: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
+    ev_to_ebitda: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
+    dividend_rate: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))  # € por acción al año
+    beta: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
+
+    analyst_count: Mapped[int | None]
+    target_mean: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    target_median: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    target_high: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    target_low: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    # 1 = compra fuerte ... 5 = venta fuerte
+    recommendation_mean: Mapped[Decimal | None] = mapped_column(Numeric(6, 3))
+    strong_buy: Mapped[int | None]
+    buy: Mapped[int | None]
+    hold: Mapped[int | None]
+    sell: Mapped[int | None]
+    strong_sell: Mapped[int | None]
+
+
+class FxRate(Base):
+    """Tipo de cambio diario: cuántos euros vale una unidad de `currency`."""
+
+    __tablename__ = "fx_rates"
+
+    currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    eur_per_unit: Mapped[Decimal] = mapped_column(Numeric(20, 10))
