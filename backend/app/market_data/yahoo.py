@@ -15,6 +15,7 @@ QUOTE_TYPES = {
     "MUTUALFUND": InstrumentType.FUND,
     "ETF": InstrumentType.ETF,
     "EQUITY": InstrumentType.STOCK,
+    "INDEX": InstrumentType.INDEX,
 }
 
 

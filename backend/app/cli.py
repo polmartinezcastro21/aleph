@@ -18,6 +18,7 @@ from app.fundamentals.esef_ingestion import update_esef_universe
 from app.fundamentals.ingestion import load_universe, update_universe
 from app.fundamentals.yahoo import YahooFundamentals
 from app.funds.ingestion import load_catalog, update_ecb_rate, update_fund_profiles
+from app.lab.service import load_lab_indices
 from app.market_data.fx import update_fx
 from app.market_data.ingestion import InstrumentAlreadyExists, add_instrument, update_all
 from app.market_data.provider import InstrumentNotFound
@@ -113,6 +114,12 @@ def cmd_funds(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_lab(_: argparse.Namespace) -> int:
+    with SessionLocal() as session:
+        load_lab_indices(session, YahooProvider())
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cartera", description="Datos de mercado de Cartera")
     sub = parser.add_subparsers(required=True)
@@ -139,6 +146,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser(
         "funds", help="Cargar el catálogo de fondos y ETFs, su composición y el tipo del BCE"
     ).set_defaults(func=cmd_funds)
+
+    sub.add_parser(
+        "lab", help="Cargar los índices con mucha historia para el laboratorio"
+    ).set_defaults(func=cmd_lab)
 
     p_esef = sub.add_parser("esef", help="Descargar los informes anuales oficiales (ESEF)")
     p_esef.add_argument("code", nargs="?", default="es")

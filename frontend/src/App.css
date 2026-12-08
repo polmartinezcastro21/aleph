@@ -829,3 +829,86 @@ table.corr td:first-child {
 .sim input {
   width: 90px;
 }
+/* ---------- Laboratorio ---------- */
+
+.exp-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.exp-n {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.exp-head p {
+  margin: 2px 0 0;
+}
+
+.month-bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.month-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: help;
+}
+
+.month-bar .small {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.mb-track {
+  position: relative;
+  width: 100%;
+  height: 120px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mb-track i {
+  position: absolute;
+  left: 20%;
+  width: 60%;
+  border-radius: 3px;
+}
+
+.mb-track i.up {
+  bottom: 50%;
+  background: var(--good);
+}
+
+.mb-track i.down {
+  top: 50%;
+  background: var(--bad);
+}
+
+.mb-track::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px dashed var(--border);
+}
+
+@media (max-width: 600px) {
+  .month-bars {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

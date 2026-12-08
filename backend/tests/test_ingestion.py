@@ -72,6 +72,17 @@ def test_actualizacion_incremental_sin_duplicar(session, provider):
     assert corregido.close == 999
 
 
+def test_historicos_muy_largos_se_guardan_por_bloques(session, provider):
+    # 30.000 días × 4 datos superaría el límite de 65.535 valores por consulta de PostgreSQL.
+    provider.prices["FUND.F"] = [
+        PriceBar(date(1930, 1, 1) + timedelta(days=i), 100.0 + i % 7, None) for i in range(30_000)
+    ]
+    inst = add_instrument(session, provider, "IE00B03HD191")
+    result = update_prices(session, provider, inst)
+    assert result.status != IngestionStatus.ERROR, result.message
+    assert contar_precios(session, inst) == 30_000
+
+
 def test_un_error_de_la_fuente_queda_registrado(session, provider):
     inst = add_instrument(session, provider, "IE00B03HD191")
     provider.fail = True

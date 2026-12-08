@@ -1,6 +1,6 @@
 // Llamadas al backend. Los decimales llegan como texto (para no perder precisión).
 
-export type InstrumentType = 'fund' | 'etf' | 'stock'
+export type InstrumentType = 'fund' | 'etf' | 'stock' | 'index'
 
 export type Instrument = {
   id: number
@@ -160,4 +160,5 @@ export const TYPE_LABEL: Record<InstrumentType, string> = {
   fund: 'Fondo',
   etf: 'ETF',
   stock: 'Acción',
+  index: 'Índice',
 }

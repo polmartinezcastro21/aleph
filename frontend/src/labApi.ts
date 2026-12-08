@@ -1,0 +1,90 @@
+// Tipos y llamadas del Laboratorio.
+
+export type Summary = {
+  n: number
+  mean?: number
+  median?: number
+  p10?: number
+  p90?: number
+  min?: number
+  max?: number
+  pct_positive?: number
+}
+
+export type LabIndex = {
+  id: number
+  ticker: string
+  name: string
+  currency: string
+  first: string
+  last: string
+  years: number
+  with_dividends: boolean | null
+  note: string | null
+}
+
+export type DrawdownResult = {
+  episodes: {
+    date: string
+    peak_date: string
+    further_fall: number
+    bottom_date: string
+    recovered: string | null
+    days_to_recover: number | null
+    forward: Record<string, number | null>
+  }[]
+  horizons: Record<string, { after_drop: Summary; any_day: Summary; p_value: number | null }>
+}
+
+export type HoldingResult = Record<string, Summary & { worst_start: string; best_start: string }>
+
+export type LumpResult = {
+  cases: number
+  lump_wins: number | null
+  advantage: Summary
+  series: { start: string; lump_advantage: number }[]
+  worst_for_lump: { start: string; lump: number; dca: number; lump_advantage: number } | null
+}
+
+export type SeasonalityResult = {
+  months: (Summary & { month: number; name: string; t_stat: number | null })[]
+  sell_in_may: {
+    years: { year: number; winter: number; summer: number; diff: number }[]
+    mean_winter: number | null
+    mean_summer: number | null
+    winter_better: number | null
+    t_stat: number | null
+    ci90: [number, number] | null
+  }
+}
+
+export type MomentumResult = {
+  months: number
+  avg_stocks: number | null
+  annual_top: number | null
+  annual_bottom: number | null
+  annual_all: number | null
+  top_beats_bottom: number | null
+  t_stat: number | null
+  ci90_monthly_spread: [number, number] | null
+  curves: { date: string; top: number; bottom: number; all: number }[]
+}
+
+async function get<T>(path: string): Promise<T> {
+  const r = await fetch(path)
+  if (!r.ok) {
+    const body = await r.json().catch(() => null)
+    throw new Error(body?.detail ?? `Error ${r.status}`)
+  }
+  return r.json()
+}
+
+export const labApi = {
+  indices: () => get<LabIndex[]>('/api/lab/indices'),
+  drawdown: (id: number, threshold: number) => get<DrawdownResult>(`/api/lab/drawdown?index_id=${id}&threshold=${threshold}`),
+  holding: (id: number) => get<HoldingResult>(`/api/lab/holding?index_id=${id}`),
+  lumpDca: (id: number, spread: number, horizon: number) =>
+    get<LumpResult>(`/api/lab/lump-dca?index_id=${id}&spread_months=${spread}&horizon_years=${horizon}`),
+  seasonality: (id: number) => get<SeasonalityResult>(`/api/lab/seasonality?index_id=${id}`),
+  momentum: (lookback: number) => get<MomentumResult>(`/api/lab/momentum?lookback=${lookback}`),
+}

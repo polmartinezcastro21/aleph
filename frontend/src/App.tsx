@@ -3,12 +3,14 @@ import './App.css'
 import { api } from './api'
 import { Analysis } from './pages/Analysis'
 import { Funds } from './pages/Funds'
+import { Lab } from './pages/Lab'
 import { Market } from './pages/Market'
 import { Portfolios } from './pages/Portfolios'
 
 const PAGES = {
   analysis: 'Análisis',
   funds: 'Fondos',
+  lab: 'Laboratorio',
   market: 'Mercado',
   portfolios: 'Carteras',
 } as const
@@ -68,6 +70,8 @@ function App() {
           <Analysis companyId={route.itemId} onOpen={(id) => go('analysis', id)} />
         ) : route.page === 'funds' ? (
           <Funds fundId={route.itemId} onOpen={(id) => go('funds', id)} />
+        ) : route.page === 'lab' ? (
+          <Lab />
         ) : route.page === 'market' ? (
           <Market />
         ) : (

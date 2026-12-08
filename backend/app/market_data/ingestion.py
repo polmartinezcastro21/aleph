@@ -18,6 +18,7 @@ from app.models import IngestionStatus, Instrument, Price, PriceIngestion
 
 # Se vuelven a pedir los últimos días ya guardados por si la fuente los ha corregido.
 REFETCH_DAYS = 7
+CHUNK_ROWS = 5000
 
 
 class InstrumentAlreadyExists(Exception):
@@ -88,13 +89,16 @@ def update_prices(
             for b in report.valid
         ]
         if rows:
-            stmt = insert(Price).values(rows)
-            stmt = stmt.on_conflict_do_update(
-                index_elements=[Price.instrument_id, Price.date],
-                set_={"close": stmt.excluded.close, "adj_close": stmt.excluded.adj_close},
-            )
-            with session.begin_nested():  # si falla, se deshace solo esta inserción
-                session.execute(stmt)
+            with session.begin_nested():  # si falla, se deshace solo esta carga
+                # PostgreSQL admite como mucho 65.535 valores por consulta: se inserta por
+                # bloques (el S&P 500 tiene ~25.000 días × 4 datos).
+                for chunk in (rows[i : i + CHUNK_ROWS] for i in range(0, len(rows), CHUNK_ROWS)):
+                    stmt = insert(Price).values(chunk)
+                    stmt = stmt.on_conflict_do_update(
+                        index_elements=[Price.instrument_id, Price.date],
+                        set_={"close": stmt.excluded.close, "adj_close": stmt.excluded.adj_close},
+                    )
+                    session.execute(stmt)
         if not rows and not bars:
             status, message = IngestionStatus.WARNING, "la fuente no devolvió precios"
         elif report.has_issues:

@@ -31,6 +31,7 @@ class InstrumentType(enum.StrEnum):
     FUND = "fund"  # fondo de inversión
     ETF = "etf"
     STOCK = "stock"  # acción
+    INDEX = "index"  # índice bursátil (no se puede comprar; sirve para estudiar la historia)
 
 
 class PortfolioKind(enum.StrEnum):
