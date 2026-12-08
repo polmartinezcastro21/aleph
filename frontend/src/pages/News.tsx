@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react'
+import { NewsList } from '../components/NewsList'
+import { newsApi, type NewsItem } from '../newsApi'
+
+export function News({ onOpenCompany }: { onOpenCompany: (id: number) => void }) {
+  const [days, setDays] = useState(7)
+  const [mood, setMood] = useState<'' | 'pos' | 'neg'>('')
+  const [items, setItems] = useState<NewsItem[] | null>(null)
+  const [status, setStatus] = useState<{ model: string; ai_available: boolean } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    newsApi.status().then(setStatus).catch(() => setStatus(null))
+  }, [])
+
+  useEffect(() => {
+    setItems(null)
+    newsApi.latest(days, mood || undefined).then(setItems).catch((e: Error) => setError(e.message))
+  }, [days, mood])
+
+  return (
+    <div className="stack">
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <h2>Noticias de la bolsa española</h2>
+            <p className="muted small">
+              Titulares de Google News analizados por una IA que funciona en tu ordenador
+              ({status?.model ?? '…'}): si trata de verdad de la empresa, su tono para un accionista y
+              un resumen. <b>La IA solo lee el titular</b>, no el artículo: úsalo para enterarte de qué
+              pasa, no como opinión de inversión.
+            </p>
+          </div>
+          {status && (
+            <span className={`small ${status.ai_available ? 'good' : 'warn'}`}>
+              {status.ai_available ? '● IA local activa' : '● IA local apagada: los titulares nuevos quedan sin analizar'}
+            </span>
+          )}
+        </div>
+        <div className="filters">
+          <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Periodo">
+            <option value={1}>Último día</option>
+            <option value={7}>Última semana</option>
+            <option value={30}>Último mes</option>
+          </select>
+          <select value={mood} onChange={(e) => setMood(e.target.value as typeof mood)} aria-label="Tono">
+            <option value="">Todas</option>
+            <option value="pos">Solo positivas</option>
+            <option value="neg">Solo negativas</option>
+          </select>
+        </div>
+        {error && <p className="banner bad">{error}</p>}
+        {!items ? <p className="muted">Cargando…</p> : <NewsList items={items} showCompany onOpenCompany={onOpenCompany} />}
+      </section>
+    </div>
+  )
+}

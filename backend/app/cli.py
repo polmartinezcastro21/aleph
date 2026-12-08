@@ -24,6 +24,8 @@ from app.market_data.ingestion import InstrumentAlreadyExists, add_instrument, u
 from app.market_data.provider import InstrumentNotFound
 from app.market_data.yahoo import YahooProvider
 from app.models import CompanyProfile, Instrument, Price
+from app.news.ingestion import analyze_pending, purge_old, update_news
+from app.news.llm import OllamaClient
 
 ICONS = {"ok": "OK ", "warning": "AVISO", "error": "ERROR"}
 
@@ -120,6 +122,22 @@ def cmd_lab(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_news(args: argparse.Namespace) -> int:
+    with SessionLocal() as session:
+        client = OllamaClient()
+        if args.only_analyze:
+            if not client.available():
+                print(
+                    f"La IA local no está disponible (¿está Ollama en marcha con {client.model}?)"
+                )
+                return 1
+            print(f"Analizados: {analyze_pending(session, client)}")
+        else:
+            update_news(session, args.code, client)
+            print(f"Titulares antiguos borrados: {purge_old(session)}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cartera", description="Datos de mercado de Cartera")
     sub = parser.add_subparsers(required=True)
@@ -150,6 +168,13 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser(
         "lab", help="Cargar los índices con mucha historia para el laboratorio"
     ).set_defaults(func=cmd_lab)
+
+    p_news = sub.add_parser("news", help="Recoger titulares y analizarlos con la IA local")
+    p_news.add_argument("code", nargs="?", default="es")
+    p_news.add_argument(
+        "--only-analyze", action="store_true", help="solo analizar los titulares pendientes"
+    )
+    p_news.set_defaults(func=cmd_news)
 
     p_esef = sub.add_parser("esef", help="Descargar los informes anuales oficiales (ESEF)")
     p_esef.add_argument("code", nargs="?", default="es")

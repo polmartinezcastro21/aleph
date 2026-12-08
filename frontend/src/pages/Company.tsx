@@ -11,8 +11,10 @@ import {
   type FactorKey,
   type ScoreDetail,
 } from '../analysisApi'
+import { NewsList } from '../components/NewsList'
 import { PriceChart } from '../components/PriceChart'
 import { formatDate } from '../format'
+import { newsApi, type NewsItem } from '../newsApi'
 import { Alerts, HistoryCard, ReliabilityCard } from '../components/Reliability'
 import { ScorePill } from './Analysis'
 
@@ -169,6 +171,7 @@ export function Company({
       </div>
 
       <ReliabilityCard c={c} />
+      <NewsCard id={id} />
       <AnalystsCard c={c} />
       <StatementsCard c={c} />
 
@@ -322,6 +325,27 @@ function StatementsCard({ c }: { c: CompanyDetail }) {
           </tbody>
         </table>
       </div>
+    </section>
+  )
+}
+
+function NewsCard({ id }: { id: number }) {
+  const [items, setItems] = useState<NewsItem[] | null>(null)
+  useEffect(() => {
+    newsApi.company(id).then(setItems).catch(() => setItems([]))
+  }, [id])
+  if (!items) return null
+  const relevant = items.filter((i) => i.relevant)
+  const avg = relevant.length ? relevant.reduce((s, i) => s + (i.sentiment ?? 0), 0) / relevant.length : null
+  return (
+    <section className="card">
+      <h2>Noticias (últimos 3 meses)</h2>
+      <p className="muted small">
+        Analizadas por la IA local a partir del titular. Tono medio:{' '}
+        {avg === null ? '—' : <b className={avg >= 0.15 ? 'good' : avg <= -0.15 ? 'bad' : ''}>{avg.toLocaleString('es-ES', { maximumFractionDigits: 2 })}</b>}
+        {' '}(de -1 a 1) en {relevant.length} noticias relevantes.
+      </p>
+      <NewsList items={items} />
     </section>
   )
 }

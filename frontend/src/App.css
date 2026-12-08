@@ -912,3 +912,46 @@ table.corr td:first-child {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+/* ---------- Noticias ---------- */
+
+ul.news {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+ul.news li {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+ul.news li.irrelevant {
+  opacity: 0.55;
+}
+
+ul.news a {
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+ul.news a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+ul.news .small {
+  margin: 2px 0 0;
+}
+
+.mood-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}

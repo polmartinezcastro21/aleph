@@ -410,3 +410,42 @@ class MacroRate(Base):
     series: Mapped[str] = mapped_column(String(40), primary_key=True)
     date: Mapped[date] = mapped_column(Date, primary_key=True)
     value: Mapped[Decimal] = mapped_column(Numeric(10, 4))
+
+
+# ---------------------------------------------------------------------------
+# Noticias
+# ---------------------------------------------------------------------------
+
+
+class NewsItem(Base):
+    """Un titular de noticia sobre un instrumento (de Google News, por ahora)."""
+
+    __tablename__ = "news_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), index=True
+    )
+    url: Mapped[str] = mapped_column(String(1000), unique=True)
+    title: Mapped[str] = mapped_column(String(500))
+    source_name: Mapped[str | None] = mapped_column(String(150))
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class NewsAnalysis(Base):
+    """Lo que la IA local ha deducido de un titular."""
+
+    __tablename__ = "news_analysis"
+
+    news_id: Mapped[int] = mapped_column(
+        ForeignKey("news_items.id", ondelete="CASCADE"), primary_key=True
+    )
+    model: Mapped[str] = mapped_column(String(60))
+    relevant: Mapped[bool]  # ¿habla de verdad de la empresa?
+    sentiment: Mapped[Decimal] = mapped_column(Numeric(4, 2))  # de -1 (muy negativa) a 1
+    topic: Mapped[str] = mapped_column(String(40))
+    summary: Mapped[str | None] = mapped_column(Text)  # una frase en castellano
+    analyzed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

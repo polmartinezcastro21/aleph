@@ -40,6 +40,10 @@ try {
     # 5. Fondos y ETFs: composición, comisiones de la fuente y tipo del BCE
     uv run python -m app.cli funds
 
+    # 6. Noticias: recoger titulares y analizarlos con la IA local (Ollama).
+    & (Join-Path $PSScriptRoot "ollama.ps1")
+    uv run python -m app.cli news es
+
     # Si la base de datos la arrancó este script, se vuelve a parar para no dejarla encendida.
     if ($arrancadaAqui) { & pg_ctl -D $pgdata stop }
     Write-Host "== Fin: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
