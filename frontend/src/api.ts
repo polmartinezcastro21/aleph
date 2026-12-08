@@ -28,6 +28,80 @@ export type Ingestion = {
 
 export type Health = { status: string; database: string }
 
+export type PortfolioKind = 'real' | 'practice'
+export type TransactionType = 'buy' | 'sell' | 'dividend'
+
+export type Portfolio = {
+  id: number
+  name: string
+  broker: string | null
+  kind: PortfolioKind
+  transaction_count: number
+}
+
+export type Transaction = {
+  id: number
+  instrument_id: number
+  instrument_name: string
+  type: TransactionType
+  date: string
+  quantity: string
+  price: string
+  fees: string
+  amount: string
+  note: string | null
+}
+
+export type NewTransaction = {
+  instrument_id: number
+  type: TransactionType
+  date: string
+  quantity: number
+  price?: number
+  fees?: number
+  note?: string
+}
+
+export type Position = {
+  instrument: { id: number; name: string; ticker: string; type: InstrumentType; currency: string }
+  quantity: number
+  avg_price: number | null
+  cost_basis: number
+  last_price: number | null
+  last_price_date: string | null
+  market_value: number
+  unrealized_pnl: number
+  unrealized_pct: number | null
+  weight: number
+  realized_pnl: number
+  dividends: number
+}
+
+export type Summary = {
+  as_of: string | null
+  start_date: string | null
+  value: number
+  invested: number
+  cost_basis: number
+  unrealized_pnl: number
+  realized_pnl: number
+  dividends: number
+  fees: number
+  total_pnl: number
+  twr: number | null
+  twr_annual: number | null
+  xirr: number | null
+  positions: Position[]
+}
+
+export type HistoryPoint = {
+  date: string
+  value: number
+  invested: number
+  twr: number
+  benchmark_value: number | null
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(path, {
     ...init,
@@ -35,8 +109,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   })
   if (!r.ok) {
     const body = await r.json().catch(() => null)
-    throw new Error(body?.detail ?? `Error ${r.status}`)
+    const detail = body?.detail
+    // FastAPI devuelve una lista de errores cuando falla la validación de los datos.
+    const message = Array.isArray(detail) ? detail.map((d) => d.msg).join('; ') : detail
+    throw new Error(message ?? `Error ${r.status}`)
   }
+  if (r.status === 204) return undefined as T
   return r.json()
 }
 
@@ -50,6 +128,32 @@ export const api = {
     }),
   prices: (id: number) => request<PricePoint[]>(`/api/instruments/${id}/prices`),
   updatePrices: () => request<Ingestion[]>('/api/prices/update', { method: 'POST' }),
+  priceOn: (id: number, on: string) =>
+    request<PricePoint>(`/api/instruments/${id}/price?on=${on}`),
+
+  portfolios: () => request<Portfolio[]>('/api/portfolios'),
+  createPortfolio: (body: { name: string; broker?: string; kind: PortfolioKind }) =>
+    request<Portfolio>('/api/portfolios', { method: 'POST', body: JSON.stringify(body) }),
+  deletePortfolio: (id: number) => request<void>(`/api/portfolios/${id}`, { method: 'DELETE' }),
+  transactions: (id: number) => request<Transaction[]>(`/api/portfolios/${id}/transactions`),
+  addTransaction: (id: number, body: NewTransaction) =>
+    request<Transaction>(`/api/portfolios/${id}/transactions`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  deleteTransaction: (id: number, txId: number) =>
+    request<void>(`/api/portfolios/${id}/transactions/${txId}`, { method: 'DELETE' }),
+  summary: (id: number) => request<Summary>(`/api/portfolios/${id}/summary`),
+  history: (id: number, benchmarkId?: number | null) =>
+    request<HistoryPoint[]>(
+      `/api/portfolios/${id}/history${benchmarkId ? `?benchmark_id=${benchmarkId}` : ''}`,
+    ),
+}
+
+export const TX_LABEL: Record<TransactionType, string> = {
+  buy: 'Compra',
+  sell: 'Venta',
+  dividend: 'Dividendo',
 }
 
 export const TYPE_LABEL: Record<InstrumentType, string> = {

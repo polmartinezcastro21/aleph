@@ -19,6 +19,7 @@ from app.market_data.ingestion import (
 from app.market_data.provider import InstrumentNotFound, PriceProvider
 from app.market_data.yahoo import YahooProvider
 from app.models import Instrument, InstrumentType, Price, PriceIngestion
+from app.portfolio import service
 
 router = APIRouter(prefix="/api", tags=["datos de mercado"])
 
@@ -134,6 +135,15 @@ def list_prices(
     return [
         PriceOut(date=p.date, close=p.close, adj_close=p.adj_close) for p in session.scalars(stmt)
     ]
+
+
+@router.get("/instruments/{instrument_id}/price")
+def price_on_date(instrument_id: int, on: date, session: SessionDep) -> PriceOut:
+    """Último precio publicado en la fecha indicada o antes."""
+    price = service.price_on(session, instrument_id, on)
+    if price is None:
+        raise HTTPException(404, "No hay precio para esa fecha")
+    return PriceOut(date=price.date, close=price.close, adj_close=price.adj_close)
 
 
 @router.post("/prices/update")
