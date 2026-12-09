@@ -15,7 +15,7 @@ from datetime import date
 from sqlalchemy import func, select
 
 from app.alerts.engine import generate as generate_alerts
-from app.api.deps import get_current_user
+from app.api.deps import users_for_tasks
 from app.db import SessionLocal
 from app.fundamentals.esef_ingestion import update_esef_universe
 from app.fundamentals.ingestion import load_universe, update_universe
@@ -145,8 +145,7 @@ def cmd_news(args: argparse.Namespace) -> int:
 
 def cmd_alerts(_: argparse.Namespace) -> int:
     with SessionLocal() as session:
-        user = get_current_user(session)
-        new = generate_alerts(session, user)
+        new = sum(generate_alerts(session, user) for user in users_for_tasks(session))
     # La última línea la lee la actualización diaria para mostrar una notificación de Windows.
     print(f"ALERTAS_NUEVAS={new}")
     return 0
@@ -159,7 +158,8 @@ def cmd_report(args: argparse.Namespace) -> int:
         print(f"El informe {path.name} ya existe")
         return 0
     with SessionLocal() as session:
-        path = generate_report(session, get_current_user(session), year, month)
+        # Los informes son de la persona que usa la app en este ordenador (la primera cuenta).
+        path = generate_report(session, users_for_tasks(session)[0], year, month)
     print(f"Informe generado: {path}")
     return 0
 

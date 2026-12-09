@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.api import (
     alerts,
     analysis,
+    auth,
     funds,
     instruments,
     lab,
@@ -18,28 +19,26 @@ from app.api import (
     portfolios,
     reports,
 )
+from app.api.deps import get_current_user
 from app.config import settings
 from app.db import get_session
 
-app = FastAPI(title="Cartera API", version="0.1.0")
+app = FastAPI(title="Cartera API", version="1.0.0")
 
-# Permite que el frontend (otro puerto) llame a la API.
+# Permite que el frontend (otro puerto) llame a la API, con cookies.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_origin],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(instruments.router)
-app.include_router(portfolios.router)
-app.include_router(analysis.router)
-app.include_router(funds.router)
-app.include_router(lab.router)
-app.include_router(news.router)
-app.include_router(alerts.router)
-app.include_router(reports.router)
-app.include_router(planning.router)
+# Sin sesión iniciada solo responden el inicio de sesión y la comprobación de estado.
+app.include_router(auth.router)
+protected = [Depends(get_current_user)]
+for module in (instruments, portfolios, analysis, funds, lab, news, alerts, reports, planning):
+    app.include_router(module.router, dependencies=protected)
 
 
 @app.get("/api/health")

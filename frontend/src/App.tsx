@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { alertsApi } from './alertsApi'
+import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
+import { Login } from './pages/Login'
 import { api } from './api'
 import { Alerts } from './pages/Alerts'
 import { Analysis } from './pages/Analysis'
@@ -33,7 +35,49 @@ function parseHash(): Route {
   }
 }
 
+/** Comprueba la sesión: sin sesión, pantalla de entrada; con sesión, la app. */
 function App() {
+  const [status, setStatus] = useState<AuthStatus | null>(null)
+  const [error, setError] = useState(false)
+
+  const check = () =>
+    authApi
+      .status()
+      .then((s) => {
+        setStatus(s)
+        setError(false)
+      })
+      .catch(() => setError(true))
+
+  useEffect(() => {
+    check()
+    // Si la sesión caduca mientras se usa la app, se vuelve a la pantalla de entrada.
+    watchSessionExpiry(() => setStatus((s) => (s ? { ...s, user: null } : s)))
+  }, [])
+
+  if (error) {
+    return (
+      <main className="app">
+        <p className="banner bad">No se puede conectar con el backend. ¿Está arrancado? (scripts\iniciar.ps1)</p>
+      </main>
+    )
+  }
+  if (!status) return <main className="app"><p className="muted">Cargando…</p></main>
+  if (!status.user) {
+    return <Login setup={status.setup_required} onDone={(user) => setStatus({ ...status, setup_required: false, user })} />
+  }
+  return (
+    <MainApp
+      user={status.user}
+      onLogout={async () => {
+        await authApi.logout()
+        setStatus({ ...status, user: null })
+      }}
+    />
+  )
+}
+
+function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
   const [backendOk, setBackendOk] = useState<boolean | null>(null)
   const [route, setRoute] = useState<Route>(parseHash)
   const [unread, setUnread] = useState(0)
@@ -82,6 +126,8 @@ function App() {
           className={`dot ${backendOk ? 'on' : backendOk === false ? 'off' : ''}`}
           title={backendOk ? 'Conectado' : 'Sin conexión con el backend'}
         />
+        <span className="user small muted" title={user.email ?? ''}>{user.name}</span>
+        <button className="link small" onClick={onLogout}>Salir</button>
       </header>
       <main className="app">
         {backendOk === false ? (

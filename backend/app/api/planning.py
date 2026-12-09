@@ -166,7 +166,7 @@ def sources(session: SessionDep) -> list[dict]:
                 if idx["ticker"] in meta
                 else None,
                 # Rentabilidad compuesta (geométrica): la media simple de los meses la exagera.
-            "annual_return": math.prod(1 + r for r in rets) ** (12 / len(rets)) - 1,
+                "annual_return": math.prod(1 + r for r in rets) ** (12 / len(rets)) - 1,
                 "annual_volatility": statistics.pstdev(rets) * 12**0.5,
             }
         )

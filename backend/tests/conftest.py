@@ -23,6 +23,43 @@ def test_database():
     command.upgrade(Config("alembic.ini"), "head")
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "real_auth: probar el inicio de sesión de verdad")
+
+
+@pytest.fixture(autouse=True)
+def logged_in(request):
+    """Por defecto, los tests de la API actúan como un usuario con sesión iniciada.
+
+    Los tests marcados con @pytest.mark.real_auth prueban el inicio de sesión de verdad.
+    """
+    from typing import Annotated
+
+    from fastapi import Depends
+    from sqlalchemy import select
+
+    from app.api.deps import get_current_user
+    from app.db import get_session
+    from app.main import app
+    from app.models import User
+
+    if request.node.get_closest_marker("real_auth"):
+        yield
+        return
+
+    def test_user(s: Annotated[Session, Depends(get_session)]):
+        user = s.scalar(select(User).where(User.email == "test@cartera.local"))
+        if user is None:
+            user = User(name="Test", email="test@cartera.local")
+            s.add(user)
+            s.flush()
+        return user
+
+    app.dependency_overrides[get_current_user] = test_user
+    yield
+    app.dependency_overrides.pop(get_current_user, None)
+
+
 @pytest.fixture
 def session():
     """Sesión dentro de una transacción que se deshace al acabar: los tests no ensucian la BD."""

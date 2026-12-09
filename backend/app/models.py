@@ -54,6 +54,8 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(String(255), unique=True)
     base_currency: Mapped[str] = mapped_column(String(3), default="EUR")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Huella de la contraseña (scrypt). Nunca se guarda la contraseña en sí.
+    password_hash: Mapped[str | None] = mapped_column(String(300))
 
     portfolios: Mapped[list["Portfolio"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
@@ -476,3 +478,14 @@ class Alert(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (UniqueConstraint("user_id", "dedupe_key", name="alert_once"),)
+
+
+class AuthSession(Base):
+    """Sesión iniciada. La cookie lleva una clave aleatoria; aquí solo se guarda su huella."""
+
+    __tablename__ = "auth_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

@@ -1118,3 +1118,41 @@ ul.alert-list .small {
   color: var(--text);
   font-size: 0.95rem;
 }
+
+/* ---------- Inicio de sesión ---------- */
+
+.login-wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.login {
+  width: 100%;
+  max-width: 380px;
+  display: grid;
+  gap: 12px;
+}
+
+.login label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.login input {
+  color: var(--text);
+  font-size: 1rem;
+  padding: 8px 10px;
+}
+
+.login button[type='submit'] {
+  padding: 9px;
+}
+
+.topbar .user {
+  white-space: nowrap;
+}

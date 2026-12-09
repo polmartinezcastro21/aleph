@@ -1,0 +1,105 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app import auth
+from app.db import get_session
+from app.main import app
+from app.models import User
+
+# Contraseñas inventadas solo para estos tests.
+GOOD = "Prueba-de-test-123"
+
+
+def test_huella_de_contrasena():
+    h = auth.hash_password(GOOD)
+    assert GOOD not in h and h.startswith("scrypt$")
+    assert auth.verify_password(GOOD, h)
+    assert not auth.verify_password("otra-Cosa-123", h)
+    assert auth.hash_password(GOOD) != h  # cada huella lleva su propia sal
+    assert not auth.verify_password(GOOD, None)
+
+
+def test_contrasenas_debiles():
+    assert auth.password_problem("corta") is not None
+    assert auth.password_problem("todominusculas123") is not None
+    assert auth.password_problem(GOOD) is None
+
+
+def test_freno_de_intentos():
+    t = auth.LoginThrottle(limit=3, window=60)
+    for _ in range(3):
+        assert not t.blocked("ip")
+        t.fail("ip")
+    assert t.blocked("ip")
+    t.reset("ip")
+    assert not t.blocked("ip")
+
+
+@pytest.fixture
+def client(session):
+    # Base de datos vacía de usuarios para estos tests (dentro de la transacción del test).
+    session.query(User).delete()
+    session.flush()
+    app.dependency_overrides[get_session] = lambda: session
+    auth.throttle.reset("testclient")
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.mark.real_auth
+def test_sin_sesion_la_api_esta_cerrada(client):
+    assert client.get("/api/health").status_code == 200  # esta sí, para comprobar el estado
+    assert client.get("/api/portfolios").status_code == 401
+    assert client.get("/api/analysis/screener").status_code == 401
+
+
+@pytest.mark.real_auth
+def test_configurar_entrar_y_salir(client, session):
+    session.add(User(name="Pol"))  # el usuario que ya existía, con sus carteras
+    session.flush()
+    assert client.get("/api/auth/status").json()["setup_required"] is True
+
+    r = client.post(
+        "/api/auth/setup", json={"name": "Pol", "email": "Pol@Ejemplo.com", "password": GOOD}
+    )
+    assert r.status_code == 200 and r.json()["email"] == "pol@ejemplo.com"
+    assert session.query(User).count() == 1  # se reutiliza el usuario existente
+    assert client.get("/api/portfolios").status_code == 200  # la cookie ya da acceso
+
+    # Ya configurado: no se puede volver a "configurar" para robar la cuenta.
+    again = client.post("/api/auth/setup", json={"name": "X", "email": "x@x.es", "password": GOOD})
+    assert again.status_code == 409
+
+    client.post("/api/auth/logout")
+    assert client.get("/api/portfolios").status_code == 401
+
+    assert (
+        client.post(
+            "/api/auth/login", json={"email": "pol@ejemplo.com", "password": "Mal-Contra-123"}
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/auth/login", json={"email": "POL@ejemplo.com", "password": GOOD}
+        ).status_code
+        == 200
+    )
+    assert client.get("/api/auth/status").json()["user"]["name"] == "Pol"
+
+
+@pytest.mark.real_auth
+def test_contrasena_debil_y_registro_cerrado(client):
+    r = client.post("/api/auth/setup", json={"name": "A", "email": "a@a.es", "password": "corta"})
+    assert r.status_code == 422
+    r = client.post("/api/auth/register", json={"name": "B", "email": "b@b.es", "password": GOOD})
+    assert r.status_code == 403  # registro cerrado por defecto
+
+
+@pytest.mark.real_auth
+def test_demasiados_intentos(client, session):
+    for _ in range(auth.throttle.limit):
+        client.post("/api/auth/login", json={"email": "nadie@x.es", "password": "Algo-1234567"})
+    r = client.post("/api/auth/login", json={"email": "nadie@x.es", "password": "Algo-1234567"})
+    assert r.status_code == 429
+    auth.throttle.reset("testclient")
