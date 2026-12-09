@@ -115,14 +115,18 @@ def _score(cell: str, synonyms: list[str]) -> int:
     return best
 
 
-def guess_mapping(header: list[Cell]) -> dict[str, list[int]]:
+def guess_mapping(
+    header: list[Cell],
+    fields: dict[str, list[str]] = FIELDS,
+    multi: tuple[str, ...] = ("fees",),
+) -> dict[str, list[int]]:
     """Asigna columnas a campos. Las comisiones pueden ocupar varias columnas (se suman)."""
     cells = [norm(c) for c in header]
     options = []
     for col, cell in enumerate(cells):
         if not cell:
             continue
-        scores = {f: _score(cell, syns) for f, syns in FIELDS.items()}
+        scores = {f: _score(cell, syns) for f, syns in fields.items()}
         exact = max(scores.values()) >= 100
         for field_name, score in scores.items():
             # "Fecha valor" es una fecha aunque contenga "valor": si la cabecera coincide del
@@ -134,19 +138,24 @@ def guess_mapping(header: list[Cell]) -> dict[str, list[int]]:
     for _, field_name, col in sorted(options, reverse=True):
         if col in used:
             continue
-        if field_name in mapping and field_name != "fees":
+        if field_name in mapping and field_name not in multi:
             continue
         mapping.setdefault(field_name, []).append(col)
         used.add(col)
     return mapping
 
 
-def find_header(table: Table, max_rows: int = 40) -> int | None:
+def find_header(
+    table: Table,
+    fields: dict[str, list[str]] = FIELDS,
+    required: tuple[str, ...] = REQUIRED,
+    max_rows: int = 40,
+) -> int | None:
     """Fila de cabeceras: la de las primeras que más campos reconoce (al menos fecha y tipo)."""
     best, best_row = 0, None
     for i, row in enumerate(table[:max_rows]):
-        mapping = guess_mapping(row)
-        if not all(f in mapping for f in REQUIRED):
+        mapping = guess_mapping(row, fields)
+        if not all(f in mapping for f in required):
             continue
         if len(mapping) > best:
             best, best_row = len(mapping), i

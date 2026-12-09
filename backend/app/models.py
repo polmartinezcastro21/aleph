@@ -15,6 +15,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Numeric,
     String,
     Text,
@@ -498,3 +499,71 @@ class AuthSession(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+# ---------- Gastos ----------
+
+
+class CategoryKind(enum.StrEnum):
+    EXPENSE = "expense"
+    INCOME = "income"
+    # Dinero que se mueve entre cuentas propias o hacia inversiones: ni gasto ni ingreso.
+    TRANSFER = "transfer"
+
+
+class ExpenseCategory(Base):
+    __tablename__ = "expense_categories"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(60))
+    kind: Mapped[CategoryKind] = mapped_column(
+        Enum(CategoryKind, name="category_kind", values_callable=lambda e: [m.value for m in e])
+    )
+    monthly_budget: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+
+    __table_args__ = (UniqueConstraint("user_id", "name", name="category_name_per_user"),)
+
+
+class CashMovement(Base):
+    """Un movimiento de la cuenta del banco (o apuntado a mano). Gasto = importe negativo."""
+
+    __tablename__ = "cash_movements"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    date: Mapped[date] = mapped_column(Date)
+    description: Mapped[str] = mapped_column(Text)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    account: Mapped[str | None] = mapped_column(String(60))
+    category_id: Mapped[int | None] = mapped_column(
+        ForeignKey("expense_categories.id", ondelete="SET NULL"), index=True
+    )
+    # Quién eligió la categoría: "user", "rule", "keyword" o "ai".
+    categorized_by: Mapped[str | None] = mapped_column(String(10))
+    # Huella para no importar dos veces el mismo movimiento.
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    category: Mapped[ExpenseCategory | None] = relationship()
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "fingerprint", name="movement_once"),
+        Index("ix_cash_movements_user_date", "user_id", "date"),
+    )
+
+
+class CategoryRule(Base):
+    """Regla aprendida: los movimientos cuyo concepto contiene `pattern` van a esa categoría."""
+
+    __tablename__ = "category_rules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    pattern: Mapped[str] = mapped_column(String(100))
+    category_id: Mapped[int] = mapped_column(
+        ForeignKey("expense_categories.id", ondelete="CASCADE")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (UniqueConstraint("user_id", "pattern", name="rule_pattern_per_user"),)
