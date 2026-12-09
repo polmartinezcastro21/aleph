@@ -81,6 +81,22 @@ traspaso, venta afectada por la regla de los dos meses, un año de gastos). Vari
 
 `render.yaml` publica la demo en Render (plan gratuito) con una base de datos externa (p. ej. Neon).
 
+## Conectar el banco
+
+Los movimientos del banco entran solos en Gastos por la vía oficial europea (PSD2), a través de
+[Enable Banking](https://enablebanking.com) (gratis en modo restringido: solo tus propias cuentas).
+Aleph nunca ve tu contraseña: autorizas el acceso de solo lectura en la web de tu banco.
+
+1. Crea una cuenta en enablebanking.com y registra una aplicación de tipo *Production* con la
+   dirección de vuelta `https://<tu-usuario>.github.io/aleph/banco/` (Enable Banking exige
+   `https`; esa página, en `docs/banco`, reenvía a `http://localhost:8000/api/bank/callback`).
+2. Guarda la clave `.pem` que se descarga fuera del repositorio y añade al `.env`:
+   `ENABLE_BANKING_APP_ID=<id de la aplicación>` y `ENABLE_BANKING_KEY_PATH=<ruta a la .pem>`.
+3. Activa la aplicación con «Activate by linking accounts» y conecta el banco desde Gastos.
+
+Para lo que no cubre PSD2 (los fondos de Inversis), la **carpeta vigilada** importa sola los
+extractos que descargues en `Descargas` (o en `WATCH_DIR`).
+
 ## Datos de mercado
 
 Los precios salen de Yahoo Finance (gratis, vía `yfinance`). Cada carga pasa un control de
