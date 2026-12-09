@@ -8,6 +8,7 @@ import { Funds } from './pages/Funds'
 import { Lab } from './pages/Lab'
 import { Market } from './pages/Market'
 import { News } from './pages/News'
+import { Planning } from './pages/Planning'
 import { Portfolios } from './pages/Portfolios'
 
 const PAGES = {
@@ -17,6 +18,7 @@ const PAGES = {
   news: 'Noticias',
   market: 'Mercado',
   portfolios: 'Carteras',
+  planning: 'Planificación',
   alerts: 'Alertas',
 } as const
 type Page = keyof typeof PAGES
@@ -92,6 +94,8 @@ function App() {
           <Funds fundId={route.itemId} onOpen={(id) => go('funds', id)} />
         ) : route.page === 'lab' ? (
           <Lab />
+        ) : route.page === 'planning' ? (
+          <Planning />
         ) : route.page === 'alerts' ? (
           <Alerts onOpen={(page, id) => go(page, id)} onChanged={refreshUnread} />
         ) : route.page === 'news' ? (
