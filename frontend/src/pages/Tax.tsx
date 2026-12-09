@@ -54,12 +54,17 @@ export function Tax() {
               tributar, regla de los dos meses y compensación de pérdidas. Solo cuentan las carteras reales.
             </p>
           </div>
+          <div className="inline-edit">
+          <a className="button-link" href={`/api/tax/report.pdf?year=${year}`} download>
+            Descargar informe {year} (PDF)
+          </a>
           <div className="segmented">
             {years.map((yr) => (
               <button key={yr} className={yr === year ? 'active' : ''} onClick={() => setYear(yr)}>
                 {yr}
               </button>
             ))}
+          </div>
           </div>
         </div>
         {report.warnings.map((w) => (

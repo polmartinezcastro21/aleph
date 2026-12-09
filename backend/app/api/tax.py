@@ -2,13 +2,13 @@
 
 from datetime import date
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from app.api.deps import CurrentUser, SessionDep
 from app.models import Instrument, InstrumentType
 from app.portfolio.calc import OversellError
-from app.tax import service
+from app.tax import pdf, service
 from app.tax.fifo import Disposal, LotUsed
 
 router = APIRouter(prefix="/api/tax", tags=["fiscalidad"])
@@ -266,4 +266,21 @@ def simulate(body: SimulationIn, session: SessionDep, user: CurrentUser) -> Simu
         tax_after=s.tax_after,
         extra_tax=s.extra_tax,
         blocked=s.blocked,
+    )
+
+
+@router.get("/report.pdf")
+def report_pdf(year: int, session: SessionDep, user: CurrentUser) -> Response:
+    """Informe fiscal del año en PDF (se genera al momento, no se guarda)."""
+    if not 2000 <= year <= date.today().year:
+        raise HTTPException(422, "Año no válido")
+    try:
+        r = service.report(session, user.id)
+    except OversellError as e:
+        raise HTTPException(422, str(e)) from e
+    content = pdf.render(r, year, user.name)
+    return Response(
+        content,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="informe-fiscal-{year}.pdf"'},
     )

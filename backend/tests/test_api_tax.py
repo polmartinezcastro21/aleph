@@ -149,3 +149,15 @@ def test_simular_una_venta(client, fondos):
 
     demasiado = client.post("/api/tax/simulate", json={"instrument_id": a.id, "quantity": 500})
     assert demasiado.status_code == 422
+
+
+def test_informe_fiscal_en_pdf(client, fondos):
+    a, _, etf = fondos
+    pid = cartera(client)
+    operar(client, pid, etf.id, D1, 10, price=50)
+    operar(client, pid, etf.id, D1 + timedelta(days=30), 5, price=60, type_="sell")
+    r = client.get("/api/tax/report.pdf", params={"year": D1.year})
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.content.startswith(b"%PDF")
+    assert client.get("/api/tax/report.pdf", params={"year": 1990}).status_code == 422

@@ -1363,3 +1363,12 @@ ul.alert-list .small {
   height: 100%;
   background: var(--good);
 }
+
+a.button-link {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 12px;
+  text-decoration: none;
+  margin-bottom: 12px;
+}
