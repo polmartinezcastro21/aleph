@@ -10,9 +10,12 @@ Ejemplos (desde la carpeta backend):
 
 import argparse
 import sys
+from datetime import date
 
 from sqlalchemy import func, select
 
+from app.alerts.engine import generate as generate_alerts
+from app.api.deps import get_current_user
 from app.db import SessionLocal
 from app.fundamentals.esef_ingestion import update_esef_universe
 from app.fundamentals.ingestion import load_universe, update_universe
@@ -26,6 +29,8 @@ from app.market_data.yahoo import YahooProvider
 from app.models import CompanyProfile, Instrument, Price
 from app.news.ingestion import analyze_pending, purge_old, update_news
 from app.news.llm import OllamaClient
+from app.reports.monthly import generate as generate_report
+from app.reports.monthly import previous_month, report_path
 
 ICONS = {"ok": "OK ", "warning": "AVISO", "error": "ERROR"}
 
@@ -138,6 +143,27 @@ def cmd_news(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_alerts(_: argparse.Namespace) -> int:
+    with SessionLocal() as session:
+        user = get_current_user(session)
+        new = generate_alerts(session, user)
+    # La última línea la lee la actualización diaria para mostrar una notificación de Windows.
+    print(f"ALERTAS_NUEVAS={new}")
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    year, month = map(int, args.month.split("-")) if args.month else previous_month(date.today())
+    path = report_path(year, month)
+    if args.if_missing and path.exists():
+        print(f"El informe {path.name} ya existe")
+        return 0
+    with SessionLocal() as session:
+        path = generate_report(session, get_current_user(session), year, month)
+    print(f"Informe generado: {path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cartera", description="Datos de mercado de Cartera")
     sub = parser.add_subparsers(required=True)
@@ -175,6 +201,13 @@ def main(argv: list[str] | None = None) -> int:
         "--only-analyze", action="store_true", help="solo analizar los titulares pendientes"
     )
     p_news.set_defaults(func=cmd_news)
+
+    sub.add_parser("alerts", help="Revisar y guardar alertas nuevas").set_defaults(func=cmd_alerts)
+
+    p_rep = sub.add_parser("report", help="Generar el informe mensual en PDF")
+    p_rep.add_argument("--month", help="AAAA-MM (por defecto, el mes pasado)")
+    p_rep.add_argument("--if-missing", action="store_true", help="solo si aún no existe")
+    p_rep.set_defaults(func=cmd_report)
 
     p_esef = sub.add_parser("esef", help="Descargar los informes anuales oficiales (ESEF)")
     p_esef.add_argument("code", nargs="?", default="es")

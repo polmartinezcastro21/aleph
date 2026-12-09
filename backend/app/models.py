@@ -449,3 +449,30 @@ class NewsAnalysis(Base):
     analyzed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+# ---------------------------------------------------------------------------
+# Alertas
+# ---------------------------------------------------------------------------
+
+
+class Alert(Base):
+    """Un aviso para el usuario (caída fuerte, señal de riesgo, noticia negativa...)."""
+
+    __tablename__ = "alerts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    instrument_id: Mapped[int | None] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE")
+    )
+    kind: Mapped[str] = mapped_column(String(30))  # "caida_dia", "caida_maximo", "analistas"...
+    severity: Mapped[str] = mapped_column(String(10))  # "info", "aviso", "grave"
+    title: Mapped[str] = mapped_column(String(300))
+    detail: Mapped[str | None] = mapped_column(Text)
+    # Evita repetir el mismo aviso: p. ej. "caida_dia:35:2026-12-08"
+    dedupe_key: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (UniqueConstraint("user_id", "dedupe_key", name="alert_once"),)

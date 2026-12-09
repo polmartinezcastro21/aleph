@@ -976,3 +976,65 @@ ul.news .small {
 .quint .small {
   margin: 0;
 }
+
+/* ---------- Alertas ---------- */
+
+.nav-badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bad);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+h2 .pill {
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 2px 10px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+ul.alert-list,
+ul.report-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+ul.alert-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+ul.alert-list li.sev-grave {
+  border-left-color: var(--bad);
+}
+
+ul.alert-list li.sev-aviso {
+  border-left-color: var(--warn);
+}
+
+ul.alert-list li.sev-info {
+  border-left-color: var(--accent);
+}
+
+ul.alert-list li.read {
+  opacity: 0.6;
+}
+
+ul.alert-list .small {
+  margin: 0;
+}

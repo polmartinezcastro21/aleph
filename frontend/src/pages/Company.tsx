@@ -11,6 +11,7 @@ import {
   type FactorKey,
   type ScoreDetail,
 } from '../analysisApi'
+import { FollowButton } from '../components/FollowButton'
 import { NewsList } from '../components/NewsList'
 import { PriceChart } from '../components/PriceChart'
 import { formatDate } from '../format'
@@ -66,7 +67,9 @@ export function Company({
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>{c.name}</h2>
+            <h2>
+              {c.name} <FollowButton id={c.id} />
+            </h2>
             <p className="muted small">
               {c.ticker} · {sectorEs(c.sector)}
               {c.profile.industry && ` · ${c.profile.industry}`}

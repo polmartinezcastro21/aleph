@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { FollowButton } from '../components/FollowButton'
 import { LineChart } from '../components/LineChart'
 import { formatDate } from '../format'
 import { ASSET_LABEL, fundsApi, SECTOR_LABEL, type FundDetail as Detail } from '../fundsApi'
@@ -37,7 +38,9 @@ export function FundDetail({ id, onBack, onChanged }: { id: number; onBack: () =
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>{f.name}</h2>
+            <h2>
+              {f.name} <FollowButton id={f.id} />
+            </h2>
             <p className="muted small">
               {f.is_etf ? 'ETF' : 'Fondo indexado'} · {f.isin} · {f.category_label} · índice {f.index_name}
               {f.family && ` · ${f.family}`}

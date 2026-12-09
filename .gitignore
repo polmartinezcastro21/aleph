@@ -19,3 +19,6 @@ dist/
 .vscode/
 .idea/
 Thumbs.db
+
+# Informes generados
+informes/

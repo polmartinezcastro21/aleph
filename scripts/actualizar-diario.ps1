@@ -44,6 +44,19 @@ try {
     & (Join-Path $PSScriptRoot "ollama.ps1")
     uv run python -m app.cli news es
 
+    # 7. Alertas: si hay nuevas, notificación de Windows.
+    $salida = uv run python -m app.cli alerts
+    $salida
+    $nuevas = 0
+    if (($salida | Select-Object -Last 1) -match "ALERTAS_NUEVAS=(\d+)") { $nuevas = [int]$Matches[1] }
+    if ($nuevas -gt 0) {
+        $texto = if ($nuevas -eq 1) { "1 alerta nueva" } else { "$nuevas alertas nuevas" }
+        & (Join-Path $PSScriptRoot "notificar.ps1") -Titulo "Cartera" -Texto "$texto. Ábrela para verlas."
+    }
+
+    # 8. Informe del mes anterior (solo la primera vez que se ejecuta en el mes).
+    uv run python -m app.cli report --if-missing
+
     # Si la base de datos la arrancó este script, se vuelve a parar para no dejarla encendida.
     if ($arrancadaAqui) { & pg_ctl -D $pgdata stop }
     Write-Host "== Fin: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"

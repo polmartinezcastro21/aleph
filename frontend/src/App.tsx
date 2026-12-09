@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import { alertsApi } from './alertsApi'
 import { api } from './api'
+import { Alerts } from './pages/Alerts'
 import { Analysis } from './pages/Analysis'
 import { Funds } from './pages/Funds'
 import { Lab } from './pages/Lab'
@@ -15,6 +17,7 @@ const PAGES = {
   news: 'Noticias',
   market: 'Mercado',
   portfolios: 'Carteras',
+  alerts: 'Alertas',
 } as const
 type Page = keyof typeof PAGES
 type Route = { page: Page; itemId: number | null }
@@ -31,6 +34,20 @@ function parseHash(): Route {
 function App() {
   const [backendOk, setBackendOk] = useState<boolean | null>(null)
   const [route, setRoute] = useState<Route>(parseHash)
+  const [unread, setUnread] = useState(0)
+
+  const refreshUnread = () =>
+    alertsApi
+      .unread()
+      .then((r) => setUnread(r.unread))
+      .catch(() => setUnread(0))
+
+  // El contador de alertas se refresca cada minuto (la revisión diaria puede añadir nuevas).
+  useEffect(() => {
+    refreshUnread()
+    const timer = setInterval(refreshUnread, 60_000)
+    return () => clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     api
@@ -55,6 +72,7 @@ function App() {
           {(Object.keys(PAGES) as Page[]).map((p) => (
             <a key={p} href={`#${p}`} className={p === route.page ? 'active' : ''}>
               {PAGES[p]}
+              {p === 'alerts' && unread > 0 && <span className="nav-badge">{unread}</span>}
             </a>
           ))}
         </nav>
@@ -74,6 +92,8 @@ function App() {
           <Funds fundId={route.itemId} onOpen={(id) => go('funds', id)} />
         ) : route.page === 'lab' ? (
           <Lab />
+        ) : route.page === 'alerts' ? (
+          <Alerts onOpen={(page, id) => go(page, id)} onChanged={refreshUnread} />
         ) : route.page === 'news' ? (
           <News onOpenCompany={(id) => go('analysis', id)} />
         ) : route.page === 'market' ? (

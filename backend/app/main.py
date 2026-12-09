@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api import analysis, funds, instruments, lab, news, portfolios
+from app.api import alerts, analysis, funds, instruments, lab, news, portfolios, reports
 from app.config import settings
 from app.db import get_session
 
@@ -27,6 +27,8 @@ app.include_router(analysis.router)
 app.include_router(funds.router)
 app.include_router(lab.router)
 app.include_router(news.router)
+app.include_router(alerts.router)
+app.include_router(reports.router)
 
 
 @app.get("/api/health")
