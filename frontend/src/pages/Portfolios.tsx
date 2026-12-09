@@ -16,6 +16,9 @@ import { formatDate, formatPercent, formatPrice } from '../format'
 const eur = (n: number) => formatPrice(n, 'EUR')
 const today = () => new Date().toISOString().slice(0, 10)
 const sign = (n: number) => (n > 0 ? 'good' : n < 0 ? 'bad' : '')
+const num = (s: string) => Number(s.replace(',', '.'))
+// Los traspasos tienen su propio formulario (son dos operaciones a la vez).
+const MANUAL_TYPES: TransactionType[] = ['buy', 'sell', 'dividend']
 
 export function Portfolios() {
   const [portfolios, setPortfolios] = useState<Portfolio[]>([])
@@ -217,6 +220,7 @@ function PortfolioDetail({
           <DeletePortfolio portfolio={portfolio} onDeleted={onDeleted} />
         </div>
         <TransactionForm portfolio={portfolio} instruments={instruments} onAdded={afterChange} />
+        <TransferForm portfolio={portfolio} instruments={instruments} onAdded={afterChange} />
         <TransactionsTable portfolio={portfolio} transactions={transactions} onDeleted={afterChange} />
       </section>
     </>
@@ -338,6 +342,7 @@ function TransactionForm({
   const [quantity, setQuantity] = useState('')
   const [price, setPrice] = useState('')
   const [fees, setFees] = useState('')
+  const [withholding, setWithholding] = useState('')
   const [priceHint, setPriceHint] = useState<string | null>(null)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -366,10 +371,12 @@ function TransactionForm({
         quantity: Number(quantity.replace(',', '.')),
         price: price ? Number(price.replace(',', '.')) : undefined,
         fees: fees ? Number(fees.replace(',', '.')) : 0,
+        withholding: type === 'dividend' && withholding ? Number(withholding.replace(',', '.')) : 0,
       })
       setMessage({ ok: true, text: 'Operación guardada.' })
       setQuantity('')
       setFees('')
+      setWithholding('')
       onAdded()
     } catch (err) {
       setMessage({ ok: false, text: (err as Error).message })
@@ -390,7 +397,7 @@ function TransactionForm({
       <label>
         Tipo
         <select value={type} onChange={(e) => setType(e.target.value as TransactionType)}>
-          {(Object.keys(TX_LABEL) as TransactionType[]).map((t) => (
+          {MANUAL_TYPES.map((t) => (
             <option key={t} value={t}>{TX_LABEL[t]}</option>
           ))}
         </select>
@@ -404,7 +411,7 @@ function TransactionForm({
         <input inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)} required />
       </label>
       <label>
-        {type === 'dividend' ? 'Dividendo por participación' : 'Precio'}
+        {type === 'dividend' ? 'Dividendo bruto por participación' : 'Precio'}
         <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
         {priceHint && type !== 'dividend' && <span className="muted small">{priceHint}</span>}
       </label>
@@ -412,9 +419,107 @@ function TransactionForm({
         Comisiones
         <input inputMode="decimal" value={fees} onChange={(e) => setFees(e.target.value)} placeholder="0" />
       </label>
+      {type === 'dividend' && (
+        <label>
+          Retención de Hacienda
+          <input inputMode="decimal" value={withholding} onChange={(e) => setWithholding(e.target.value)} placeholder="0" />
+          <span className="muted small">lo que te quitan al cobrar (suele ser el 19 %)</span>
+        </label>
+      )}
       <div className="tx-submit">
         <span className="muted small">Importe: {eur(amount)}</span>
         <button type="submit">Guardar operación</button>
+      </div>
+      {message && <p className={`small ${message.ok ? 'good' : 'bad'} full`}>{message.text}</p>}
+    </form>
+  )
+}
+
+/** Traspaso entre fondos: no tributa y el fondo nuevo hereda la fecha y el coste del antiguo. */
+function TransferForm({
+  portfolio,
+  instruments,
+  onAdded,
+}: {
+  portfolio: Portfolio
+  instruments: Instrument[]
+  onAdded: () => void
+}) {
+  const funds = instruments.filter((i) => i.type === 'fund')
+  const [open, setOpen] = useState(false)
+  const [fromId, setFromId] = useState<number | ''>('')
+  const [toId, setToId] = useState<number | ''>('')
+  const [date, setDate] = useState(today())
+  const [quantity, setQuantity] = useState('')
+  const [toQuantity, setToQuantity] = useState('')
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+
+  if (!open) {
+    return (
+      <p className="small">
+        <button className="link" onClick={() => setOpen(true)}>+ Registrar un traspaso entre fondos</button>
+      </p>
+    )
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!fromId || !toId) return
+    try {
+      await api.addTransfer(portfolio.id, {
+        date,
+        from_instrument_id: fromId,
+        from_quantity: num(quantity),
+        to_instrument_id: toId,
+        to_quantity: toQuantity ? num(toQuantity) : undefined,
+      })
+      setMessage({ ok: true, text: 'Traspaso guardado.' })
+      setQuantity('')
+      setToQuantity('')
+      onAdded()
+    } catch (err) {
+      setMessage({ ok: false, text: (err as Error).message })
+    }
+  }
+
+  const options = funds.map((i) => (
+    <option key={i.id} value={i.id}>{i.name}</option>
+  ))
+  return (
+    <form className="tx-form" onSubmit={submit}>
+      <p className="muted small full">
+        Traspaso entre fondos: el dinero pasa de un fondo a otro sin tributar. Solo vale para fondos de
+        inversión (no para ETF ni acciones). Los precios se toman del valor liquidativo de ese día.
+      </p>
+      <label>
+        Fondo de origen
+        <select value={fromId} onChange={(e) => setFromId(e.target.value ? Number(e.target.value) : '')} required>
+          <option value="">Elige…</option>
+          {options}
+        </select>
+      </label>
+      <label>
+        Participaciones que salen
+        <input inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)} required />
+      </label>
+      <label>
+        Fondo de destino
+        <select value={toId} onChange={(e) => setToId(e.target.value ? Number(e.target.value) : '')} required>
+          <option value="">Elige…</option>
+          {options}
+        </select>
+      </label>
+      <label>
+        Participaciones que entran
+        <input inputMode="decimal" value={toQuantity} onChange={(e) => setToQuantity(e.target.value)} placeholder="se calculan solas" />
+      </label>
+      <label>
+        Fecha
+        <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} required />
+      </label>
+      <div className="tx-submit">
+        <button type="button" className="link" onClick={() => setOpen(false)}>Cancelar</button>
+        <button type="submit">Guardar traspaso</button>
       </div>
       {message && <p className={`small ${message.ok ? 'good' : 'bad'} full`}>{message.text}</p>}
     </form>

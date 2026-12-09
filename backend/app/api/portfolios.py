@@ -50,6 +50,22 @@ class TransactionIn(BaseModel):
     # Si no se indica, se usa el precio publicado ese día (útil en carteras de práctica).
     price: Decimal | None = Field(default=None, ge=0)
     fees: Decimal = Field(default=Decimal("0"), ge=0)
+    # Retención de Hacienda (solo en dividendos).
+    withholding: Decimal = Field(default=Decimal("0"), ge=0)
+    note: str | None = None
+
+
+class TransferIn(BaseModel):
+    """Traspaso entre fondos: sale dinero de un fondo y entra en otro sin pasar por la cuenta."""
+
+    date: date
+    from_instrument_id: int
+    from_quantity: Decimal = Field(gt=0)
+    from_price: Decimal | None = Field(default=None, gt=0)
+    to_instrument_id: int
+    # Si no se indica, se calcula con el importe y el precio del fondo de destino.
+    to_quantity: Decimal | None = Field(default=None, gt=0)
+    to_price: Decimal | None = Field(default=None, gt=0)
     note: str | None = None
 
 
@@ -64,7 +80,9 @@ class TransactionOut(BaseModel):
     quantity: Decimal
     price: Decimal
     fees: Decimal
+    withholding: Decimal
     amount: Decimal
+    transfer_group: int | None
     note: str | None
 
 
@@ -136,9 +154,23 @@ def _tx_out(t: Transaction) -> TransactionOut:
         quantity=t.quantity,
         price=t.price,
         fees=t.fees,
+        withholding=t.withholding or Decimal("0"),
         amount=t.quantity * t.price,
+        transfer_group=t.transfer_group,
         note=t.note,
     )
+
+
+def _price_or_published(
+    session: SessionDep, instrument_id: int, day: date, price: Decimal | None
+) -> Decimal:
+    """El precio indicado o, si no hay, el publicado ese día (en fondos, el valor liquidativo)."""
+    if price is not None:
+        return price
+    published = service.price_on(session, instrument_id, day)
+    if published is None:
+        raise HTTPException(422, "No hay precio publicado para esa fecha: indícalo a mano")
+    return published.close
 
 
 def _check_consistent(txs: list) -> None:
@@ -208,13 +240,12 @@ def create_transaction(
         raise HTTPException(404, "Instrumento no encontrado")
     if body.date > date.today():
         raise HTTPException(422, "La fecha no puede ser futura")
+    if body.type in (TransactionType.TRANSFER_OUT, TransactionType.TRANSFER_IN):
+        raise HTTPException(422, "Los traspasos se registran con el formulario de traspaso")
+    if body.withholding and body.type != TransactionType.DIVIDEND:
+        raise HTTPException(422, "La retención solo se aplica a los dividendos")
 
-    price = body.price
-    if price is None:
-        published = service.price_on(session, body.instrument_id, body.date)
-        if published is None:
-            raise HTTPException(422, "No hay precio publicado para esa fecha: indícalo a mano")
-        price = published.close
+    price = _price_or_published(session, body.instrument_id, body.date, body.price)
 
     tx = Transaction(
         portfolio_id=portfolio.id,
@@ -224,6 +255,7 @@ def create_transaction(
         quantity=body.quantity,
         price=price,
         fees=body.fees,
+        withholding=body.withholding,
         note=body.note,
     )
     # Antes de guardar: ¿sigue cuadrando la cartera con esta operación?
@@ -231,6 +263,65 @@ def create_transaction(
     session.add(tx)
     session.commit()
     return _tx_out(tx)
+
+
+@router.post("/{portfolio_id}/transfers", status_code=201)
+def create_transfer(
+    portfolio_id: int, body: TransferIn, session: SessionDep, user: CurrentUser
+) -> list[TransactionOut]:
+    portfolio = _get_portfolio(session, user, portfolio_id)
+    source = session.get(Instrument, body.from_instrument_id)
+    target = session.get(Instrument, body.to_instrument_id)
+    if source is None or target is None:
+        raise HTTPException(404, "Instrumento no encontrado")
+    if source.id == target.id:
+        raise HTTPException(422, "El fondo de origen y el de destino son el mismo")
+    # Solo los fondos de inversión pueden traspasarse sin tributar (los ETF y acciones, no).
+    if source.type != InstrumentType.FUND or target.type != InstrumentType.FUND:
+        raise HTTPException(
+            422, "Solo se pueden traspasar fondos de inversión (los ETF y las acciones, no)"
+        )
+    if body.date > date.today():
+        raise HTTPException(422, "La fecha no puede ser futura")
+
+    from_price = _price_or_published(session, source.id, body.date, body.from_price)
+    amount = body.from_quantity * from_price
+    to_quantity = body.to_quantity
+    to_price = body.to_price
+    if to_quantity is None:
+        to_price = _price_or_published(session, target.id, body.date, to_price)
+        to_quantity = (amount / to_price).quantize(Decimal("0.000001"))
+    elif to_price is None:
+        to_price = (amount / to_quantity).quantize(Decimal("0.000001"))
+
+    out = Transaction(
+        portfolio_id=portfolio.id,
+        instrument_id=source.id,
+        type=TransactionType.TRANSFER_OUT,
+        date=body.date,
+        quantity=body.from_quantity,
+        price=from_price,
+        fees=Decimal("0"),
+        note=body.note,
+    )
+    _check_consistent([*service.load_txs(session, portfolio.id), service.to_tx(out)])
+    session.add(out)
+    session.flush()  # para tener el id de la salida, que agrupa las dos operaciones
+    out.transfer_group = out.id
+    into = Transaction(
+        portfolio_id=portfolio.id,
+        instrument_id=target.id,
+        type=TransactionType.TRANSFER_IN,
+        date=body.date,
+        quantity=to_quantity,
+        price=to_price,
+        fees=Decimal("0"),
+        transfer_group=out.id,
+        note=body.note,
+    )
+    session.add(into)
+    session.commit()
+    return [_tx_out(out), _tx_out(into)]
 
 
 @router.delete("/{portfolio_id}/transactions/{transaction_id}", status_code=204)
@@ -241,10 +332,23 @@ def delete_transaction(
     tx = session.get(Transaction, transaction_id)
     if tx is None or tx.portfolio_id != portfolio_id:
         raise HTTPException(404, "Operación no encontrada")
+    # Un traspaso son dos operaciones: se borran juntas.
+    group = [tx]
+    if tx.transfer_group is not None:
+        group = list(
+            session.scalars(
+                select(Transaction).where(
+                    Transaction.portfolio_id == portfolio_id,
+                    Transaction.transfer_group == tx.transfer_group,
+                )
+            )
+        )
+    ids = {t.id for t in group}
     # Borrar una compra puede dejar ventas "en el aire": se comprueba antes.
-    remaining = [t for t in service.load_txs(session, portfolio_id) if t.id != transaction_id]
+    remaining = [t for t in service.load_txs(session, portfolio_id) if t.id not in ids]
     _check_consistent(remaining)
-    session.delete(tx)
+    for t in group:
+        session.delete(t)
     session.commit()
 
 

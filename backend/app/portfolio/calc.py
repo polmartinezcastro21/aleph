@@ -5,7 +5,9 @@ Convenciones:
   vender o cobrar un dividendo es dinero que entra (positivo).
 - Aportación neta = lo que el inversor ha metido en la cartera (lo contrario del flujo).
 - Coste medio: el coste de lo vendido es el precio medio de compra. (La fiscalidad española usa
-  FIFO; eso se calculará aparte en la v0.3.)
+  FIFO; se calcula aparte, en app/tax.)
+- Traspaso entre fondos: aquí se trata como una venta del fondo de origen y una compra del de
+  destino (la rentabilidad es la misma); el diferimiento fiscal solo importa en app/tax.
 """
 
 from bisect import bisect_right
@@ -16,6 +18,10 @@ from datetime import date
 from app.models import TransactionType
 
 EPS = 1e-9
+
+# Operaciones que suman o restan participaciones.
+ADDS = (TransactionType.BUY, TransactionType.TRANSFER_IN)
+REMOVES = (TransactionType.SELL, TransactionType.TRANSFER_OUT)
 
 
 @dataclass(frozen=True)
@@ -35,7 +41,7 @@ class Tx:
     @property
     def cash_flow(self) -> float:
         """Dinero que entra (+) o sale (-) del bolsillo del inversor."""
-        if self.type == TransactionType.BUY:
+        if self.type in ADDS:
             return -(self.amount + self.fees)
         return self.amount - self.fees
 
@@ -64,7 +70,14 @@ class Position:
 
 def sort_txs(txs: list[Tx]) -> list[Tx]:
     # El mismo día, primero las compras: así se puede comprar y vender en una misma fecha.
-    order = {TransactionType.BUY: 0, TransactionType.DIVIDEND: 1, TransactionType.SELL: 2}
+    # En un traspaso, primero sale el dinero del fondo de origen y luego entra en el de destino.
+    order = {
+        TransactionType.BUY: 0,
+        TransactionType.DIVIDEND: 1,
+        TransactionType.TRANSFER_OUT: 2,
+        TransactionType.TRANSFER_IN: 3,
+        TransactionType.SELL: 4,
+    }
     return sorted(txs, key=lambda t: (t.date, order[t.type], t.id))
 
 
@@ -73,10 +86,10 @@ def build_positions(txs: list[Tx]) -> dict[int, Position]:
     for t in sort_txs(txs):
         p = positions.setdefault(t.instrument_id, Position(t.instrument_id))
         p.fees += t.fees
-        if t.type == TransactionType.BUY:
+        if t.type in ADDS:
             p.quantity += t.quantity
             p.cost_basis += t.amount + t.fees
-        elif t.type == TransactionType.SELL:
+        elif t.type in REMOVES:
             if t.quantity > p.quantity + EPS:
                 raise OversellError(
                     f"El {t.date} se venden {t.quantity:g} participaciones, "
@@ -146,9 +159,9 @@ def daily_history(txs: list[Tx], prices: dict[int, PriceSeries], end: date) -> l
     for day in days:
         flow = 0.0
         for t in by_day.get(day, []):
-            if t.type == TransactionType.BUY:
+            if t.type in ADDS:
                 holdings[t.instrument_id] += t.quantity
-            elif t.type == TransactionType.SELL:
+            elif t.type in REMOVES:
                 holdings[t.instrument_id] -= t.quantity
             if t.type != TransactionType.DIVIDEND:
                 last_tx[t.instrument_id] = (t.date, t.price)

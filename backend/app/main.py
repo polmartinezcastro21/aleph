@@ -18,12 +18,13 @@ from app.api import (
     planning,
     portfolios,
     reports,
+    tax,
 )
 from app.api.deps import get_current_user
 from app.config import settings
 from app.db import get_session
 
-app = FastAPI(title="Cartera API", version="1.0.0")
+app = FastAPI(title="Cartera API", version="1.1.0")
 
 # Permite que el frontend (otro puerto) llame a la API, con cookies.
 app.add_middleware(
@@ -37,7 +38,7 @@ app.add_middleware(
 # Sin sesión iniciada solo responden el inicio de sesión y la comprobación de estado.
 app.include_router(auth.router)
 protected = [Depends(get_current_user)]
-for module in (instruments, portfolios, analysis, funds, lab, news, alerts, reports, planning):
+for module in (instruments, portfolios, analysis, funds, lab, news, alerts, reports, planning, tax):
     app.include_router(module.router, dependencies=protected)
 
 

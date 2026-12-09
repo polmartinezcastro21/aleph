@@ -44,6 +44,9 @@ class TransactionType(enum.StrEnum):
     SELL = "sell"
     # Dividendo: quantity = participaciones con derecho, price = importe por participación.
     DIVIDEND = "dividend"
+    # Traspaso entre fondos (no tributa): una salida y una entrada con el mismo transfer_group.
+    TRANSFER_OUT = "transfer_out"
+    TRANSFER_IN = "transfer_in"
 
 
 class User(Base):
@@ -177,6 +180,11 @@ class Transaction(Base):
     quantity: Mapped[Decimal] = mapped_column(Numeric(18, 6))
     price: Mapped[Decimal] = mapped_column(Numeric(18, 6))
     fees: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0"))
+    # Retención de Hacienda en dividendos (en la moneda del instrumento).
+    withholding: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), default=Decimal("0"), server_default="0"
+    )
+    transfer_group: Mapped[int | None] = mapped_column(index=True)
     note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -187,6 +195,7 @@ class Transaction(Base):
         CheckConstraint("quantity > 0", name="quantity_positive"),
         CheckConstraint("price >= 0", name="price_not_negative"),
         CheckConstraint("fees >= 0", name="fees_not_negative"),
+        CheckConstraint("withholding >= 0", name="withholding_not_negative"),
     )
 
 

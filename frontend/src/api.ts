@@ -29,7 +29,7 @@ export type Ingestion = {
 export type Health = { status: string; database: string }
 
 export type PortfolioKind = 'real' | 'practice'
-export type TransactionType = 'buy' | 'sell' | 'dividend'
+export type TransactionType = 'buy' | 'sell' | 'dividend' | 'transfer_out' | 'transfer_in'
 
 export type Portfolio = {
   id: number
@@ -48,7 +48,9 @@ export type Transaction = {
   quantity: string
   price: string
   fees: string
+  withholding: string
   amount: string
+  transfer_group: number | null
   note: string | null
 }
 
@@ -59,7 +61,18 @@ export type NewTransaction = {
   quantity: number
   price?: number
   fees?: number
+  withholding?: number
   note?: string
+}
+
+export type NewTransfer = {
+  date: string
+  from_instrument_id: number
+  from_quantity: number
+  from_price?: number
+  to_instrument_id: number
+  to_quantity?: number
+  to_price?: number
 }
 
 export type Position = {
@@ -141,6 +154,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  addTransfer: (id: number, body: NewTransfer) =>
+    request<Transaction[]>(`/api/portfolios/${id}/transfers`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   deleteTransaction: (id: number, txId: number) =>
     request<void>(`/api/portfolios/${id}/transactions/${txId}`, { method: 'DELETE' }),
   summary: (id: number) => request<Summary>(`/api/portfolios/${id}/summary`),
@@ -154,6 +172,8 @@ export const TX_LABEL: Record<TransactionType, string> = {
   buy: 'Compra',
   sell: 'Venta',
   dividend: 'Dividendo',
+  transfer_out: 'Traspaso (sale)',
+  transfer_in: 'Traspaso (entra)',
 }
 
 export const TYPE_LABEL: Record<InstrumentType, string> = {

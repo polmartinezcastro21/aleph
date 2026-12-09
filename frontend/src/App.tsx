@@ -12,6 +12,7 @@ import { Market } from './pages/Market'
 import { News } from './pages/News'
 import { Planning } from './pages/Planning'
 import { Portfolios } from './pages/Portfolios'
+import { Tax } from './pages/Tax'
 
 const PAGES = {
   analysis: 'Análisis',
@@ -21,6 +22,7 @@ const PAGES = {
   market: 'Mercado',
   portfolios: 'Carteras',
   planning: 'Planificación',
+  tax: 'Fiscalidad',
   alerts: 'Alertas',
 } as const
 type Page = keyof typeof PAGES
@@ -142,6 +144,8 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           <Lab />
         ) : route.page === 'planning' ? (
           <Planning />
+        ) : route.page === 'tax' ? (
+          <Tax />
         ) : route.page === 'alerts' ? (
           <Alerts onOpen={(page, id) => go(page, id)} onChanged={refreshUnread} />
         ) : route.page === 'news' ? (
