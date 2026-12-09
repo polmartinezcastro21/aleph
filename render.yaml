@@ -2,7 +2,7 @@
 # La base de datos va aparte (p. ej. Neon, gratis): su dirección se pega en DATABASE_URL.
 services:
   - type: web
-    name: cartera-demo
+    name: aleph-demo
     runtime: docker
     plan: free
     healthCheckPath: /api/health
