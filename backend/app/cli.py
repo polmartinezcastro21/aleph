@@ -210,6 +210,20 @@ def cmd_market_data(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sync_demo(_: argparse.Namespace) -> int:
+    from app.config import settings
+    from app.sync_demo import sync
+
+    if not settings.demo_database_url:
+        print("No hay DEMO_DATABASE_URL en el .env: no se copia nada a la demo")
+        return 0
+    report = sync(settings.database_url, settings.demo_database_url)
+    for table, n in report.rows.items():
+        print(f"  {table}: {n} filas")
+    print("Datos de mercado copiados a la demo")
+    return 0
+
+
 def cmd_demo(_: argparse.Namespace) -> int:
     from app.demo import seed
 
@@ -267,6 +281,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser(
         "market-data", help="Descargar los datos de mercado que falten o estén viejos"
     ).set_defaults(func=cmd_market_data)
+    sub.add_parser(
+        "sync-demo", help="Copiar los datos de mercado a la base de datos de la demo"
+    ).set_defaults(func=cmd_sync_demo)
     sub.add_parser(
         "demo", help="Crear (o rehacer) el usuario de la demo con datos inventados"
     ).set_defaults(func=cmd_demo)

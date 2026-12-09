@@ -57,6 +57,9 @@ try {
     # 8. Informe del mes anterior (solo la primera vez que se ejecuta en el mes).
     uv run python -m app.cli report --if-missing
 
+    # 9. Demo publicada: copiarle los datos de mercado (si hay DEMO_DATABASE_URL en el .env).
+    uv run python -m app.cli sync-demo
+
     # Si la base de datos la arrancó este script, se vuelve a parar para no dejarla encendida.
     if ($arrancadaAqui) { & pg_ctl -D $pgdata stop }
     Write-Host "== Fin: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"

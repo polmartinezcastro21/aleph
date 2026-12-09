@@ -21,13 +21,16 @@ class Settings(BaseSettings):
     demo_mode: bool = False
     # Carpeta con la web compilada (npm run build). Si existe, la API la sirve en "/".
     static_dir: str | None = None
+    # Base de datos de la demo publicada: si está, la actualización diaria le copia los datos
+    # de mercado (Yahoo no deja descargarlos desde la nube). Solo en el .env de este PC.
+    demo_database_url: str | None = None
 
-    @field_validator("database_url")
+    @field_validator("database_url", "demo_database_url")
     @classmethod
-    def _psycopg(cls, url: str) -> str:
+    def _psycopg(cls, url: str | None) -> str | None:
         # Los servicios en la nube dan "postgres://..." o "postgresql://...": se usa psycopg 3.
         for prefix in ("postgres://", "postgresql://"):
-            if url.startswith(prefix):
+            if url and url.startswith(prefix):
                 return "postgresql+psycopg://" + url[len(prefix) :]
         return url
 
