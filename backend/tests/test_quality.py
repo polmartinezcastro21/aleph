@@ -45,3 +45,14 @@ def test_ordena_y_quita_fechas_repetidas():
     ]
     report = check_prices(bars, today=HOY)
     assert [(b.date.day, b.close) for b in report.valid] == [(1, 10.0), (2, 11.5)]
+
+
+def test_precio_imposible_se_descarta():
+    from datetime import date
+
+    from app.market_data.provider import PriceBar
+    from app.market_data.quality import check_prices
+
+    r = check_prices([PriceBar(date(2026, 1, 2), 5.0, 5.0), PriceBar(date(2026, 1, 5), 3e14, 3e14)])
+    assert [b.date for b in r.valid] == [date(2026, 1, 2)]
+    assert r.discarded

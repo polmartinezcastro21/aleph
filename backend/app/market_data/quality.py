@@ -34,18 +34,24 @@ def _is_valid_number(x: float | None) -> bool:
     return x is not None and not math.isnan(x) and not math.isinf(x)
 
 
+MAX_PRICE = 1e11
+
+
 def check_prices(bars: list[PriceBar], today: date | None = None) -> QualityReport:
     today = today or date.today()
     report = QualityReport()
 
     by_date: dict[date, PriceBar] = {}
     for bar in bars:
-        if not _is_valid_number(bar.close) or bar.close <= 0:
+        # Más de 10^11 no cabe en la base de datos (Numeric(18, 6)) ni es un precio real.
+        if not _is_valid_number(bar.close) or bar.close <= 0 or bar.close >= MAX_PRICE:
             report.discarded.append(f"{bar.date}: precio inválido ({bar.close})")
         elif bar.date > today:
             report.discarded.append(f"{bar.date}: fecha futura")
         else:
-            if bar.adj_close is not None and not _is_valid_number(bar.adj_close):
+            if bar.adj_close is not None and (
+                not _is_valid_number(bar.adj_close) or abs(bar.adj_close) >= MAX_PRICE
+            ):
                 bar = PriceBar(bar.date, bar.close, None)
             by_date[bar.date] = bar  # si hay fechas repetidas, se queda la última
     report.valid = [by_date[d] for d in sorted(by_date)]
