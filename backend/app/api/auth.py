@@ -41,7 +41,12 @@ def _user_out(user: User) -> dict:
     return {"id": user.id, "name": user.name, "email": user.email}
 
 
+DEMO_EMAIL = "demo@cartera.local"
+
+
 def _setup_required(session) -> bool:
+    if settings.demo_mode:  # en la demo nadie puede "quedarse" la cuenta
+        return False
     return not session.scalar(select(func.count()).where(User.password_hash.is_not(None)))
 
 
@@ -50,7 +55,8 @@ def status(session: SessionDep, cartera_session: Annotated[str | None, Cookie()]
     user = auth.user_from_token(session, cartera_session)
     return {
         "setup_required": _setup_required(session),
-        "registration_open": settings.allow_registration,
+        "registration_open": settings.allow_registration and not settings.demo_mode,
+        "demo_mode": settings.demo_mode,
         "user": _user_out(user) if user else None,
     }
 
@@ -63,9 +69,21 @@ def setup(body: SetupIn, response: Response, session: SessionDep) -> dict:
     return _create_account(body, response, session, reuse_first=True)
 
 
+@router.post("/demo")
+def demo(response: Response, session: SessionDep) -> dict:
+    """Entrar en la demo sin contraseña (solo si la app está en modo demo)."""
+    if not settings.demo_mode:
+        raise HTTPException(404, "No es una demo")
+    user = session.scalar(select(User).where(User.email == DEMO_EMAIL))
+    if user is None:
+        raise HTTPException(503, "La demo aún no tiene datos (python -m app.cli demo)")
+    _set_cookie(response, auth.create_session(session, user))
+    return _user_out(user)
+
+
 @router.post("/register")
 def register(body: SetupIn, response: Response, session: SessionDep) -> dict:
-    if not settings.allow_registration:
+    if not settings.allow_registration or settings.demo_mode:
         raise HTTPException(403, "El registro de nuevos usuarios está cerrado")
     return _create_account(body, response, session, reuse_first=False)
 

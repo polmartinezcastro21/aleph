@@ -6,6 +6,7 @@ import { Login } from './pages/Login'
 import { api } from './api'
 import { Alerts } from './pages/Alerts'
 import { Analysis } from './pages/Analysis'
+import { Expenses } from './pages/Expenses'
 import { Funds } from './pages/Funds'
 import { Lab } from './pages/Lab'
 import { Market } from './pages/Market'
@@ -23,6 +24,7 @@ const PAGES = {
   portfolios: 'Carteras',
   planning: 'Planificación',
   tax: 'Fiscalidad',
+  expenses: 'Gastos',
   alerts: 'Alertas',
 } as const
 type Page = keyof typeof PAGES
@@ -66,7 +68,7 @@ function App() {
   }
   if (!status) return <main className="app"><p className="muted">Cargando…</p></main>
   if (!status.user) {
-    return <Login setup={status.setup_required} onDone={(user) => setStatus({ ...status, setup_required: false, user })} />
+    return <Login setup={status.setup_required} demo={status.demo_mode} onDone={(user) => setStatus({ ...status, setup_required: false, user })} />
   }
   return (
     <MainApp
@@ -146,6 +148,8 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           <Planning />
         ) : route.page === 'tax' ? (
           <Tax />
+        ) : route.page === 'expenses' ? (
+          <Expenses />
         ) : route.page === 'alerts' ? (
           <Alerts onOpen={(page, id) => go(page, id)} onChanged={refreshUnread} />
         ) : route.page === 'news' ? (

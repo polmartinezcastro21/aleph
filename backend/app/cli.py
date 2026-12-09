@@ -164,6 +164,15 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_demo(_: argparse.Namespace) -> int:
+    from app.demo import seed
+
+    with SessionLocal() as session:
+        email = seed(session).email
+    print(f"Demo creada: usuario {email} con datos inventados")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cartera", description="Datos de mercado de Cartera")
     sub = parser.add_subparsers(required=True)
@@ -208,6 +217,10 @@ def main(argv: list[str] | None = None) -> int:
     p_rep.add_argument("--month", help="AAAA-MM (por defecto, el mes pasado)")
     p_rep.add_argument("--if-missing", action="store_true", help="solo si aún no existe")
     p_rep.set_defaults(func=cmd_report)
+
+    sub.add_parser(
+        "demo", help="Crear (o rehacer) el usuario de la demo con datos inventados"
+    ).set_defaults(func=cmd_demo)
 
     p_esef = sub.add_parser("esef", help="Descargar los informes anuales oficiales (ESEF)")
     p_esef.add_argument("code", nargs="?", default="es")

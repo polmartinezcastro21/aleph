@@ -1,7 +1,12 @@
 // Inicio de sesión.
 
 export type AuthUser = { id: number; name: string; email: string | null }
-export type AuthStatus = { setup_required: boolean; registration_open: boolean; user: AuthUser | null }
+export type AuthStatus = {
+  setup_required: boolean
+  registration_open: boolean
+  demo_mode: boolean
+  user: AuthUser | null
+}
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(path, {
@@ -21,6 +26,7 @@ export const authApi = {
   status: () => call<AuthStatus>('/api/auth/status'),
   setup: (name: string, email: string, password: string) => call<AuthUser>('/api/auth/setup', { name, email, password }),
   login: (email: string, password: string) => call<AuthUser>('/api/auth/login', { email, password }),
+  demo: () => call<AuthUser>('/api/auth/demo', {}),
   logout: () => call<void>('/api/auth/logout', {}),
 }
 

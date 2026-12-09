@@ -7,7 +7,7 @@ export function formatPrice(value: number | string | null, currency = 'EUR'): st
     style: 'currency',
     currency,
     minimumFractionDigits: 2,
-    maximumFractionDigits: n < 10 ? 4 : 2,
+    maximumFractionDigits: Math.abs(n) < 10 ? 4 : 2,
   }).format(n)
 }
 
@@ -22,4 +22,14 @@ export function formatPercent(value: number): string {
 
 export function formatDate(iso: string | null): string {
   return iso ? dateFmt.format(new Date(iso)) : '—'
+}
+
+/** Importes de dinero: siempre con 2 decimales (los precios de fondos usan formatPrice). */
+export function formatMoney(value: number): string {
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value)
 }

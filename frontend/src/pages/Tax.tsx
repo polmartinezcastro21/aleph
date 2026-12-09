@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { formatDate, formatPrice } from '../format'
+import { formatDate, formatMoney, formatPrice } from '../format'
 import {
   taxApi,
   type Carry,
@@ -9,7 +9,7 @@ import {
   type TaxYear,
 } from '../taxApi'
 
-const eur = (n: number) => formatPrice(n, 'EUR')
+const eur = formatMoney
 const sign = (n: number) => (n > 0.005 ? 'good' : n < -0.005 ? 'bad' : '')
 const pct = (n: number) => `${(n * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 })} %`
 const qty = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 4 })

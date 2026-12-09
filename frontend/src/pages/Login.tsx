@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { authApi, type AuthUser } from '../authApi'
 
 /** Pantalla de entrada. Con `setup`, es la primera vez: se crea la contraseña. */
-export function Login({ setup, onDone }: { setup: boolean; onDone: (u: AuthUser) => void }) {
+export function Login({ setup, demo = false, onDone }: { setup: boolean; demo?: boolean; onDone: (u: AuthUser) => void }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -31,6 +31,26 @@ export function Login({ setup, onDone }: { setup: boolean; onDone: (u: AuthUser)
     <div className="login-wrap">
       <form className="card login" onSubmit={submit}>
         <h1>Cartera</h1>
+        {demo && (
+          <div className="demo-box">
+            <p className="small">
+              Esto es una <b>demo</b> con datos inventados: una app personal para seguir inversiones, analizar el
+              mercado, calcular impuestos y controlar gastos.
+            </p>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  onDone(await authApi.demo())
+                } catch (err) {
+                  setError((err as Error).message)
+                }
+              }}
+            >
+              Entrar en la demo
+            </button>
+          </div>
+        )}
         {setup ? (
           <p className="muted small">
             Primera vez: crea tu cuenta. Se conservan todas tus carteras y datos. La contraseña se
