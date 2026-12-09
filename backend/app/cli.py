@@ -238,6 +238,34 @@ def cmd_excel(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_bank(_: argparse.Namespace) -> int:
+    """Movimientos del banco (si está conectado) y extractos nuevos de la carpeta vigilada."""
+    from app.bank import service as bank
+    from app.bank.enable import BankError
+    from app.models import BankConnection
+
+    with SessionLocal() as session:
+        user = users_for_tasks(session)[0]
+        if bank.configured():
+            api = bank.client()
+            conns = session.scalars(
+                select(BankConnection).where(
+                    BankConnection.user_id == user.id, BankConnection.session_id.is_not(None)
+                )
+            ).all()
+            for conn in conns:
+                if bank.expired(conn):
+                    print(f"{conn.bank}: el permiso ha caducado, vuelve a conectarlo en Gastos")
+                    continue
+                try:
+                    print(f"{conn.bank}: {bank.sync(session, conn, api)} movimientos nuevos")
+                except BankError as e:
+                    print(f"{conn.bank}: {e}")
+        for f in bank.scan_folder(session, user, YahooProvider()):
+            print(f"Carpeta vigilada: {f['file']}: {f['message']}")
+    return 0
+
+
 def cmd_demo(_: argparse.Namespace) -> int:
     from app.demo import seed
 
@@ -296,6 +324,9 @@ def main(argv: list[str] | None = None) -> int:
         "market-data", help="Descargar los datos de mercado que falten o estén viejos"
     ).set_defaults(func=cmd_market_data)
     sub.add_parser("excel", help="Actualizar el Excel con todo").set_defaults(func=cmd_excel)
+    sub.add_parser(
+        "bank", help="Traer movimientos del banco y extractos de la carpeta vigilada"
+    ).set_defaults(func=cmd_bank)
     sub.add_parser(
         "sync-demo", help="Copiar los datos de mercado a la base de datos de la demo"
     ).set_defaults(func=cmd_sync_demo)

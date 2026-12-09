@@ -14,6 +14,7 @@ from app.api import (
     analysis,
     assistant,
     auth,
+    bank,
     expenses,
     exports,
     funds,
@@ -44,10 +45,11 @@ app.add_middleware(
 
 # Sin sesión iniciada solo responden el inicio de sesión y la comprobación de estado.
 app.include_router(auth.router)
+app.include_router(bank.public)  # vuelta desde la web del banco
 protected = [Depends(get_current_user)]
 ROUTERS = (
     instruments, portfolios, imports, analysis, funds, lab, news, alerts, reports, planning, tax,
-    expenses, goals, assistant, exports,
+    expenses, goals, assistant, exports, bank,
 )  # fmt: skip
 for module in ROUTERS:
     app.include_router(module.router, dependencies=protected)

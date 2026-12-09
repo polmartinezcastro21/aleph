@@ -7,6 +7,7 @@ import {
   type ExpensesSummary,
   type Movement,
 } from '../expensesApi'
+import { BankConnect } from '../components/BankConnect'
 import { formatDate, formatMoney } from '../format'
 
 const eur = formatMoney
@@ -61,6 +62,8 @@ export function Expenses() {
         <BankImportPanel onImported={refresh} startOpen={empty} />
         {!empty && <MonthKpis s={summary} />}
       </section>
+
+      <BankConnect onChanged={refresh} />
 
       {!empty && (
         <>

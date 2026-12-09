@@ -34,6 +34,8 @@ export function Home({ name }: { name: string }) {
       .catch(() => setHoldings([]))
     goalsApi.list().then(setGoals).catch(() => setGoals([]))
     expensesApi.summary(THIS_MONTH).then(setSpending).catch(() => setSpending(null))
+    // Al abrir la app se importan los extractos nuevos de la carpeta vigilada (en silencio).
+    fetch('/api/bank/scan', { method: 'POST' }).catch(() => {})
     fetch('/api/export/excel/status')
       .then((r) => (r.ok ? r.json() : null))
       .then(setExcel)

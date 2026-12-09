@@ -66,6 +66,9 @@ try {
     # 8. Informe del mes anterior (solo la primera vez que se ejecuta en el mes).
     uv run python -m app.cli report --if-missing
 
+    # 8a. Banco (si está conectado) y extractos nuevos en Descargas.
+    uv run python -m app.cli bank
+
     # 8b. Excel con todo (Documentos\Aleph\Aleph.xlsx), al día con los precios de hoy.
     uv run python -m app.cli excel
 

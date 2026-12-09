@@ -1928,3 +1928,26 @@ td {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Conexión con el banco ---------- */
+
+.bank-conn {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.file-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.card h3 {
+  margin: 16px 0 4px;
+  font-size: 1rem;
+}

@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     # Dónde se guarda el Excel que se actualiza solo (por defecto, Documentos\Aleph).
     excel_path: str | None = None
+    # Conexión con el banco (Enable Banking, PSD2). El ID de la aplicación no es secreto; la
+    # clave privada es un archivo .pem que solo está en este ordenador (aquí va su ruta).
+    enable_banking_app_id: str | None = None
+    enable_banking_key_path: str | None = None
+    bank_redirect_url: str = "http://localhost:8000/api/bank/callback"
+    # Carpeta vigilada: los extractos que se descarguen aquí se importan solos.
+    watch_dir: str | None = None
 
     @field_validator("database_url", "demo_database_url")
     @classmethod

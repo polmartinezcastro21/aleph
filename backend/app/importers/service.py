@@ -168,3 +168,54 @@ def link_transfers(rows: list[ImportRow], txs: list[Transaction]) -> None:
         if out is not None and len(pair) == 2:
             for t in pair:
                 t.transfer_group = out.id
+
+
+def auto_import(session: Session, portfolio, parsed: list[ParsedRow], provider) -> int:
+    """Importa sin preguntar lo nuevo de un extracto (carpeta vigilada): salta lo repetido, lo
+    anulado y lo que no se entiende; da de alta los valores nuevos por su ISIN. Todo o nada."""
+    from app.market_data.ingestion import (
+        InstrumentAlreadyExists,
+        add_instrument,
+        update_prices,
+    )
+    from app.market_data.provider import InstrumentNotFound
+    from app.portfolio import service as portfolio_service
+    from app.portfolio.calc import build_positions
+
+    keep = [
+        r for r in preview(session, portfolio.id, parsed) if r.status in ("new", "new_instrument")
+    ]
+    if not keep:
+        return 0
+    new: dict[str, Instrument] = {}
+    rows = []
+    for r in keep:
+        inst_id = r.instrument_id
+        if inst_id is None:
+            inst = new.get(r.isin)
+            if inst is None:
+                try:
+                    inst = add_instrument(session, provider, r.isin, isin=r.isin)
+                except InstrumentNotFound:
+                    continue  # valor desconocido para la fuente: se queda fuera
+                except InstrumentAlreadyExists:
+                    inst = session.scalar(select(Instrument).where(Instrument.isin == r.isin))
+                new[r.isin] = inst
+            inst_id = inst.id
+        rows.append(
+            ImportRow(r.date, r.type, inst_id, r.quantity, r.price, r.fees,
+                      r.withholding if r.type == TransactionType.DIVIDEND else 0.0, r.pair)
+        )  # fmt: skip
+    txs = build_transactions(portfolio.id, rows)
+    # Si con lo importado se venderían participaciones que no hay, no se importa nada.
+    build_positions(
+        [*portfolio_service.load_txs(session, portfolio.id)]
+        + [portfolio_service.to_tx(t) for t in txs]
+    )
+    session.add_all(txs)
+    session.flush()
+    link_transfers(rows, txs)
+    for inst in new.values():
+        update_prices(session, provider, inst)
+    session.commit()
+    return len(txs)

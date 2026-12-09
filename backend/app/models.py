@@ -593,3 +593,41 @@ class SavingsGoal(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (CheckConstraint("target_amount > 0", name="goal_amount_positive"),)
+
+
+class BankConnection(Base):
+    """Permiso de solo lectura a las cuentas de un banco (PSD2, vía Enable Banking)."""
+
+    __tablename__ = "bank_connections"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    bank: Mapped[str] = mapped_column(String(120))
+    country: Mapped[str] = mapped_column(String(2), default="ES")
+    # Mientras se autoriza en la web del banco: clave aleatoria para reconocer la vuelta.
+    state: Mapped[str | None] = mapped_column(String(64), unique=True)
+    session_id: Mapped[str | None] = mapped_column(String(100))
+    accounts: Mapped[list | None] = mapped_column(JSONB)  # [{uid, name, iban}]
+    valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_sync: Mapped[date | None] = mapped_column(Date)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ImportedFile(Base):
+    """Archivos de la carpeta vigilada que ya se han importado (para no repetirlos)."""
+
+    __tablename__ = "imported_files"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    fingerprint: Mapped[str] = mapped_column(String(64))  # huella del contenido
+    name: Mapped[str] = mapped_column(String(300))
+    kind: Mapped[str] = mapped_column(String(20))  # "inversiones", "banco" o "desconocido"
+    created: Mapped[int] = mapped_column(default=0)  # movimientos u operaciones nuevas
+    message: Mapped[str | None] = mapped_column(Text)
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (UniqueConstraint("user_id", "fingerprint", name="file_once"),)

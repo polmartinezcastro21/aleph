@@ -52,7 +52,8 @@ type Route = { page: Page; itemId: number | null }
 
 // La dirección guarda dónde estás (p. ej. #analysis/35 o #funds/31): así funcionan "atrás" y los enlaces.
 function parseHash(): Route {
-  const [page, id] = window.location.hash.slice(1).split('/')
+  // Lo que va detrás de «?» (p. ej. #expenses?banco=ok) es para la página, no para la ruta.
+  const [page, id] = window.location.hash.slice(1).split('?')[0].split('/')
   return {
     page: page in PAGES ? (page as Page) : 'home',
     itemId: id ? Number(id) : null,
