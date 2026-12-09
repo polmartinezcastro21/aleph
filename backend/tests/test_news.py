@@ -32,6 +32,13 @@ def test_comprobar_que_la_respuesta_es_de_ese_titular():
     assert not _same_start("Gestamp comunica", titular)
 
 
+def test_busqueda_con_contexto_para_nombres_ambiguos():
+    from app.news.sources import search_query
+
+    assert search_query("AMP.MC", "Amper, S.A.") == '"Amper"'
+    assert "trenes" in search_query("CAF.MC", "Construcciones y Auxiliar de Ferrocarriles, S.A.")
+
+
 def test_nombre_de_busqueda():
     assert search_name("ITX.MC", "Industria de Diseño Textil, S.A.") == "Inditex"
     assert search_name("AMP.MC", "Amper, S.A.") == "Amper"
@@ -79,7 +86,7 @@ class FakeLLM:
     def __init__(self):
         self.calls = []
 
-    def analyze_headlines(self, company, headlines):
+    def analyze_headlines(self, company, headlines, sources=None):
         self.calls.append((company, headlines))
         return [
             Analysis(i, "contrato" in h, 0.5 if "contrato" in h else 0.0, "negocio", h[:20])
@@ -106,12 +113,12 @@ def test_recoger_y_analizar(session):
 
     assert fetch_news(session, inst, source=source) == 4
     assert fetch_news(session, inst, source=source) == 0  # no se duplican
-    assert queries == ["Amper", "Amper"]
+    assert queries == ['"Amper"', '"Amper"']
 
     llm = FakeLLM()
     assert analyze_pending(session, llm, progress=lambda *_: None) == 4
     assert analyze_pending(session, llm, progress=lambda *_: None) == 0  # ya analizados
-    assert len(llm.calls) == 1 and llm.calls[0][0] == "Amper"
+    assert len(llm.calls) == 1 and llm.calls[0][0] == "Amper (Amper, S.A.)"
     relevant = session.scalar(
         select(func.count())
         .select_from(NewsAnalysis)

@@ -70,6 +70,19 @@ ALIASES = {
     "AIR.MC": "Airbus",
 }
 
+# Búsquedas con contexto para nombres ambiguos (si no, salen noticias de homónimos).
+QUERY_OVERRIDES = {
+    "CAF.MC": '"CAF" (trenes OR ferrocarril OR tranvía OR metro OR Beasain)',
+    "IAG.MC": '"IAG" (Iberia OR "British Airways" OR Vueling OR aerolínea)',
+    "ACS.MC": '"ACS" (Florentino OR construcción OR Hochtief OR Turner OR concesiones)',
+    "DIA.MC": '"Dia" (supermercados OR distribución OR tiendas)',
+    "PRM.MC": '"Prim" (ortopedia OR sanitario OR "Prim S.A.")',
+    "SOL.MC": '"Soltec"',
+    "RED.MC": '"Redeia" OR "Red Eléctrica"',
+    "LOG.MC": '"Logista"',
+    "MAP.MC": '"Mapfre"',
+}
+
 LEGAL = re.compile(
     r",?\s*\b(S\.?\s?A\.?(U\.?)?|S\.?L\.?|SE|N\.?V\.?|PLC|Socimi|SOCIMI|S\.?M\.?E\.?)\b\.?", re.I
 )
@@ -109,9 +122,15 @@ def parse_rss(xml: bytes) -> list[RawNews]:
     return items
 
 
+def search_query(ticker: str, name: str) -> str:
+    """Búsqueda para Google News: con contexto si el nombre es ambiguo, si no, el nombre exacto."""
+    return QUERY_OVERRIDES.get(ticker) or f'"{search_name(ticker, name)}"'
+
+
 def google_news(query: str, days: int = 30) -> list[RawNews]:
+    """`query` es una búsqueda de Google ya formada (p. ej. '"Amper"')."""
     url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
-        {"q": f'"{query}" when:{days}d', "hl": "es", "gl": "ES", "ceid": "ES:es"}
+        {"q": f"{query} when:{days}d", "hl": "es", "gl": "ES", "ceid": "ES:es"}
     )
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=30) as r:

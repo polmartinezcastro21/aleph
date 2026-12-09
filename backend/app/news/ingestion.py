@@ -24,7 +24,7 @@ def fetch_news(
 ) -> int:
     """Guarda los titulares nuevos de una empresa. Devuelve cuántos eran nuevos."""
     raw = sorted(
-        source(search_name(instrument.ticker, instrument.name), days),
+        source(search_query(instrument.ticker, instrument.name), days),
         key=lambda r: r.published_at,
         reverse=True,
     )[:MAX_PER_COMPANY]
@@ -71,10 +71,15 @@ def analyze_pending(
     done = 0
     for rows in by_company.values():
         inst = rows[0][1]
-        name = search_name(inst.ticker, inst.name)
+        # Nombre corto + razón social: así la IA distingue homónimos (CAF la de trenes frente a
+        # CAF el banco latinoamericano, IAG aerolíneas frente a IAG aseguradora...).
+        short = search_name(inst.ticker, inst.name)
+        name = short if short.lower() == inst.name.lower() else f"{short} ({inst.name})"
         for start in range(0, len(rows), BATCH):
             chunk = [item for item, _ in rows[start : start + BATCH]]
-            results = client.analyze_headlines(name, [i.title for i in chunk])
+            results = client.analyze_headlines(
+                name, [i.title for i in chunk], [i.source_name for i in chunk]
+            )
             for a in results:
                 session.add(
                     NewsAnalysis(

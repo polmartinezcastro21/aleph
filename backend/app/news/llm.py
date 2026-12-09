@@ -32,7 +32,8 @@ sobre una empresa cotizada española. Para CADA titular, en este orden:
 - start: copia literal de las 4 primeras palabras de ese titular.
 - relevant: true si el titular trata de verdad sobre esa empresa y su negocio; false si es \
 publicidad, una ficha de cotización genérica, una lista de muchas empresas, un artículo sobre \
-otra empresa o un patrocinio deportivo o cultural.
+otra empresa o un patrocinio deportivo o cultural. Ojo con los homónimos: usa la razón social \
+entre paréntesis para comprobar que se trata de ESA empresa y no de otra con un nombre parecido.
 - summary: una frase corta en castellano: qué pasa y por qué importa (o no) al accionista.
 - tone: el efecto razonable para un accionista de esa empresa, según el resumen:
   muy_negativa (quiebra, fraude, pérdidas o sanciones graves, desplome),
@@ -129,9 +130,16 @@ class OllamaClient:
             raise LLMUnavailable(f"No se puede hablar con Ollama: {e}") from e
         return json.loads(content)
 
-    def analyze_headlines(self, company: str, headlines: list[str]) -> list[Analysis]:
+    def analyze_headlines(
+        self, company: str, headlines: list[str], sources: list[str | None] | None = None
+    ) -> list[Analysis]:
         system = SYSTEM_PROMPT.format(topics=", ".join(TOPICS))
-        numbered = "\n".join(f"{i}. {h}" for i, h in enumerate(headlines))
+        # El medio ayuda a detectar homónimos (p. ej. una noticia publicada por otra "CAF").
+        sources = sources or [None] * len(headlines)
+        numbered = "\n".join(
+            f"{i}. {h}" + (f"  [medio: {s}]" if s else "")
+            for i, (h, s) in enumerate(zip(headlines, sources, strict=True))
+        )
         user = f"Empresa: {company}\nTitulares:\n{numbered}"
         data = self.chat_json(system, user, _schema())
         return validate(data, headlines)
