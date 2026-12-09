@@ -268,3 +268,48 @@ def simulate_sale(
         tax_after=after,
         blocked=disposal.blocked_loss < 0,
     )
+
+
+@dataclass
+class MonthTax:
+    month: str  # AAAA-MM
+    gains: float  # resultado declarable de las ventas de ese mes
+    dividends: float  # dividendos netos de gastos
+    withholding: float
+    ytd_base_items: float  # ventas + dividendos acumulados del año hasta ese mes
+    ytd_tax: float  # impuesto estimado del año con lo que va hasta ese mes
+
+
+def month_key(d: date) -> str:
+    return f"{d.year:04d}-{d.month:02d}"
+
+
+def monthly_breakdown(report: TaxReport) -> list[MonthTax]:
+    """Lo fiscal mes a mes: qué pasó cada mes y cómo va el año hasta entonces."""
+    months = sorted(
+        {month_key(d.date) for d in report.disposals}
+        | {month_key(d.date) for d in report.dividends}
+    )
+    out = []
+    for m in months:
+        y, mo = (int(x) for x in m.split("-"))
+        end = date(y + (mo == 12), mo % 12 + 1, 1)  # primer día del mes siguiente
+        upto = TaxResult(
+            disposals=[d for d in report.disposals if d.date < end],
+            dividends=[d for d in report.dividends if d.date < end],
+        )
+        years = compute_years(year_inputs(upto, report.instruments))
+        this_year = next((r for r in years if r.year == y), None)
+        in_month = [d for d in report.disposals if month_key(d.date) == m]
+        divs = [d for d in report.dividends if month_key(d.date) == m]
+        out.append(
+            MonthTax(
+                month=m,
+                gains=sum(d.taxable for d in in_month),
+                dividends=sum(d.gross - d.fees for d in divs),
+                withholding=sum(d.withholding for d in divs),
+                ytd_base_items=(this_year.gains + this_year.dividends) if this_year else 0.0,
+                ytd_tax=this_year.tax if this_year else 0.0,
+            )
+        )
+    return out

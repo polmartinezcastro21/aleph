@@ -15,6 +15,7 @@ from app.api import (
     assistant,
     auth,
     expenses,
+    exports,
     funds,
     goals,
     imports,
@@ -46,7 +47,7 @@ app.include_router(auth.router)
 protected = [Depends(get_current_user)]
 ROUTERS = (
     instruments, portfolios, imports, analysis, funds, lab, news, alerts, reports, planning, tax,
-    expenses, goals, assistant,
+    expenses, goals, assistant, exports,
 )  # fmt: skip
 for module in ROUTERS:
     app.include_router(module.router, dependencies=protected)

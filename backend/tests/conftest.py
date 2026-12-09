@@ -4,6 +4,10 @@ from app.config import settings
 
 TEST_DATABASE_URL = settings.database_url.rsplit("/", 1)[0] + "/cartera_test"
 settings.database_url = TEST_DATABASE_URL
+# El Excel de los tests va a una carpeta temporal, nunca al de Documentos.
+import tempfile  # noqa: E402
+
+settings.excel_path = str(__import__("pathlib").Path(tempfile.gettempdir()) / "cartera-tests.xlsx")
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402

@@ -4,11 +4,12 @@ import json
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.exports import refresh_later
 from app.api.instruments import ProviderDep
 from app.api.portfolios import _check_consistent, _get_portfolio
 from app.importers import service
@@ -117,6 +118,7 @@ def import_rows(
     session: SessionDep,
     user: CurrentUser,
     provider: ProviderDep,
+    tasks: BackgroundTasks,
 ) -> ImportOut:
     """Guarda las filas confirmadas: todas o ninguna."""
     portfolio = _get_portfolio(session, user, portfolio_id)
@@ -172,4 +174,5 @@ def import_rows(
     for inst in new_instruments.values():
         update_prices(session, provider, inst)
     session.commit()
+    refresh_later(tasks, user)
     return ImportOut(created=len(txs), new_instruments=[i.name for i in new_instruments.values()])

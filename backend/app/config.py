@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     demo_database_url: str | None = None
     # Inicio de sesión con Google: el "ID de cliente" de Google Cloud (no es secreto).
     google_client_id: str | None = None
+    # Dónde se guarda el Excel que se actualiza solo (por defecto, Documentos\Cartera).
+    excel_path: str | None = None
 
     @field_validator("database_url", "demo_database_url")
     @classmethod

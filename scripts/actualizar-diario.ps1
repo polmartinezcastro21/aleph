@@ -66,6 +66,9 @@ try {
     # 8. Informe del mes anterior (solo la primera vez que se ejecuta en el mes).
     uv run python -m app.cli report --if-missing
 
+    # 8b. Excel con todo (Documentos\Cartera\Cartera.xlsx), al día con los precios de hoy.
+    uv run python -m app.cli excel
+
     # 9. Demo publicada: copiarle los datos de mercado (si hay DEMO_DATABASE_URL en el .env).
     uv run python -m app.cli sync-demo
 

@@ -3,12 +3,13 @@
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.exports import refresh_later
 from app.models import (
     Instrument,
     InstrumentType,
@@ -247,7 +248,8 @@ def list_transactions(
 
 @router.post("/{portfolio_id}/transactions", status_code=201)
 def create_transaction(
-    portfolio_id: int, body: TransactionIn, session: SessionDep, user: CurrentUser
+    portfolio_id: int, body: TransactionIn, session: SessionDep, user: CurrentUser,
+    tasks: BackgroundTasks,
 ) -> TransactionOut:
     portfolio = _get_portfolio(session, user, portfolio_id)
     if session.get(Instrument, body.instrument_id) is None:
@@ -276,12 +278,14 @@ def create_transaction(
     _check_consistent([*service.load_txs(session, portfolio.id), service.to_tx(tx)])
     session.add(tx)
     session.commit()
+    refresh_later(tasks, user)
     return _tx_out(tx)
 
 
 @router.post("/{portfolio_id}/transfers", status_code=201)
 def create_transfer(
-    portfolio_id: int, body: TransferIn, session: SessionDep, user: CurrentUser
+    portfolio_id: int, body: TransferIn, session: SessionDep, user: CurrentUser,
+    tasks: BackgroundTasks,
 ) -> list[TransactionOut]:
     portfolio = _get_portfolio(session, user, portfolio_id)
     source = session.get(Instrument, body.from_instrument_id)
@@ -335,12 +339,14 @@ def create_transfer(
     )
     session.add(into)
     session.commit()
+    refresh_later(tasks, user)
     return [_tx_out(out), _tx_out(into)]
 
 
 @router.delete("/{portfolio_id}/transactions/{transaction_id}", status_code=204)
 def delete_transaction(
-    portfolio_id: int, transaction_id: int, session: SessionDep, user: CurrentUser
+    portfolio_id: int, transaction_id: int, session: SessionDep, user: CurrentUser,
+    tasks: BackgroundTasks,
 ) -> None:
     _get_portfolio(session, user, portfolio_id)
     tx = session.get(Transaction, transaction_id)
@@ -364,6 +370,7 @@ def delete_transaction(
     for t in group:
         session.delete(t)
     session.commit()
+    refresh_later(tasks, user)
 
 
 # ---------- Resumen e histórico ----------

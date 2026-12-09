@@ -21,6 +21,7 @@ export function Home({ name }: { name: string }) {
   const [goals, setGoals] = useState<Goal[]>([])
   const [spending, setSpending] = useState<ExpensesSummary | null>(null)
   const [alerts, setAlerts] = useState<AlertItem[]>([])
+  const [excel, setExcel] = useState<{ enabled: boolean; path?: string; updated_at?: string | null } | null>(null)
 
   useEffect(() => {
     api
@@ -33,6 +34,10 @@ export function Home({ name }: { name: string }) {
       .catch(() => setHoldings([]))
     goalsApi.list().then(setGoals).catch(() => setGoals([]))
     expensesApi.summary(THIS_MONTH).then(setSpending).catch(() => setSpending(null))
+    fetch('/api/export/excel/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setExcel)
+      .catch(() => setExcel(null))
     alertsApi
       .list()
       .then((a) => setAlerts(a.filter((x) => !x.read).slice(0, 4)))
@@ -136,6 +141,21 @@ export function Home({ name }: { name: string }) {
             </ul>
           )}
         </a>
+
+        <div className="home-card">
+          <h2>Excel</h2>
+          <p className="muted small">
+            Todo en una hoja de cálculo: cuánto tienes, cómo avanza mes a mes, operaciones, impuestos y gastos.
+            {excel?.enabled && ' Se actualiza solo después de cada cambio y cada tarde.'}
+          </p>
+          {excel?.enabled && excel.path && (
+            <p className="small">
+              Tu archivo: <code>{excel.path}</code>
+              {excel.updated_at && <span className="muted"> · actualizado el {formatDate(excel.updated_at)}</span>}
+            </p>
+          )}
+          <a className="button-link" href="/api/export/excel" download>Descargar Excel</a>
+        </div>
 
         <a className="home-card" href="#tax">
           <h2>Impuestos {NOW.getFullYear()}</h2>

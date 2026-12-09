@@ -107,7 +107,17 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return r.json()
 }
 
+export type TaxMonth = {
+  month: string
+  gains: number
+  dividends: number
+  withholding: number
+  ytd_base_items: number
+  ytd_tax: number
+}
+
 export const taxApi = {
+  months: () => call<TaxMonth[]>('/api/tax/months'),
   report: () => call<TaxReport>('/api/tax/report'),
   simulate: (instrument_id: number, quantity: number) =>
     call<SaleSimulation>('/api/tax/simulate', {

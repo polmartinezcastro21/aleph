@@ -3,11 +3,12 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.exports import refresh_later
 from app.api.portfolios import _get_portfolio
 from app.models import Portfolio, PortfolioKind, SavingsGoal
 from app.planning.goals import goal_status
@@ -127,21 +128,27 @@ def list_goals(session: SessionDep, user: CurrentUser) -> list[GoalOut]:
 
 
 @router.post("", status_code=201)
-def create_goal(body: GoalIn, session: SessionDep, user: CurrentUser) -> GoalOut:
+def create_goal(
+    body: GoalIn, session: SessionDep, user: CurrentUser, tasks: BackgroundTasks
+) -> GoalOut:
     _check(session, user, body)
     goal = SavingsGoal(user_id=user.id, **body.model_dump())
     session.add(goal)
     session.commit()
+    refresh_later(tasks, user)
     return _status(session, user, goal)
 
 
 @router.put("/{goal_id}")
-def update_goal(goal_id: int, body: GoalIn, session: SessionDep, user: CurrentUser) -> GoalOut:
+def update_goal(
+    goal_id: int, body: GoalIn, session: SessionDep, user: CurrentUser, tasks: BackgroundTasks
+) -> GoalOut:
     goal = _goal(session, user, goal_id)
     _check(session, user, body)
     for k, v in body.model_dump().items():
         setattr(goal, k, v)
     session.commit()
+    refresh_later(tasks, user)
     return _status(session, user, goal)
 
 

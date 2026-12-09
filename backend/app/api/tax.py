@@ -269,18 +269,42 @@ def simulate(body: SimulationIn, session: SessionDep, user: CurrentUser) -> Simu
     )
 
 
-@router.get("/report.pdf")
-def report_pdf(year: int, session: SessionDep, user: CurrentUser) -> Response:
-    """Informe fiscal del año en PDF (se genera al momento, no se guarda)."""
-    if not 2000 <= year <= date.today().year:
-        raise HTTPException(422, "Año no válido")
+class MonthOut(BaseModel):
+    month: str
+    gains: float
+    dividends: float
+    withholding: float
+    ytd_base_items: float
+    ytd_tax: float
+
+
+@router.get("/months")
+def months(session: SessionDep, user: CurrentUser) -> list[MonthOut]:
+    """Lo fiscal mes a mes, con lo acumulado del año hasta cada mes."""
     try:
         r = service.report(session, user.id)
     except OversellError as e:
         raise HTTPException(422, str(e)) from e
-    content = pdf.render(r, year, user.name)
+    return [MonthOut(**m.__dict__) for m in service.monthly_breakdown(r)]
+
+
+@router.get("/report.pdf")
+def report_pdf(
+    year: int, session: SessionDep, user: CurrentUser, month: int | None = None
+) -> Response:
+    """Informe fiscal del año (o de un mes) en PDF. Se genera al momento, no se guarda."""
+    if not 2000 <= year <= date.today().year:
+        raise HTTPException(422, "Año no válido")
+    if month is not None and not 1 <= month <= 12:
+        raise HTTPException(422, "Mes no válido")
+    try:
+        r = service.report(session, user.id)
+    except OversellError as e:
+        raise HTTPException(422, str(e)) from e
+    content = pdf.render(r, year, user.name, month)
+    name = f"informe-fiscal-{year}" + (f"-{month:02d}" if month else "")
     return Response(
         content,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="informe-fiscal-{year}.pdf"'},
+        headers={"Content-Disposition": f'attachment; filename="{name}.pdf"'},
     )

@@ -5,12 +5,13 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.exports import refresh_later
 from app.expenses import service, stats
 from app.expenses.bank import BANK_LABELS, fingerprint, parse_bank
 from app.expenses.classify import merchant_key
@@ -302,6 +303,7 @@ def delete_movement(movement_id: int, session: SessionDep, user: CurrentUser) ->
 async def import_statement(
     session: SessionDep,
     user: CurrentUser,
+    tasks: BackgroundTasks,
     file: Annotated[UploadFile, File()],
     mapping: Annotated[str | None, Form()] = None,
     account: Annotated[str | None, Form(max_length=60)] = None,
@@ -334,6 +336,7 @@ async def import_statement(
         return out
     result = service.import_movements(session, user.id, parsed.rows, account or None)
     session.commit()
+    refresh_later(tasks, user)
     return out.model_copy(update=result.__dict__)
 
 

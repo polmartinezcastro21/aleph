@@ -225,6 +225,19 @@ def cmd_sync_demo(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_excel(_: argparse.Namespace) -> int:
+    from app.exports.excel import export
+
+    with SessionLocal() as session:
+        try:
+            path = export(session, users_for_tasks(session)[0])
+        except PermissionError:
+            print("El Excel está abierto: no se ha podido actualizar (se hará la próxima vez)")
+            return 0
+    print(f"Excel actualizado: {path}")
+    return 0
+
+
 def cmd_demo(_: argparse.Namespace) -> int:
     from app.demo import seed
 
@@ -282,6 +295,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser(
         "market-data", help="Descargar los datos de mercado que falten o estén viejos"
     ).set_defaults(func=cmd_market_data)
+    sub.add_parser("excel", help="Actualizar el Excel con todo").set_defaults(func=cmd_excel)
     sub.add_parser(
         "sync-demo", help="Copiar los datos de mercado a la base de datos de la demo"
     ).set_defaults(func=cmd_sync_demo)

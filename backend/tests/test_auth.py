@@ -110,6 +110,7 @@ def test_entrar_con_google(client, session, monkeypatch):
     from app.api import auth as auth_api
     from app.config import settings
 
+    monkeypatch.setattr(settings, "google_client_id", None)
     assert client.post("/api/auth/google", json={"credential": "x" * 30}).status_code == 404
     monkeypatch.setattr(settings, "google_client_id", "cliente.apps.googleusercontent.com")
     assert client.get("/api/auth/status").json()["google_client_id"].startswith("cliente")

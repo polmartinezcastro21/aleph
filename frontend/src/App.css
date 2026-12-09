@@ -1806,3 +1806,14 @@ td {
   min-width: 0;
   overflow: hidden;
 }
+
+.login-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}
+
+.home-card code {
+  word-break: break-all;
+  font-size: 0.8rem;
+}

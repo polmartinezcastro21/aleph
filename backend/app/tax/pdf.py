@@ -6,7 +6,7 @@ Se genera en memoria y se descarga directamente: no se guarda en el disco.
 import io
 from datetime import datetime
 
-from app.tax.service import TaxReport, is_spanish
+from app.tax.service import TaxReport, is_spanish, monthly_breakdown
 
 CATEGORY = {
     "stock": "Acciones cotizadas",
@@ -30,7 +30,12 @@ def num(v: float, decimals: int = 4) -> str:
     return text.rstrip("0").rstrip(",") if "," in text else text
 
 
-def render(report: TaxReport, year: int, owner: str) -> bytes:
+MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+          "septiembre", "octubre", "noviembre", "diciembre"]  # fmt: skip
+
+
+def render(report: TaxReport, year: int, owner: str, month: int | None = None) -> bytes:
+    """Informe del año o, con `month`, de ese mes (con lo acumulado del año hasta entonces)."""
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -65,12 +70,16 @@ def render(report: TaxReport, year: int, owner: str) -> bytes:
 
     y = next((r for r in report.years if r.year == year), None)
     inst = report.instruments
-    disposals = [d for d in report.disposals if d.date.year == year]
-    dividends = [d for d in report.dividends if d.date.year == year]
-    transfers = [t for t in report.transfers if t.date.year == year]
+    def in_period(d) -> bool:
+        return d.year == year and (month is None or d.month == month)
+
+    disposals = [d for d in report.disposals if in_period(d.date)]
+    dividends = [d for d in report.dividends if in_period(d.date)]
+    transfers = [t for t in report.transfers if in_period(t.date)]
+    period = f"{MONTHS[month - 1]} de {year}" if month else str(year)
 
     story = [
-        Paragraph(f"Informe fiscal {year}", h1),
+        Paragraph(f"Informe fiscal: {period}", h1),
         Paragraph(
             f"Inversiones de {owner} para la declaración del IRPF (base del ahorro). "
             f"Generado el {datetime.now():%d/%m/%Y a las %H:%M} por Cartera.",
@@ -78,7 +87,22 @@ def render(report: TaxReport, year: int, owner: str) -> bytes:
         ),
     ]
 
-    story.append(Paragraph("Resumen", h2))
+    if month:
+        mt = next(
+            (m for m in monthly_breakdown(report) if m.month == f"{year:04d}-{month:02d}"), None
+        )
+        story.append(Paragraph(f"Este mes ({MONTHS[month - 1]})", h2))
+        rows = [
+            ["Concepto", "Importe"],
+            ["Resultado declarable de las ventas del mes", eur(mt.gains if mt else 0)],
+            ["Dividendos del mes (neto de gastos)", eur(mt.dividends if mt else 0)],
+            ["Retenciones del mes", eur(mt.withholding if mt else 0)],
+            ["Impuesto estimado del año hasta este mes", eur(mt.ytd_tax if mt else 0)],
+        ]
+        story.append(table(rows, [12.5 * cm, 4 * cm]))
+        story.append(Paragraph(f"Resumen del año {year} completo (hasta hoy)", h2))
+    else:
+        story.append(Paragraph("Resumen", h2))
     if y is None:
         story.append(Paragraph(f"En {year} no hubo ventas ni dividendos.", body))
     else:
@@ -206,7 +230,7 @@ def render(report: TaxReport, year: int, owner: str) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
         buf, pagesize=A4, leftMargin=1.6 * cm, rightMargin=1.6 * cm,
-        topMargin=1.5 * cm, bottomMargin=1.5 * cm, title=f"Informe fiscal {year}",
+        topMargin=1.5 * cm, bottomMargin=1.5 * cm, title=f"Informe fiscal {period}",
     )  # fmt: skip
     doc.build(story)
     return buf.getvalue()

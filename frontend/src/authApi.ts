@@ -26,6 +26,8 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 export const authApi = {
   status: () => call<AuthStatus>('/api/auth/status'),
   setup: (name: string, email: string, password: string) => call<AuthUser>('/api/auth/setup', { name, email, password }),
+  register: (name: string, email: string, password: string) =>
+    call<AuthUser>('/api/auth/register', { name, email, password }),
   login: (email: string, password: string) => call<AuthUser>('/api/auth/login', { email, password }),
   demo: () => call<AuthUser>('/api/auth/demo', {}),
   google: (credential: string) => call<AuthUser>('/api/auth/google', { credential }),

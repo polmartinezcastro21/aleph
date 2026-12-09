@@ -6,6 +6,7 @@ import {
   type SaleSimulation,
   type TaxPosition,
   type TaxReport,
+  type TaxMonth,
   type TaxYear,
 } from '../taxApi'
 
@@ -15,11 +16,14 @@ const pct = (n: number) => `${(n * 100).toLocaleString('es-ES', { maximumFractio
 const qty = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 4 })
 const BUCKET = { gp: 'ventas', rcm: 'dividendos' }
 const THIS_YEAR = new Date().getFullYear()
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 export function Tax() {
   const [report, setReport] = useState<TaxReport | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [year, setYear] = useState(THIS_YEAR)
+  const [month, setMonth] = useState<number | null>(null) // null = el año entero
+  const [months, setMonths] = useState<TaxMonth[]>([])
   // Cada clic en "Simular venta" crea un simulador nuevo con esa posición.
   const [sim, setSim] = useState<{ n: number; position: TaxPosition | null }>({ n: 0, position: null })
 
@@ -28,6 +32,7 @@ export function Tax() {
       .report()
       .then(setReport)
       .catch((e) => setError((e as Error).message))
+    taxApi.months().then(setMonths).catch(() => setMonths([]))
   }, [])
 
   const years = useMemo(() => {
@@ -40,7 +45,11 @@ export function Tax() {
 
   const empty = !report.disposals.length && !report.dividends.length && !report.positions.length
   const y = report.years.find((r) => r.year === year)
-  const inYear = <T extends { date: string }>(rows: T[]) => rows.filter((r) => r.date.startsWith(String(year)))
+  const prefix = month ? `${year}-${String(month).padStart(2, '0')}` : String(year)
+  const inYear = <T extends { date: string }>(rows: T[]) => rows.filter((r) => r.date.startsWith(prefix))
+  const period = month ? `${MONTHS[month - 1]} de ${year}` : String(year)
+  const yearMonths = months.filter((m) => m.month.startsWith(String(year)))
+  const thisMonth = month ? yearMonths.find((m) => m.month === prefix) : undefined
 
   return (
     <div className="stack">
@@ -55,8 +64,14 @@ export function Tax() {
             </p>
           </div>
           <div className="inline-edit">
-          <a className="button-link" href={`/api/tax/report.pdf?year=${year}`} download>
-            Descargar informe {year} (PDF)
+          <select value={month ?? ''} onChange={(e) => setMonth(e.target.value ? Number(e.target.value) : null)} aria-label="Mes">
+            <option value="">Todo el año</option>
+            {MONTHS.map((m, i) => (
+              <option key={m} value={i + 1}>{m[0].toUpperCase() + m.slice(1)}</option>
+            ))}
+          </select>
+          <a className="button-link" href={`/api/tax/report.pdf?year=${year}${month ? `&month=${month}` : ''}`} download>
+            Descargar informe de {period} (PDF)
           </a>
           <div className="segmented">
             {years.map((yr) => (
@@ -76,7 +91,11 @@ export function Tax() {
             pestaña Carteras, aquí verás lo que hay que declarar.
           </p>
         ) : (
-          <YearSummary y={y} year={year} />
+          <>
+            {month !== null && <MonthSummary m={thisMonth} period={period} />}
+            <YearSummary y={y} year={year} />
+            {month === null && yearMonths.length > 0 && <MonthTable rows={yearMonths} onPick={setMonth} />}
+          </>
         )}
         <p className="muted small">
           Es una estimación para entender y preparar la declaración, no un asesoramiento fiscal. Comprueba
@@ -86,8 +105,8 @@ export function Tax() {
 
       {!empty && (
         <>
-          <Disposals rows={inYear(report.disposals)} year={year} />
-          <Dividends rows={inYear(report.dividends)} year={year} />
+          <Disposals rows={inYear(report.disposals)} year={period} />
+          <Dividends rows={inYear(report.dividends)} year={period} />
           {inYear(report.transfers).length > 0 && <Transfers rows={inYear(report.transfers)} />}
           <Positions
             positions={report.positions}
@@ -99,6 +118,50 @@ export function Tax() {
           <Simulator key={sim.n} positions={report.positions} selected={sim.position} />
         </>
       )}
+    </div>
+  )
+}
+
+function MonthSummary({ m, period }: { m: TaxMonth | undefined; period: string }) {
+  if (!m) return <p className="muted">En {period} no hubo ventas ni dividendos.</p>
+  return (
+    <div className="kpis">
+      <Kpi label={`Ventas en ${period}`} value={eur(m.gains)} className={sign(m.gains)} hint="Resultado declarable del mes" />
+      <Kpi label="Dividendos del mes" value={eur(m.dividends)} hint={`Retenciones ${eur(m.withholding)}`} />
+      <Kpi label="Impuesto del año hasta este mes" value={eur(m.ytd_tax)} hint="Estimado con lo que va de año" />
+    </div>
+  )
+}
+
+/** Resumen mes a mes del año: pulsa un mes para verlo. */
+function MonthTable({ rows, onPick }: { rows: TaxMonth[]; onPick: (m: number) => void }) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Mes</th>
+            <th className="num">Ventas (declarable)</th>
+            <th className="num">Dividendos</th>
+            <th className="num">Retenciones</th>
+            <th className="num">Impuesto del año hasta entonces</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((m) => {
+            const n = Number(m.month.slice(5))
+            return (
+              <tr key={m.month} onClick={() => onPick(n)}>
+                <td>{MONTHS[n - 1][0].toUpperCase() + MONTHS[n - 1].slice(1)}</td>
+                <td className={`num ${sign(m.gains)}`}>{eur(m.gains)}</td>
+                <td className="num">{eur(m.dividends)}</td>
+                <td className="num">{eur(m.withholding)}</td>
+                <td className="num">{eur(m.ytd_tax)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
     </div>
   )
 }
@@ -146,7 +209,7 @@ function Compensation({ y }: { y: TaxYear }) {
   )
 }
 
-function Disposals({ rows, year }: { rows: TaxReport['disposals']; year: number }) {
+function Disposals({ rows, year }: { rows: TaxReport['disposals']; year: string }) {
   const [openId, setOpenId] = useState<number | null>(null)
   return (
     <section className="card">
@@ -208,7 +271,7 @@ function Disposals({ rows, year }: { rows: TaxReport['disposals']; year: number 
   )
 }
 
-function Dividends({ rows, year }: { rows: TaxReport['dividends']; year: number }) {
+function Dividends({ rows, year }: { rows: TaxReport['dividends']; year: string }) {
   if (!rows.length) return null
   return (
     <section className="card">

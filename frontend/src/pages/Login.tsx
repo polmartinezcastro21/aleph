@@ -1,41 +1,58 @@
-import { GoogleButton } from '../components/GoogleButton'
 import { useState, type FormEvent } from 'react'
 import { authApi, type AuthUser } from '../authApi'
+import { GoogleButton } from '../components/GoogleButton'
 
-/** Pantalla de entrada. Con `setup`, es la primera vez: se crea la contraseña. */
+type Mode = 'login' | 'create'
+
+/** Pantalla de entrada: iniciar sesión o crear la cuenta (la primera vez, o si el registro está abierto). */
 export function Login({
   setup,
+  registrationOpen = false,
   demo = false,
   googleClientId = null,
   onDone,
 }: {
   setup: boolean
+  registrationOpen?: boolean
   demo?: boolean
   googleClientId?: string | null
   onDone: (u: AuthUser) => void
 }) {
+  const canCreate = setup || registrationOpen
+  const [mode, setMode] = useState<Mode>(setup ? 'create' : 'login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const creating = canCreate && mode === 'create'
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (setup && password !== repeat) {
+    if (creating && password !== repeat) {
       setError('Las dos contraseñas no coinciden')
       return
     }
     setBusy(true)
     setError(null)
     try {
-      onDone(setup ? await authApi.setup(name, email, password) : await authApi.login(email, password))
+      const user = !creating
+        ? await authApi.login(email, password)
+        : setup
+          ? await authApi.setup(name, email, password)
+          : await authApi.register(name, email, password)
+      onDone(user)
     } catch (err) {
       setError((err as Error).message)
     } finally {
       setBusy(false)
     }
+  }
+
+  function switchTo(m: Mode) {
+    setMode(m)
+    setError(null)
   }
 
   return (
@@ -62,15 +79,32 @@ export function Login({
             </button>
           </div>
         )}
-        {setup ? (
+
+        {canCreate && (
+          <div className="segmented login-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'active' : ''} onClick={() => switchTo('login')}>
+              Iniciar sesión
+            </button>
+            <button type="button" role="tab" aria-selected={mode === 'create'} className={mode === 'create' ? 'active' : ''} onClick={() => switchTo('create')}>
+              Crear cuenta
+            </button>
+          </div>
+        )}
+
+        {creating ? (
           <p className="muted small">
-            Primera vez: crea tu cuenta. Se conservan todas tus carteras y datos. La contraseña se
-            guarda cifrada (solo una "huella"), nunca tal cual.
+            {setup
+              ? 'Primera vez: crea tu cuenta. Se conservan todas tus carteras y datos.'
+              : 'Crea tu cuenta para empezar.'}{' '}
+            La contraseña se guarda cifrada (solo una "huella"), nunca tal cual.
           </p>
         ) : (
-          <p className="muted small">Inicia sesión para continuar.</p>
+          <p className="muted small">
+            {setup ? 'Si ya creaste tu cuenta, entra con tu correo y contraseña.' : 'Entra con tu correo y contraseña.'}
+          </p>
         )}
-        {setup && (
+
+        {creating && (
           <label>
             Nombre
             <input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
@@ -83,9 +117,9 @@ export function Login({
         <label>
           Contraseña
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
-            autoComplete={setup ? 'new-password' : 'current-password'} />
+            autoComplete={creating ? 'new-password' : 'current-password'} />
         </label>
-        {setup && (
+        {creating && (
           <>
             <label>
               Repite la contraseña
@@ -95,7 +129,8 @@ export function Login({
           </>
         )}
         {error && <p className="small bad">{error}</p>}
-        <button type="submit" disabled={busy}>{busy ? '…' : setup ? 'Crear cuenta' : 'Entrar'}</button>
+        <button type="submit" disabled={busy}>{busy ? '…' : creating ? 'Crear cuenta' : 'Entrar'}</button>
+
         {googleClientId && (
           <>
             <p className="muted small login-or">o</p>
