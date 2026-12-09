@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -20,6 +21,15 @@ class Settings(BaseSettings):
     demo_mode: bool = False
     # Carpeta con la web compilada (npm run build). Si existe, la API la sirve en "/".
     static_dir: str | None = None
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg(cls, url: str) -> str:
+        # Los servicios en la nube dan "postgres://..." o "postgresql://...": se usa psycopg 3.
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix) :]
+        return url
 
 
 settings = Settings()

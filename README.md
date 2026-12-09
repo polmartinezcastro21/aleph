@@ -3,6 +3,19 @@
 App personal para seguir inversiones (fondos indexados, ETFs y acciones) y analizar el mercado con datos.
 La app reúne y ordena la información; las decisiones de inversión las toma el usuario.
 
+**Qué hace**
+- **Carteras**: operaciones, rentabilidad (TWR y XIRR), comparación con un índice e importador del
+  extracto del bróker (MyInvestor/Inversis, Excel o CSV).
+- **Análisis de mercado**: empresas de la bolsa española con métricas propias, puntuaciones por
+  factores, señales de riesgo (Piotroski, Altman, Beneish) y contraste con los informes oficiales ESEF.
+- **Fondos y ETFs**: coste real frente a su índice, riesgo, correlaciones.
+- **Laboratorio**: experimentos con 100 años de historia (¿comprar tras una caída?, ¿todo de golpe o poco a poco?).
+- **Noticias** analizadas por una IA local (Ollama), **alertas** e **informe mensual en PDF**.
+- **Planificación**: reparto objetivo, aportaciones sin vender y simulador de Montecarlo.
+- **Fiscalidad española**: FIFO, traspasos entre fondos, regla de los dos meses, compensación de
+  pérdidas y cuota estimada del IRPF.
+- **Gastos**: extracto del banco clasificado solo (y que aprende), presupuestos y capacidad de ahorro.
+
 ## Tecnología
 
 | Parte | Herramientas |
@@ -10,6 +23,8 @@ La app reúne y ordena la información; las decisiones de inversión las toma el
 | Backend (API y datos) | Python 3.12, FastAPI, SQLAlchemy, Alembic |
 | Base de datos | PostgreSQL 18 |
 | Frontend | React + TypeScript (Vite) |
+| Calidad | pytest, ruff, oxlint y GitHub Actions (tests, compilación e imagen de Docker) |
+| Despliegue | Docker (imagen única web + API) y docker compose |
 
 ## Estructura
 
@@ -31,6 +46,24 @@ cartera/
 ```
 
 Luego abre http://localhost:5173. La documentación interactiva de la API está en http://localhost:8000/docs.
+
+## Con Docker (demo)
+
+```bash
+docker compose up --build
+```
+
+Abre http://localhost:8000 y pulsa «Entrar en la demo»: un usuario con datos inventados (cartera,
+traspaso, venta afectada por la regla de los dos meses, un año de gastos). Variables útiles:
+
+| Variable | Para qué |
+|---|---|
+| `DEMO_MODE` | `true`: botón de demo y datos inventados que se rehacen en cada arranque |
+| `LOAD_MARKET_DATA` | `true`: descarga datos de mercado reales en segundo plano (tarda) |
+| `DATABASE_URL` | base de datos (acepta `postgres://...` de los servicios en la nube) |
+| `SECURE_COOKIES` | `true` si se sirve por HTTPS |
+
+`render.yaml` publica la demo en Render (plan gratuito) con una base de datos externa (p. ej. Neon).
 
 ## Datos de mercado
 
