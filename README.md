@@ -19,7 +19,7 @@ La app reúne y ordena la información; las decisiones de inversión las toma el
 - **Asistente de IA** local: preguntas sobre tus datos y simulaciones, sin que nada salga del PC.
 - **Entrar con Google** y **app instalable** en el móvil.
 
-**Demo en vivo:** https://cartera-demo.onrender.com (botón «Entrar en la demo», datos inventados;
+**Demo en vivo:** https://aleph-demo.onrender.com (botón «Entrar en la demo», datos inventados;
 la primera visita tarda alrededor de un minuto en despertar el servidor gratuito).
 
 | Inicio | Carteras |
