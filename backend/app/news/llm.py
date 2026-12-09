@@ -130,6 +130,27 @@ class OllamaClient:
             raise LLMUnavailable(f"No se puede hablar con Ollama: {e}") from e
         return json.loads(content)
 
+    def chat(self, messages: list[dict], tools: list[dict] | None = None) -> dict:
+        """Una vuelta de conversación. Devuelve el mensaje del modelo (puede pedir herramientas)."""
+        body = json.dumps(
+            {
+                "model": self.model,
+                "messages": messages,
+                "tools": tools or [],
+                "stream": False,
+                "think": False,
+                "options": {"temperature": 0.2},
+            }
+        ).encode()
+        req = urllib.request.Request(
+            f"{self.url}/api/chat", data=body, headers={"Content-Type": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                return json.load(r)["message"]
+        except (urllib.error.URLError, TimeoutError) as e:
+            raise LLMUnavailable(f"No se puede hablar con Ollama: {e}") from e
+
     def analyze_headlines(
         self, company: str, headlines: list[str], sources: list[str | None] | None = None
     ) -> list[Analysis]:

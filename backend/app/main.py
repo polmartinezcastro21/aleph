@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.api import (
     alerts,
     analysis,
+    assistant,
     auth,
     expenses,
     funds,
@@ -45,7 +46,7 @@ app.include_router(auth.router)
 protected = [Depends(get_current_user)]
 ROUTERS = (
     instruments, portfolios, imports, analysis, funds, lab, news, alerts, reports, planning, tax,
-    expenses, goals,
+    expenses, goals, assistant,
 )  # fmt: skip
 for module in ROUTERS:
     app.include_router(module.router, dependencies=protected)

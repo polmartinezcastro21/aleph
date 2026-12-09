@@ -3,6 +3,7 @@ import './App.css'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
+import { Assistant } from './components/Assistant'
 import { api } from './api'
 import { Alerts } from './pages/Alerts'
 import { Analysis } from './pages/Analysis'
@@ -160,6 +161,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           <Portfolios />
         )}
       </main>
+      <Assistant />
     </>
   )
 }
