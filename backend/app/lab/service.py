@@ -104,6 +104,39 @@ def monthly_closes(session: Session, universe: str) -> dict[int, list[tuple[date
     return out
 
 
+def scores_backtest_data(session: Session, universe: str = "es"):
+    """Datos para probar las puntuaciones: cuentas (solo empresas que presentan en euros, para
+    no mezclar tipos de cambio) y precios ajustados diarios desde 2017."""
+    from app.analysis.service import _financials
+    from app.lab.experiments import Prices
+    from app.lab.scores_backtest import Company
+    from app.models import CompanyProfile
+
+    rows = session.execute(
+        select(Instrument.id, CompanyProfile.sector, CompanyProfile.financial_currency)
+        .join(UniverseMember, UniverseMember.instrument_id == Instrument.id)
+        .join(CompanyProfile, CompanyProfile.instrument_id == Instrument.id)
+        .where(UniverseMember.universe == universe)
+    ).all()
+    ids = [i for i, _, cur in rows if cur in (None, "EUR")]
+    sectors = {i: s for i, s, _ in rows}
+    fins = _financials(session, ids)
+    prices: dict[int, list[tuple[date, float]]] = defaultdict(list)
+    for inst, d, p in session.execute(
+        text(
+            "select instrument_id, date, coalesce(adj_close, close) from prices "
+            "where instrument_id = any(:ids) and date >= '2017-01-01' order by instrument_id, date"
+        ),
+        {"ids": ids},
+    ):
+        prices[inst].append((d, float(p)))
+    return {
+        i: Company(fins[i], sectors.get(i), Prices(prices[i]))
+        for i in ids
+        if prices.get(i) and fins[i].years
+    }
+
+
 _cache: dict[tuple, tuple[float, object]] = {}
 CACHE_SECONDS = 3600
 

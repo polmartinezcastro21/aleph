@@ -70,6 +70,27 @@ export type MomentumResult = {
   curves: { date: string; top: number; bottom: number; all: number }[]
 }
 
+export type ScoresResult = {
+  periods: {
+    start: string
+    end: string
+    companies: number
+    ic: Record<string, number | null>
+    quantiles: Record<string, number>
+    ic_by_size: Record<string, { n: number; ic: number | null }>
+  }[]
+  summary: Record<string, {
+    mean_ic: number | null
+    positive_periods: number
+    periods: number
+    t_stat: number | null
+    pooled_ic: number | null
+    pooled_ci90: [number, number] | null
+  }>
+  avg_quantile_return: Record<string, number | null>
+  by_size: Record<string, { mean_ic: number | null; periods: number; positive_periods: number; min_ic: number | null; max_ic: number | null }>
+}
+
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(path)
   if (!r.ok) {
@@ -87,4 +108,5 @@ export const labApi = {
     get<LumpResult>(`/api/lab/lump-dca?index_id=${id}&spread_months=${spread}&horizon_years=${horizon}`),
   seasonality: (id: number) => get<SeasonalityResult>(`/api/lab/seasonality?index_id=${id}`),
   momentum: (lookback: number) => get<MomentumResult>(`/api/lab/momentum?lookback=${lookback}`),
+  scores: () => get<ScoresResult>('/api/lab/scores'),
 }

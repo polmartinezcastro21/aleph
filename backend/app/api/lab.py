@@ -1,10 +1,12 @@
 """API del Laboratorio."""
 
+from datetime import date
+
 from fastapi import APIRouter, HTTPException, Query
 
 from app.api.deps import SessionDep
 from app.lab import experiments as ex
-from app.lab import service
+from app.lab import scores_backtest, service
 from app.models import UniverseMember
 
 router = APIRouter(prefix="/api/lab", tags=["laboratorio"])
@@ -61,6 +63,19 @@ def lump_dca(
 def seasonality(session: SessionDep, index_id: int) -> dict:
     """¿Hay meses mejores que otros? ¿Funciona "vende en mayo y vete"?"""
     return service.cached(("season", index_id), lambda: ex.seasonality(_series(session, index_id)))
+
+
+@router.get("/scores")
+def scores(session: SessionDep, universe: str = "es") -> dict:
+    """¿Las empresas con mejor puntuación en el Centro de análisis lo hicieron mejor después?"""
+
+    def run():
+        companies = service.scores_backtest_data(session, universe)
+        today = date.today()
+        starts = [date(y, 4, 30) for y in range(2019, today.year + 1) if date(y, 4, 30) < today]
+        return scores_backtest.backtest(companies, starts, today)
+
+    return service.cached(("scores", universe), run)
 
 
 @router.get("/momentum")

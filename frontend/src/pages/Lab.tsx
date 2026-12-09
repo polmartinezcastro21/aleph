@@ -8,6 +8,7 @@ import {
   type LabIndex,
   type LumpResult,
   type MomentumResult,
+  type ScoresResult,
   type SeasonalityResult,
 } from '../labApi'
 
@@ -94,6 +95,7 @@ export function Lab() {
         </>
       )}
       <MomentumExperiment />
+      <ScoresExperiment />
     </div>
   )
 }
@@ -386,6 +388,149 @@ function MomentumExperiment() {
               <li>El "efecto momento" sí está documentado en bolsas de todo el mundo, pero con diferencias mucho más pequeñas que las de esta prueba.</li>
             </ul>
           </div>
+        </>
+      )}
+    </Experiment>
+  )
+}
+
+const FACTOR_NAMES: Record<string, string> = {
+  total: 'Puntuación total',
+  value: 'Valor',
+  quality: 'Calidad',
+  growth: 'Crecimiento',
+  solvency: 'Solvencia',
+  momentum: 'Momento',
+  stability: 'Estabilidad',
+}
+
+const SIZE_NAMES: Record<string, string> = {
+  grandes: 'Grandes (más de 1.000 M€)',
+  medianas: 'Medianas (300-1.000 M€)',
+  pequeñas: 'Pequeñas (menos de 300 M€)',
+}
+
+function icVerdict(ic: number | null | undefined, periods: number, positive: number): { text: string; cls: string } {
+  if (ic === null || ic === undefined || periods < 2) return { text: 'sin datos suficientes', cls: 'muted' }
+  if (ic > 0.2 && positive === periods) return { text: 'muy fuerte (sospechosamente: revisa el desglose por tamaño)', cls: 'warn' }
+  if (ic > 0.05 && positive === periods) return { text: 'útil y constante', cls: 'good' }
+  if (ic > 0.05) return { text: 'útil de media, pero no todos los años', cls: 'warn' }
+  if (ic > -0.05) return { text: 'no sirve para predecir', cls: 'bad' }
+  return { text: 'funciona al revés', cls: 'bad' }
+}
+
+function ScoresExperiment() {
+  const { data, error } = useLoad<ScoresResult>(() => labApi.scores(), [])
+  return (
+    <Experiment n={6} title="¿Sirven nuestras puntuaciones?" question="Si cada 30 de abril hubieras comprado las empresas mejor puntuadas por el Centro de análisis (con lo que se sabía ese día), ¿lo habrían hecho mejor el año siguiente?">
+      {error && <p className="bad small">{error}</p>}
+      {!data ? <p className="muted">Calculando (recalcula las puntuaciones de cada año)…</p> : (
+        <>
+          <p className="small">
+            Se mide con el <b>coeficiente de información (IC)</b>: la correlación entre la puntuación y la
+            rentabilidad de los 12 meses siguientes. 0 = no sirve; <b>0,05-0,10 ya se considera útil</b> en
+            gestión profesional; por encima de 0,2 es sospechosamente bueno.
+          </p>
+          <h3>
+            Rentabilidad del año siguiente según la puntuación (media de{' '}
+            {data.periods.filter((p) => p.quantiles['1'] !== undefined).length} periodos)
+          </h3>
+          <div className="quint">
+            {Object.entries(data.avg_quantile_return).map(([q, r]) => (
+              <div key={q}>
+                <span className="small muted">{q === '1' ? 'Peor 20 %' : q === '5' ? 'Mejor 20 %' : `Grupo ${q}`}</span>
+                <b className={sign(r)}>{pct(r)}</b>
+              </div>
+            ))}
+          </div>
+          <h3>Por factor</h3>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Factor</th>
+                  <th className="num">IC medio</th>
+                  <th className="num">Años en positivo</th>
+                  <th className="num">Rango probable (90 %)</th>
+                  <th>Conclusión</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(data.summary).map(([k, s]) => {
+                  const v = icVerdict(s.mean_ic, s.periods, s.positive_periods)
+                  return (
+                    <tr key={k} className="static">
+                      <td>{k === 'total' ? <b>{FACTOR_NAMES[k]}</b> : FACTOR_NAMES[k] ?? k}</td>
+                      <td className={`num ${sign(s.mean_ic)}`}>{num(s.mean_ic, 3)}</td>
+                      <td className="num">{s.positive_periods} de {s.periods}</td>
+                      <td className="num muted">{s.pooled_ci90 ? `${num(s.pooled_ci90[0], 2)} a ${num(s.pooled_ci90[1], 2)}` : '—'}</td>
+                      <td className={`small ${v.cls}`}>{v.text}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <h3>La prueba importante: por tamaño de empresa</h3>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Empresas</th>
+                  <th className="num">IC medio</th>
+                  <th className="num">Peor año / mejor año</th>
+                  <th className="num">Años en positivo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(data.by_size).map(([b, s]) => (
+                  <tr key={b} className="static">
+                    <td>{SIZE_NAMES[b] ?? b}</td>
+                    <td className={`num ${sign(s.mean_ic)}`}>{num(s.mean_ic, 3)}</td>
+                    <td className="num">{num(s.min_ic, 2)} / {num(s.max_ic, 2)}</td>
+                    <td className="num">{s.positive_periods} de {s.periods}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="alerts">
+            <b>Cómo leer esto:</b>
+            <ul>
+              <li>Buena parte del efecto viene de las <b>empresas pequeñas</b>: las peor puntuadas se hundieron. Las puntuaciones han servido sobre todo para <b>evitar empresas pequeñas en mal estado</b>.</li>
+              <li>En las <b>grandes</b> el resultado cambia mucho de un año a otro: con tan pocos años no se puede concluir que funcionen.</li>
+              <li>Solo hay <b>{data.periods.length} periodos</b> (Yahoo da unos 5 años de cuentas): es muy poca historia. Un par de años buenos para un tipo de empresa pueden crear un espejismo.</li>
+              <li>Sesgo de supervivencia (solo empresas que cotizan hoy), sin costes de compra y venta, y sin las opiniones de analistas (no hay historia de ellas).</li>
+            </ul>
+          </div>
+          <details>
+            <summary className="small">Ver cada periodo</summary>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Periodo</th>
+                    <th className="num">Empresas</th>
+                    <th className="num">IC total</th>
+                    <th className="num">Peor 20 %</th>
+                    <th className="num">Mejor 20 %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.periods.map((p) => (
+                    <tr key={p.start} className="static">
+                      <td>{formatDate(p.start)} → {formatDate(p.end)}</td>
+                      <td className="num">{p.companies}</td>
+                      <td className={`num ${sign(p.ic.total)}`}>{num(p.ic.total, 3)}</td>
+                      <td className={`num ${sign(p.quantiles['1'])}`}>{pct(p.quantiles['1'])}</td>
+                      <td className={`num ${sign(p.quantiles['5'])}`}>{pct(p.quantiles['5'])}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted small">El primer periodo no tiene puntuación total porque entonces había muy pocos años de cuentas; el último aún no ha completado sus 12 meses.</p>
+          </details>
         </>
       )}
     </Experiment>

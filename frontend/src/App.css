@@ -955,3 +955,24 @@ ul.news .small {
   border-radius: 50%;
   background: currentColor;
 }
+
+.quint {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.quint div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.quint .small {
+  margin: 0;
+}
