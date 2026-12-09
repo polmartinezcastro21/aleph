@@ -109,6 +109,19 @@ class PositionOut(BaseModel):
     dividends: float
 
 
+class RiskOut(BaseModel):
+    volatility: float
+    risk_class: int
+    word: str
+    typical_low: float
+    typical_high: float
+    bad_year: float
+    sentence: str
+    weeks: int
+    diversification: float  # cuánto baja el riesgo por combinar posiciones
+    contributions: dict[int, float]  # instrumento → parte del riesgo total
+
+
 class SummaryOut(BaseModel):
     as_of: date | None
     start_date: date | None
@@ -124,6 +137,7 @@ class SummaryOut(BaseModel):
     twr_annual: float | None
     xirr: float | None
     positions: list[PositionOut]
+    risk: RiskOut | None = None
 
 
 class HistoryPointOut(BaseModel):
@@ -358,7 +372,23 @@ def delete_transaction(
 @router.get("/{portfolio_id}/summary")
 def get_summary(portfolio_id: int, session: SessionDep, user: CurrentUser) -> SummaryOut:
     s = service.summary(session, _get_portfolio(session, user, portfolio_id))
+    risk = None
+    if s.risk:
+        v = s.risk.view
+        risk = RiskOut(
+            volatility=v.volatility,
+            risk_class=v.risk_class,
+            word=v.word,
+            typical_low=v.typical_low,
+            typical_high=v.typical_high,
+            bad_year=v.bad_year,
+            sentence=v.sentence,
+            weeks=s.risk.weeks,
+            diversification=s.risk.diversification,
+            contributions=s.risk.contributions,
+        )
     data = s.__dict__ | {
+        "risk": risk,
         "positions": [
             PositionOut(
                 **(

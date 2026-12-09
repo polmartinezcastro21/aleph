@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api, type Instrument, type Portfolio } from '../api'
 import { LineChart, type LineData } from '../components/LineChart'
+import { RiskBadge } from '../components/RiskBadge'
 import { planningApi, type Move, type PlanState, type SimInput, type SimResult, type Source } from '../planningApi'
 
 const eur = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v)
 const pct = (v: number | null | undefined, digits = 1) =>
   v === null || v === undefined ? '—' : new Intl.NumberFormat('es-ES', { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v)
+
+const volText = (v: number) => `volatilidad ${(v * 100).toFixed(1).replace('.', ',')} %`
 
 export function Planning() {
   const [portfolios, setPortfolios] = useState<Portfolio[]>([])
@@ -123,10 +126,25 @@ function TargetsEditor({ pid, instruments }: { pid: number; instruments: Instrum
         </div>
       )}
       {hasTarget && (
+        <>
         <p className={`small ${plan.max_drift > 0.05 ? 'warn' : 'muted'}`}>
           Mayor desviación: {(plan.max_drift * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 })} puntos.
           {plan.max_drift > 0.05 ? ' Más de 5 puntos: conviene usar las próximas aportaciones para corregirlo.' : ' Dentro de lo razonable.'}
         </p>
+        {(plan.risk_now || plan.risk_target) && (
+          <p className="small">
+            <b>Riesgo:</b>{' '}
+            {plan.risk_now && (
+              <>ahora <RiskBadge vol={plan.risk_now.volatility} /> ({volText(plan.risk_now.volatility)})</>
+            )}
+            {plan.risk_now && plan.risk_target && ' · '}
+            {plan.risk_target && (
+              <>con tu reparto objetivo <RiskBadge vol={plan.risk_target.volatility} /> ({volText(plan.risk_target.volatility)})</>
+            )}
+            {plan.risk_target && <span className="muted"> {plan.risk_target.sentence}</span>}
+          </p>
+        )}
+        </>
       )}
 
       {!editing ? (

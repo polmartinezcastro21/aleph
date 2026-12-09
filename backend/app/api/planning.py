@@ -2,6 +2,7 @@
 
 import math
 import statistics
+from datetime import date
 from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException
@@ -16,6 +17,7 @@ from app.models import Instrument, TargetAllocation
 from app.planning.rebalance import Holding, drift, plan_contribution
 from app.planning.simulate import Plan, monthly_returns, simulate
 from app.portfolio import service as portfolio_service
+from app.risk import explain, portfolio_risk
 
 router = APIRouter(prefix="/api", tags=["planificación"])
 
@@ -76,11 +78,29 @@ def _plan_state(session, portfolio) -> dict:
     )
     return {
         "total": total,
+        # Riesgo de la cartera tal como está y con el reparto objetivo (para comparar).
+        "risk_now": _risk(session, values),
+        "risk_target": _risk(session, targets),
         "target_sum": sum(targets.values()),
         "max_drift": max((abs(x) for x in d.values()), default=0.0),
         "rows": rows,
         "holdings": holdings,
         "names": names,
+    }
+
+
+def _risk(session, weights: dict[int, float]) -> dict | None:
+    prices = portfolio_service.load_prices(session, {i for i, w in weights.items() if w > 0})
+    series = {i: list(zip(p.dates, p.closes, strict=True)) for i, p in prices.items() if p}
+    pr = portfolio_risk(weights, series, date.today())
+    view = explain(pr.volatility) if pr else None
+    if not view:
+        return None
+    return {
+        "volatility": view.volatility,
+        "risk_class": view.risk_class,
+        "word": view.word,
+        "sentence": view.sentence,
     }
 
 

@@ -1,3 +1,4 @@
+import { RiskBadge } from '../components/RiskBadge'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { FollowButton } from '../components/FollowButton'
 import { LineChart } from '../components/LineChart'
@@ -57,12 +58,18 @@ export function FundDetail({ id, onBack, onChanged }: { id: number; onBack: () =
           <Kpi label="Rentabilidad 1 año" value={pct(m.return_1y)} cls={sign(m.return_1y)} />
           <Kpi label="3 años (anual)" value={pct(m.return_3y)} cls={sign(m.return_3y)} />
           <Kpi label="5 años (anual)" value={pct(m.return_5y)} cls={sign(m.return_5y)} />
-          <Kpi label="Volatilidad 3 años" value={pct(m.volatility_3y)} />
+          <Kpi label="Volatilidad 3 años" value={pct(m.volatility_3y)} hint={m.risk_class ? `Riesgo ${m.risk_class}/7` : undefined} />
           <Kpi label="Peor caída" value={pct(m.max_drawdown, 0)} cls="bad"
             hint={f.drawdown ? `${formatDate(f.drawdown.peak)} → ${formatDate(f.drawdown.trough)}${f.drawdown.recovered ? `, recuperado en ${formatDate(f.drawdown.recovered)}` : ', aún sin recuperar'}` : undefined} />
           <Kpi label="Sharpe 3 años" value={m.sharpe_3y !== null ? m.sharpe_3y.toLocaleString('es-ES', { maximumFractionDigits: 2 }) : '—'}
             hint={`Sobre el tipo del BCE (media ${pct(f.risk_free_3y)})`} />
         </div>
+        {m.risk_sentence && (
+          <p className="small">
+            <RiskBadge vol={m.volatility_3y} /> <b>Qué esperar:</b> {m.risk_sentence}{' '}
+            <span className="muted">Referencia con los últimos 3 años, no una predicción.</span>
+          </p>
+        )}
         <LineChart series={chart} />
         <p className="muted small">
           Evolución de 100 € (últimos 5 años o desde que hay datos). Precios ajustados: incluyen los

@@ -17,6 +17,7 @@ from app.portfolio.calc import (
     time_weighted_returns,
     xirr,
 )
+from app.risk import RiskView, explain, portfolio_risk
 
 
 def to_tx(t: Transaction) -> Tx:
@@ -92,6 +93,15 @@ class Summary:
     twr_annual: float | None
     xirr: float | None
     positions: list[PositionView]
+    risk: "CartRisk | None" = None
+
+
+@dataclass
+class CartRisk:
+    view: RiskView
+    weeks: int
+    diversification: float
+    contributions: dict[int, float]
 
 
 def summary(session: Session, portfolio: Portfolio, today: date | None = None) -> Summary:
@@ -138,6 +148,16 @@ def summary(session: Session, portfolio: Portfolio, today: date | None = None) -
     twr = time_weighted_returns(history)[-1] if history else None
     start = history[0].date if history else None
     flows = [(t.date, t.cash_flow) for t in txs] + [(today, total_value)]
+    risk = None
+    weights = {v.instrument.id: v.weight for v in views if v.market_value > 0}
+    series = {
+        i: list(zip(prices[i].dates, prices[i].closes, strict=True))
+        for i in weights
+        if prices.get(i)
+    }
+    pr = portfolio_risk(weights, series, today)
+    if pr and (view := explain(pr.volatility)):
+        risk = CartRisk(view, pr.weeks, pr.diversification, pr.contributions)
     return Summary(
         as_of=today if txs else None,
         start_date=start,
@@ -153,6 +173,7 @@ def summary(session: Session, portfolio: Portfolio, today: date | None = None) -
         twr_annual=annualize(twr, start, today) if twr is not None and start else None,
         xirr=xirr(flows) if txs else None,
         positions=views,
+        risk=risk,
     )
 
 

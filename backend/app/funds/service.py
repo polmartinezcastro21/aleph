@@ -10,6 +10,7 @@ from app.funds import metrics as fm
 from app.funds.catalog import CATEGORIES
 from app.funds.ingestion import ECB_DEPOSIT_RATE
 from app.models import FundProfile, Instrument, InstrumentType, MacroRate, Price
+from app.risk import explain, risk_class
 
 
 def load_series(session: Session, ids: list[int]) -> dict[int, fm.Series]:
@@ -51,6 +52,8 @@ def fund_metrics(points: fm.Series, bench: fm.Series | None, rf3: float, today: 
             fm.annualized_return(points, history_years, today) if history_years >= 1 else None
         ),
         "volatility_3y": vol3,
+        "risk_class": risk_class(vol3),
+        "risk_sentence": view.sentence if (view := explain(vol3)) else None,
         "sharpe_3y": fm.sharpe(r3, vol3, rf3),
         "max_drawdown": dd.depth if dd else None,
         "tracking_difference": track.difference if track else None,

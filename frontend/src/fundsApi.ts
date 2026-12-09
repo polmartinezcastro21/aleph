@@ -6,6 +6,8 @@ export type FundMetrics = {
   return_5y: number | null
   return_max: number | null
   volatility_3y: number | null
+  risk_class: number | null
+  risk_sentence: string | null
   sharpe_3y: number | null
   max_drawdown: number | null
   tracking_difference: number | null

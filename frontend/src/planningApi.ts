@@ -1,7 +1,15 @@
 // Planificación: reparto objetivo, aportaciones y simulador.
 
 export type PlanRow = { instrument_id: number; name: string; value: number; weight: number; target: number; drift: number }
-export type PlanState = { total: number; target_sum: number; max_drift: number; rows: PlanRow[] }
+export type PlanRisk = { volatility: number; risk_class: number; word: string; sentence: string }
+export type PlanState = {
+  total: number
+  target_sum: number
+  max_drift: number
+  rows: PlanRow[]
+  risk_now: PlanRisk | null
+  risk_target: PlanRisk | null
+}
 export type Move = { instrument_id: number; name: string; amount: number; weight_before: number; weight_after: number; target: number }
 export type Source = { id: number; name: string; currency: string; years: number; with_dividends: boolean | null; annual_return: number; annual_volatility: number }
 

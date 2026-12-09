@@ -1,3 +1,4 @@
+import { RiskBadge } from '../components/RiskBadge'
 import { useEffect, useMemo, useState } from 'react'
 import { formatMetric } from '../analysisApi'
 import { LineChart, type LineData } from '../components/LineChart'
@@ -101,6 +102,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
                     <th className="num" title="Rentabilidad anual media de los últimos 3 años">3 años/año</th>
                     <th className="num" title="Rentabilidad anual media de los últimos 5 años">5 años/año</th>
                     <th className="num" title="Cuánto se mueve el precio (últimos 3 años)">Volatilidad</th>
+                    <th title="Nivel de riesgo del 1 al 7, como en el folleto (KID)">Riesgo</th>
                     <th className="num" title="La mayor caída desde un máximo en todo su histórico">Peor caída</th>
                     <th className="num" title="Rentabilidad extra sobre el tipo del BCE por unidad de riesgo (3 años)">Sharpe</th>
                     <th className="num" title="Rentabilidad anual frente al ETF de referencia: el coste real">Coste real</th>
@@ -139,6 +141,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
                         <td className={`num ${sign(m.return_3y)}`}>{pct(m.return_3y)}</td>
                         <td className={`num ${sign(m.return_5y)}`}>{pct(m.return_5y)}</td>
                         <td className="num">{pct(m.volatility_3y)}</td>
+                        <td><RiskBadge vol={m.volatility_3y} hint={m.risk_sentence ?? undefined} /></td>
                         <td className="num bad">{pct(m.max_drawdown, 0)}</td>
                         <td className="num">{m.sharpe_3y !== null ? formatMetric(m.sharpe_3y, 'num') : '—'}</td>
                         <td className={`num ${sign(m.tracking_difference)}`}>

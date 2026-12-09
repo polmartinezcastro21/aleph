@@ -133,6 +133,20 @@ export type Summary = {
   twr_annual: number | null
   xirr: number | null
   positions: Position[]
+  risk: PortfolioRisk | null
+}
+
+export type PortfolioRisk = {
+  volatility: number
+  risk_class: number
+  word: string
+  typical_low: number
+  typical_high: number
+  bad_year: number
+  sentence: string
+  weeks: number
+  diversification: number
+  contributions: Record<string, number>
 }
 
 export type HistoryPoint = {

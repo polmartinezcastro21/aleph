@@ -1299,3 +1299,29 @@ ul.alert-list .small {
   display: grid;
   gap: 8px;
 }
+
+/* ---------- Riesgo (1 a 7) ---------- */
+
+.risk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.risk-steps {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.risk-steps span {
+  width: 6px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--border);
+}
+
+.risk-1 .on, .risk-2 .on { background: var(--good); }
+.risk-3 .on, .risk-4 .on { background: var(--accent); }
+.risk-5 .on { background: var(--warn); }
+.risk-6 .on, .risk-7 .on { background: var(--bad); }

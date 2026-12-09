@@ -12,6 +12,7 @@ import {
 } from '../api'
 import { ImportPanel } from '../components/ImportPanel'
 import { LineChart, type LineData } from '../components/LineChart'
+import { RiskBadge } from '../components/RiskBadge'
 import { formatDate, formatPercent, formatPrice } from '../format'
 
 const eur = (n: number) => formatPrice(n, 'EUR')
@@ -259,7 +260,30 @@ function Kpis({ summary: s }: { summary: Summary }) {
         hint="Lo que ha rendido tu dinero al año"
         title="Rentabilidad ponderada por dinero: tiene en cuenta cuándo metiste cada euro. Con menos de un año puede salir muy exagerada."
       />
+      {s.risk && (
+        <div className="kpi" title="Volatilidad: cuánto sube y baja la cartera entera en un año (últimos 3 años, semana a semana).">
+          <span className="muted small">Riesgo (volatilidad) ⓘ</span>
+          <span className="kpi-value">
+            <RiskBadge vol={s.risk.volatility} /> <span className="small">{(s.risk.volatility * 100).toFixed(1).replace('.', ',')} %</span>
+          </span>
+          <span className="muted small">{s.risk.word}</span>
+        </div>
+      )}
     </section>
+  )
+}
+
+function RiskNote({ summary: s }: { summary: Summary }) {
+  if (!s.risk) return null
+  return (
+    <p className="small">
+      <b>Qué esperar:</b> {s.risk.sentence}
+      {s.risk.diversification > 0.02 && (
+        <> Al combinar tus inversiones el riesgo es un {Math.round(s.risk.diversification * 100)} % menor que si cada una fuera por
+        su lado.</>
+      )}{' '}
+      <span className="muted">Es una referencia con la historia reciente, no una predicción.</span>
+    </p>
   )
 }
 
@@ -279,6 +303,7 @@ function PositionsTable({ summary }: { summary: Summary }) {
   return (
     <section className="card">
       <h2>Posiciones</h2>
+      <RiskNote summary={summary} />
       <div className="table-wrap">
         <table>
           <thead>
@@ -290,6 +315,7 @@ function PositionsTable({ summary }: { summary: Summary }) {
               <th className="num">Valor</th>
               <th className="num">Ganancia</th>
               <th>Peso</th>
+              <th title="Nivel de riesgo de cada inversión y qué parte del riesgo total de la cartera aporta">Riesgo</th>
             </tr>
           </thead>
           <tbody>
@@ -311,6 +337,11 @@ function PositionsTable({ summary }: { summary: Summary }) {
                     <div style={{ width: `${(p.weight * 100).toFixed(1)}%` }} />
                     <span className="small">{formatPercent(p.weight).replace('+', '')}</span>
                   </div>
+                </td>
+                <td className="small">
+                  {summary.risk?.contributions[p.instrument.id] !== undefined
+                    ? `${Math.round(summary.risk.contributions[p.instrument.id] * 100)} % del riesgo`
+                    : '—'}
                 </td>
               </tr>
             ))}

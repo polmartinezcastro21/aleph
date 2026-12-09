@@ -1,3 +1,4 @@
+import { RiskBadge } from '../components/RiskBadge'
 import { useEffect, useMemo, useState } from 'react'
 import { api, type PricePoint } from '../api'
 import {
@@ -80,6 +81,7 @@ export function Company({
           <div className="chart-summary">
             <span className="big">{c.price !== null ? formatMetric(c.price, 'num') + ' €' : '—'}</span>
             <span className="muted small">Capitalización {m('market_cap')}</span>
+            <span className="small">Riesgo <RiskBadge vol={c.metrics['volatility_1y'] as number | null} /></span>
           </div>
         </div>
         <DataQuality c={c} />
