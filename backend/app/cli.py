@@ -10,7 +10,7 @@ Ejemplos (desde la carpeta backend):
 
 import argparse
 import sys
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, select
 
@@ -26,7 +26,16 @@ from app.market_data.fx import update_fx
 from app.market_data.ingestion import InstrumentAlreadyExists, add_instrument, update_all
 from app.market_data.provider import InstrumentNotFound
 from app.market_data.yahoo import YahooProvider
-from app.models import CompanyProfile, Instrument, Price
+from app.models import (
+    CompanyProfile,
+    FundProfile,
+    Instrument,
+    InstrumentType,
+    MarketSnapshot,
+    Price,
+    PriceIngestion,
+    UniverseMember,
+)
 from app.news.ingestion import analyze_pending, purge_old, update_news
 from app.news.llm import OllamaClient
 from app.reports.monthly import generate as generate_report
@@ -164,6 +173,43 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_market_data(_: argparse.Namespace) -> int:
+    """Descarga solo lo que falte o esté viejo (para servidores que se reinician a menudo)."""
+    today = date.today()
+    with SessionLocal() as session:
+        has_indices = session.scalar(
+            select(func.count()).where(Instrument.type == InstrumentType.INDEX)
+        )
+        has_funds = session.scalar(select(func.count()).select_from(FundProfile))
+        has_universe = session.scalar(
+            select(func.count()).where(UniverseMember.universe == "es")
+        )
+        last_snapshot = session.scalar(select(func.max(MarketSnapshot.date)))
+        last_prices = session.scalar(select(func.max(PriceIngestion.finished_at)))
+    steps: list[tuple[str, object, argparse.Namespace]] = []
+    if not has_indices:
+        steps.append(("índices del laboratorio", cmd_lab, argparse.Namespace()))
+    if not has_funds:
+        steps.append(("fondos y ETFs", cmd_funds, argparse.Namespace()))
+    if not has_universe:
+        steps.append(("empresas españolas", cmd_universe, argparse.Namespace(code="es")))
+    if last_snapshot is None or last_snapshot < today - timedelta(days=7):
+        args = argparse.Namespace(code="es", prices=True)
+        steps.append(("cuentas y valoración", cmd_fundamentals, args))
+        steps.append(("tipos de cambio", cmd_fx, argparse.Namespace()))
+    if last_prices is None or last_prices < datetime.now(UTC) - timedelta(days=1):
+        steps.append(("precios", cmd_update, argparse.Namespace()))
+    if not steps:
+        print("Datos de mercado al día: no hace falta descargar nada")
+    for name, func_, args in steps:
+        print(f"Descargando {name}...")
+        try:
+            func_(args)  # type: ignore[operator]
+        except Exception as e:  # un paso que falla no impide los demás
+            print(f"Fallo en {name}: {e}")
+    return 0
+
+
 def cmd_demo(_: argparse.Namespace) -> int:
     from app.demo import seed
 
@@ -218,6 +264,9 @@ def main(argv: list[str] | None = None) -> int:
     p_rep.add_argument("--if-missing", action="store_true", help="solo si aún no existe")
     p_rep.set_defaults(func=cmd_report)
 
+    sub.add_parser(
+        "market-data", help="Descargar los datos de mercado que falten o estén viejos"
+    ).set_defaults(func=cmd_market_data)
     sub.add_parser(
         "demo", help="Crear (o rehacer) el usuario de la demo con datos inventados"
     ).set_defaults(func=cmd_demo)
