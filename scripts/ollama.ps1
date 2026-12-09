@@ -1,9 +1,9 @@
-# Se asegura de que Ollama (la IA local) está en marcha.
+﻿# Se asegura de que Ollama (la IA local) está en marcha.
 # Normalmente ya lo está: el Ollama instalado arranca solo con Windows. Si no, lo arranca.
 
 $candidatos = @(
     "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe",  # instalación normal
-    "C:\Users\Pol\herramientas\ollama\ollama.exe"    # copia portable (si existe)
+    "$env:USERPROFILE\herramientas\ollama\ollama.exe"    # copia portable (si existe)
 )
 $exe = $candidatos | Where-Object { Test-Path $_ } | Select-Object -First 1
 

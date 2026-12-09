@@ -1,0 +1,57 @@
+# Tests automáticos: se ejecutan en GitHub cada vez que se suben cambios.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (estilo y tests)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: cartera
+          POSTGRES_PASSWORD: solo-para-tests
+          POSTGRES_DB: cartera_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cartera"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Los tests cambian el nombre de la base de datos por "cartera_test".
+      DATABASE_URL: postgresql+psycopg://cartera:solo-para-tests@localhost:5432/cartera
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Instalar dependencias
+        run: uv sync --locked
+      - name: Revisar el estilo (ruff)
+        run: uv run ruff check .
+      - name: Tests (pytest)
+        run: uv run pytest -q
+
+  frontend:
+    name: Frontend (tipos y compilación)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Comprobar tipos y compilar
+        run: npm run build
+      - name: Revisar el código (oxlint)
+        run: npm run lint

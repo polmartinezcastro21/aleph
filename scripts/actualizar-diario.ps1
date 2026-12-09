@@ -3,9 +3,9 @@
 # y deja un registro en logs\actualizacion-AAAA-MM-DD.log
 
 $raiz = Split-Path $PSScriptRoot -Parent
-$herramientas = "C:\Users\Pol\herramientas"
+$herramientas = "$env:USERPROFILE\herramientas"
 $pgdata = "$herramientas\pgdata"
-$env:Path = "$env:Path;$herramientas\postgresql\bin;C:\Users\Pol\.local\bin"
+$env:Path = "$env:Path;$herramientas\postgresql\bin;$env:USERPROFILE\.local\bin"
 $env:PYTHONIOENCODING = "utf-8"
 $env:PYTHONUNBUFFERED = "1"  # escribir el registro a medida que avanza
 

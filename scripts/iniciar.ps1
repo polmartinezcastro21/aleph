@@ -1,8 +1,8 @@
-# Arranca la base de datos, el backend y el frontend de Cartera.
+﻿# Arranca la base de datos, el backend y el frontend de Cartera.
 # Uso: .\scripts\iniciar.ps1   (y abre http://localhost:5173)
 
 $raiz = Split-Path $PSScriptRoot -Parent
-$herramientas = "C:\Users\Pol\herramientas"
+$herramientas = "$env:USERPROFILE\herramientas"
 $pgdata = "$herramientas\pgdata"
 $env:Path = "$env:Path;$herramientas\node;$herramientas\postgresql\bin"
 
