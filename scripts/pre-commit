@@ -1,0 +1,17 @@
+#!/bin/sh
+# Se ejecuta antes de cada commit: si el estilo o los tests fallan, el commit se cancela.
+# Para instalarlo: copiar este archivo a .git/hooks/pre-commit
+
+cd "$(git rev-parse --show-toplevel)/backend" || exit 1
+
+echo "pre-commit: revisando el estilo (ruff)..."
+if ! uv run ruff check . ; then
+    echo "pre-commit: hay errores de estilo. Commit cancelado."
+    exit 1
+fi
+
+echo "pre-commit: pasando los tests (pytest)..."
+if ! uv run pytest -q ; then
+    echo "pre-commit: hay tests que fallan. Commit cancelado."
+    exit 1
+fi
