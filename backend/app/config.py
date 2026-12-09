@@ -32,7 +32,8 @@ class Settings(BaseSettings):
     # clave privada es un archivo .pem que solo está en este ordenador (aquí va su ruta).
     enable_banking_app_id: str | None = None
     enable_banking_key_path: str | None = None
-    bank_redirect_url: str = "http://localhost:8000/api/bank/callback"
+    # Enable Banking exige https: el banco vuelve a esta página puente y ella a localhost.
+    bank_redirect_url: str = "https://polmartinezcastro21.github.io/aleph/banco/"
     # Carpeta vigilada: los extractos que se descarguen aquí se importan solos.
     watch_dir: str | None = None
 

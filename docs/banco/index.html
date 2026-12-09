@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Aleph · Volviendo del banco</title>
+  <style>
+    body { font-family: system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; color: #222; background: #fafaf8; }
+    a { color: #1d5c46; }
+  </style>
+</head>
+<body>
+  <!--
+    Puente para la conexión bancaria. Enable Banking solo acepta direcciones de vuelta
+    https, y Aleph corre en tu PC (http://localhost:8000). El banco vuelve aquí y esta
+    página reenvía el resultado (code/state) a tu Aleph local. No guarda ni envía nada a
+    ningún otro sitio.
+  -->
+  <p id="msg">Volviendo a Aleph…</p>
+  <script>
+    var target = 'http://localhost:8000/api/bank/callback' + window.location.search;
+    document.getElementById('msg').innerHTML =
+      'Volviendo a Aleph… Si no pasa nada, <a href="' + target.replace(/"/g, '%22') + '">pulsa aquí</a> (Aleph tiene que estar abierto en tu PC).';
+    window.location.replace(target);
+  </script>
+</body>
+</html>
