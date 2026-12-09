@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Instrument, NewsAnalysis, NewsItem, UniverseMember
 from app.news.llm import OllamaClient
-from app.news.sources import RawNews, google_news, search_name
+from app.news.sources import RawNews, google_news, search_name, search_query
 
 MAX_PER_COMPANY = 15  # titulares más recientes que se guardan cada vez
 BATCH = 8  # titulares por consulta a la IA
