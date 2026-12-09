@@ -1,0 +1,18 @@
+#!/bin/sh
+# Se ejecuta antes de cada commit: si el estilo, los tipos o los tests fallan, se cancela.
+# Se activa una vez por copia del repositorio con: git config core.hooksPath scripts/hooks
+
+ROOT="$(git rev-parse --show-toplevel)"
+NODE_DIR="$HOME/herramientas/node"
+[ -d "$NODE_DIR" ] && PATH="$PATH:$NODE_DIR"
+
+cd "$ROOT/backend" || exit 1
+echo "pre-commit: estilo del backend (ruff)..."
+uv run ruff check . || { echo "pre-commit: errores de estilo. Commit cancelado."; exit 1; }
+echo "pre-commit: tests del backend (pytest)..."
+uv run pytest -q || { echo "pre-commit: hay tests que fallan. Commit cancelado."; exit 1; }
+
+cd "$ROOT/frontend" || exit 1
+echo "pre-commit: tipos y revisor del frontend..."
+node node_modules/typescript/bin/tsc -b || { echo "pre-commit: errores de tipos. Commit cancelado."; exit 1; }
+npm run --silent lint || { echo "pre-commit: avisos del revisor. Commit cancelado."; exit 1; }

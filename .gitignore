@@ -22,3 +22,7 @@ Thumbs.db
 
 # Informes generados
 informes/
+
+# Tests de pantallas (Playwright)
+test-results/
+playwright-report/
