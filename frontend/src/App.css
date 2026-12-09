@@ -1221,16 +1221,16 @@ ul.alert-list .small {
 }
 
 .bar.income,
-.legend.income {
+.swatch.income {
   background: var(--good);
 }
 
 .bar.expense,
-.legend.expense {
+.swatch.expense {
   background: var(--bad);
 }
 
-.legend {
+.swatch {
   display: inline-block;
   width: 10px;
   height: 10px;
@@ -1494,4 +1494,315 @@ a.button-link {
 .google-button {
   display: flex;
   justify-content: center;
+}
+
+/* ---------- Estructura: menú lateral (ordenador) y barra inferior (móvil) ---------- */
+
+.num,
+.kpi-value,
+.hero-number,
+.home-figure,
+td {
+  font-variant-numeric: tabular-nums;
+}
+
+.shell {
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 216px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 14px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.brand {
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-decoration: none;
+  padding: 0 10px;
+}
+
+.sidebar nav {
+  display: grid;
+  gap: 18px;
+}
+
+.nav-group {
+  display: grid;
+  gap: 2px;
+}
+
+.nav-title {
+  font-size: 0.78rem;
+  color: var(--muted);
+  padding: 0 10px 4px;
+}
+
+.nav-group a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.nav-group a:hover {
+  background: var(--bg);
+}
+
+.nav-group a.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sidebar-user {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-user .link {
+  margin-left: auto;
+}
+
+.shell > .app {
+  margin-left: 216px;
+  max-width: 1180px;
+  padding: 28px 32px 96px;
+}
+
+.mobile-top,
+.bottom-nav,
+.more-sheet {
+  display: none;
+}
+
+.card {
+  border-radius: var(--radius);
+}
+
+/* ---------- Inicio ---------- */
+
+.home-hero {
+  padding: 8px 0 4px;
+}
+
+.home-hero h1 {
+  font-size: 1.6rem;
+  font-weight: 600;
+  margin: 2px 0 6px;
+}
+
+.hero-number {
+  font-size: 2.6rem !important;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.home-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.home-card:hover {
+  border-color: var(--accent);
+}
+
+.home-card h2 {
+  font-size: 1rem;
+}
+
+.home-figure {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.home-goal {
+  display: grid;
+  gap: 2px;
+}
+
+.home-goal-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-goal .goal-bar {
+  margin: 4px 0 0;
+}
+
+.home-list {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 4px;
+}
+
+/* ---------- Móvil ---------- */
+
+@media (max-width: 900px) {
+  .sidebar {
+    display: none;
+  }
+
+  .shell > .app {
+    margin-left: 0;
+    padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .mobile-top .brand {
+    padding: 0;
+  }
+
+  .mobile-top .link {
+    margin-left: auto;
+  }
+
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .bottom-nav a,
+  .bottom-nav button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 2px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    text-decoration: none;
+    background: none;
+  }
+
+  .bottom-nav .active {
+    color: var(--accent);
+    font-weight: 600;
+    background: var(--accent-soft);
+  }
+
+  .more-sheet {
+    display: grid;
+    gap: 16px;
+    position: fixed;
+    inset: auto 0 calc(58px + env(safe-area-inset-bottom)) 0;
+    z-index: 60; /* por encima del botón del asistente */
+    padding: 16px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
+  }
+
+  .assistant-fab {
+    bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+
+  .assistant {
+    bottom: calc(120px + env(safe-area-inset-bottom));
+    height: calc(100vh - 200px);
+  }
+
+  .hero-number {
+    font-size: 2.1rem !important;
+  }
+
+  /* Nada se sale de la pantalla: cifras en dos columnas y filas que se desplazan. */
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .kpi {
+    padding: 10px 12px;
+    min-width: 0;
+  }
+
+  .kpi-value {
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .tabs-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .tabs-row > * {
+    flex-shrink: 0;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .card-head {
+    flex-wrap: wrap;
+  }
+}
+
+/* Los gráficos se adaptan al ancho disponible: sin esto, un elemento de cuadrícula no puede
+   encogerse por debajo del ancho del gráfico y la página se ensancha en el móvil. */
+.stack > *,
+.card,
+.home-grid > * {
+  min-width: 0;
+}
+
+.chart {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }

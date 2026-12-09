@@ -149,7 +149,7 @@ function MonthBars({ months, selected, onSelect }: { months: ExpensesSummary['mo
         ))}
       </div>
       <p className="muted small">
-        <span className="legend income" /> Ingresos <span className="legend expense" /> Gastos · pulsa un mes para verlo
+        <span className="swatch income" /> Ingresos <span className="swatch expense" /> Gastos · pulsa un mes para verlo
       </p>
     </section>
   )

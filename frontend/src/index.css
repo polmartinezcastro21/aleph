@@ -1,42 +1,46 @@
+/* Paleta: fondo gris neutro, tarjetas blancas y un solo acento (verde azulado oscuro).
+   Verde y rojo solo para ganar y perder. Una sola familia tipográfica, cifras tabulares. */
 :root {
-  --bg: #f6f7f9;
+  --bg: #f3f5f5;
   --surface: #ffffff;
-  --text: #16181d;
-  --muted: #6a7180;
-  --border: #e3e6eb;
-  --accent: #2563eb;
-  --accent-soft: #e8efff;
-  --good: #15803d;
-  --bad: #c62828;
-  --warn: #c2410c;
-  --warn-soft: #fff1e6;
-  --c4: #7c3aed;
-  --c5: #0891b2;
-  --c6: #be185d;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text: #15201f;
+  --muted: #5f6b6a;
+  --border: #dfe4e3;
+  --accent: #0e6f63;
+  --accent-soft: #e2f0ed;
+  --good: #1d7a3e;
+  --bad: #b3261e;
+  --warn: #a35400;
+  --warn-soft: #fdf0e1;
+  --c4: #6b4fbb;
+  --c5: #1b7fa3;
+  --c6: #b23a6f;
+  --radius: 10px;
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 15px;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
   color-scheme: light;
+  -webkit-font-smoothing: antialiased;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1115;
-    --surface: #171a20;
-    --text: #e8eaee;
-    --muted: #8b93a3;
-    --border: #272b33;
-    --accent: #5b8cff;
-    --accent-soft: #1c2640;
-    --good: #4cc26b;
-    --bad: #ef6b6b;
-    --warn: #f59e4b;
-    --warn-soft: #3a2614;
+    --bg: #0d1312;
+    --surface: #141c1b;
+    --text: #e4ebea;
+    --muted: #8c9c99;
+    --border: #243230;
+    --accent: #3cbca6;
+    --accent-soft: #14302b;
+    --good: #5ccf83;
+    --bad: #f2766b;
+    --warn: #f0a54a;
+    --warn-soft: #33240f;
     --c4: #a78bfa;
-    --c5: #22d3ee;
-    --c6: #f472b6;
+    --c5: #4cc3e6;
+    --c6: #f07ab0;
     color-scheme: dark;
   }
 }

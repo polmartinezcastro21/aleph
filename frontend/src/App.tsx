@@ -9,6 +9,7 @@ import { Alerts } from './pages/Alerts'
 import { Analysis } from './pages/Analysis'
 import { Expenses } from './pages/Expenses'
 import { Funds } from './pages/Funds'
+import { Home } from './pages/Home'
 import { Lab } from './pages/Lab'
 import { Market } from './pages/Market'
 import { News } from './pages/News'
@@ -16,26 +17,44 @@ import { Planning } from './pages/Planning'
 import { Portfolios } from './pages/Portfolios'
 import { Tax } from './pages/Tax'
 
-const PAGES = {
-  analysis: 'Análisis',
-  funds: 'Fondos',
-  lab: 'Laboratorio',
-  news: 'Noticias',
-  market: 'Mercado',
-  portfolios: 'Carteras',
-  planning: 'Planificación',
-  tax: 'Fiscalidad',
-  expenses: 'Gastos',
-  alerts: 'Alertas',
-} as const
-type Page = keyof typeof PAGES
+// Secciones agrupadas: primero lo tuyo (tu dinero), después el mercado.
+const GROUPS = [
+  {
+    title: 'Mi dinero',
+    pages: {
+      home: 'Inicio',
+      portfolios: 'Carteras',
+      planning: 'Objetivos y plan',
+      expenses: 'Gastos',
+      tax: 'Impuestos',
+    },
+  },
+  {
+    title: 'Mercado',
+    pages: {
+      analysis: 'Empresas',
+      funds: 'Fondos',
+      market: 'Precios',
+      news: 'Noticias',
+      lab: 'Laboratorio',
+    },
+  },
+  { title: '', pages: { alerts: 'Alertas' } },
+] as const
+const PAGES = Object.assign({}, ...GROUPS.map((g) => g.pages)) as Record<Page, string>
+type Page =
+  | keyof (typeof GROUPS)[0]['pages']
+  | keyof (typeof GROUPS)[1]['pages']
+  | keyof (typeof GROUPS)[2]['pages']
+// Barra inferior del móvil: lo más usado y "Más" para el resto.
+const MOBILE: Page[] = ['home', 'portfolios', 'expenses', 'analysis']
 type Route = { page: Page; itemId: number | null }
 
 // La dirección guarda dónde estás (p. ej. #analysis/35 o #funds/31): así funcionan "atrás" y los enlaces.
 function parseHash(): Route {
   const [page, id] = window.location.hash.slice(1).split('/')
   return {
-    page: page in PAGES ? (page as Page) : 'analysis',
+    page: page in PAGES ? (page as Page) : 'home',
     itemId: id ? Number(id) : null,
   }
 }
@@ -115,30 +134,56 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
     window.scrollTo(0, 0)
   }
 
+  const [moreOpen, setMoreOpen] = useState(false)
+
+  const link = (p: Page) => (
+    <a
+      key={p}
+      href={`#${p}`}
+      className={p === route.page ? 'active' : ''}
+      aria-current={p === route.page ? 'page' : undefined}
+      onClick={() => setMoreOpen(false)}
+    >
+      {PAGES[p]}
+      {p === 'alerts' && unread > 0 && <span className="nav-badge">{unread}</span>}
+    </a>
+  )
+
   return (
-    <>
-      <header className="topbar">
-        <span className="brand">Cartera</span>
-        <nav>
-          {(Object.keys(PAGES) as Page[]).map((p) => (
-            <a key={p} href={`#${p}`} className={p === route.page ? 'active' : ''}>
-              {PAGES[p]}
-              {p === 'alerts' && unread > 0 && <span className="nav-badge">{unread}</span>}
-            </a>
+    <div className="shell">
+      <aside className="sidebar">
+        <a className="brand" href="#home">Cartera</a>
+        <nav aria-label="Secciones">
+          {GROUPS.map((g) => (
+            <div key={g.title || 'otros'} className="nav-group">
+              {g.title && <span className="nav-title">{g.title}</span>}
+              {(Object.keys(g.pages) as Page[]).map(link)}
+            </div>
           ))}
         </nav>
-        <span
-          className={`dot ${backendOk ? 'on' : backendOk === false ? 'off' : ''}`}
-          title={backendOk ? 'Conectado' : 'Sin conexión con el backend'}
-        />
-        <span className="user small muted" title={user.email ?? ''}>{user.name}</span>
+        <div className="sidebar-user">
+          <span
+            className={`dot ${backendOk ? 'on' : backendOk === false ? 'off' : ''}`}
+            title={backendOk ? 'Conectado' : 'Sin conexión con el backend'}
+          />
+          <span className="small" title={user.email ?? ''}>{user.name}</span>
+          <button className="link small" onClick={onLogout}>Salir</button>
+        </div>
+      </aside>
+
+      <header className="mobile-top">
+        <a className="brand" href="#home">Cartera</a>
+        <span className="muted small">{PAGES[route.page]}</span>
         <button className="link small" onClick={onLogout}>Salir</button>
       </header>
+
       <main className="app">
         {backendOk === false ? (
           <p className="banner bad">
             No se puede conectar con el backend. ¿Está arrancado? (scripts\iniciar.ps1)
           </p>
+        ) : route.page === 'home' ? (
+          <Home name={user.name} />
         ) : route.page === 'analysis' ? (
           <Analysis companyId={route.itemId} onOpen={(id) => go('analysis', id)} />
         ) : route.page === 'funds' ? (
@@ -161,8 +206,25 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           <Portfolios />
         )}
       </main>
+
+      <nav className="bottom-nav" aria-label="Secciones principales">
+        {MOBILE.map(link)}
+        <button className={`link ${moreOpen ? 'active' : ''}`} onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}>
+          Más{unread > 0 && <span className="nav-badge">{unread}</span>}
+        </button>
+      </nav>
+      {moreOpen && (
+        <div className="more-sheet" role="dialog" aria-label="Todas las secciones">
+          {GROUPS.map((g) => (
+            <div key={g.title || 'otros'} className="nav-group">
+              {g.title && <span className="nav-title">{g.title}</span>}
+              {(Object.keys(g.pages) as Page[]).filter((p) => !MOBILE.includes(p)).map(link)}
+            </div>
+          ))}
+        </div>
+      )}
       <Assistant />
-    </>
+    </div>
   )
 }
 
