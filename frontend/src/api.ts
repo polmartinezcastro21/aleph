@@ -75,6 +75,34 @@ export type NewTransfer = {
   to_price?: number
 }
 
+export type ImportPreviewRow = {
+  row: number
+  date: string | null
+  type: TransactionType | null
+  type_text: string
+  isin: string | null
+  name: string
+  quantity: number | null
+  price: number | null
+  fees: number
+  withholding: number
+  currency: string | null
+  instrument_id: number | null
+  instrument_name: string | null
+  status: 'new' | 'new_instrument' | 'duplicate' | 'skip'
+  message: string | null
+  pair: number | null
+}
+
+export type ImportPreview = {
+  columns: string[]
+  header_row: number | null
+  mapping: Record<string, number[]>
+  missing: string[]
+  field_labels: Record<string, string>
+  rows: ImportPreviewRow[]
+}
+
 export type Position = {
   instrument: { id: number; name: string; ticker: string; type: InstrumentType; currency: string }
   quantity: number
@@ -158,6 +186,23 @@ export const api = {
     request<Transaction[]>(`/api/portfolios/${id}/transfers`, {
       method: 'POST',
       body: JSON.stringify(body),
+    }),
+  importPreview: async (id: number, file: File, mapping?: Record<string, number[]>) => {
+    // Subida de archivo: sin Content-Type (el navegador pone el del formulario).
+    const form = new FormData()
+    form.append('file', file)
+    if (mapping) form.append('mapping', JSON.stringify(mapping))
+    const r = await fetch(`/api/portfolios/${id}/import/preview`, { method: 'POST', body: form })
+    if (!r.ok) {
+      const body = await r.json().catch(() => null)
+      throw new Error(typeof body?.detail === 'string' ? body.detail : `Error ${r.status}`)
+    }
+    return (await r.json()) as ImportPreview
+  },
+  importRows: (id: number, rows: object[]) =>
+    request<{ created: number; new_instruments: string[] }>(`/api/portfolios/${id}/import`, {
+      method: 'POST',
+      body: JSON.stringify({ rows }),
     }),
   deleteTransaction: (id: number, txId: number) =>
     request<void>(`/api/portfolios/${id}/transactions/${txId}`, { method: 'DELETE' }),

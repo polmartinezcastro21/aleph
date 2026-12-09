@@ -10,6 +10,7 @@ import {
   type Transaction,
   type TransactionType,
 } from '../api'
+import { ImportPanel } from '../components/ImportPanel'
 import { LineChart, type LineData } from '../components/LineChart'
 import { formatDate, formatPercent, formatPrice } from '../format'
 
@@ -78,7 +79,11 @@ export function Portfolios() {
           key={selected.id}
           portfolio={selected}
           instruments={instruments}
-          onChanged={() => loadPortfolios(selected.id)}
+          onChanged={() => {
+            loadPortfolios(selected.id)
+            // Una importación puede dar de alta valores nuevos.
+            api.instruments().then(setInstruments).catch(() => {})
+          }}
           onDeleted={() => loadPortfolios()}
         />
       )}
@@ -221,6 +226,7 @@ function PortfolioDetail({
         </div>
         <TransactionForm portfolio={portfolio} instruments={instruments} onAdded={afterChange} />
         <TransferForm portfolio={portfolio} instruments={instruments} onAdded={afterChange} />
+        <ImportPanel portfolio={portfolio} onImported={afterChange} />
         <TransactionsTable portfolio={portfolio} transactions={transactions} onDeleted={afterChange} />
       </section>
     </>

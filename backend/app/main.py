@@ -12,6 +12,7 @@ from app.api import (
     analysis,
     auth,
     funds,
+    imports,
     instruments,
     lab,
     news,
@@ -38,7 +39,10 @@ app.add_middleware(
 # Sin sesión iniciada solo responden el inicio de sesión y la comprobación de estado.
 app.include_router(auth.router)
 protected = [Depends(get_current_user)]
-for module in (instruments, portfolios, analysis, funds, lab, news, alerts, reports, planning, tax):
+ROUTERS = (
+    instruments, portfolios, imports, analysis, funds, lab, news, alerts, reports, planning, tax,
+)  # fmt: skip
+for module in ROUTERS:
     app.include_router(module.router, dependencies=protected)
 
 
