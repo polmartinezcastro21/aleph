@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # Base de datos de la demo publicada: si está, la actualización diaria le copia los datos
     # de mercado (Yahoo no deja descargarlos desde la nube). Solo en el .env de este PC.
     demo_database_url: str | None = None
+    # Inicio de sesión con Google: el "ID de cliente" de Google Cloud (no es secreto).
+    google_client_id: str | None = None
 
     @field_validator("database_url", "demo_database_url")
     @classmethod

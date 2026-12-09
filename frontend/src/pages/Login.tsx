@@ -1,8 +1,19 @@
+import { GoogleButton } from '../components/GoogleButton'
 import { useState, type FormEvent } from 'react'
 import { authApi, type AuthUser } from '../authApi'
 
 /** Pantalla de entrada. Con `setup`, es la primera vez: se crea la contraseña. */
-export function Login({ setup, demo = false, onDone }: { setup: boolean; demo?: boolean; onDone: (u: AuthUser) => void }) {
+export function Login({
+  setup,
+  demo = false,
+  googleClientId = null,
+  onDone,
+}: {
+  setup: boolean
+  demo?: boolean
+  googleClientId?: string | null
+  onDone: (u: AuthUser) => void
+}) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -85,6 +96,12 @@ export function Login({ setup, demo = false, onDone }: { setup: boolean; demo?: 
         )}
         {error && <p className="small bad">{error}</p>}
         <button type="submit" disabled={busy}>{busy ? '…' : setup ? 'Crear cuenta' : 'Entrar'}</button>
+        {googleClientId && (
+          <>
+            <p className="muted small login-or">o</p>
+            <GoogleButton clientId={googleClientId} onDone={onDone} onError={setError} />
+          </>
+        )}
       </form>
     </div>
   )

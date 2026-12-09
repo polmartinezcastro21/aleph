@@ -69,7 +69,7 @@ function App() {
   }
   if (!status) return <main className="app"><p className="muted">Cargando…</p></main>
   if (!status.user) {
-    return <Login setup={status.setup_required} demo={status.demo_mode} onDone={(user) => setStatus({ ...status, setup_required: false, user })} />
+    return <Login setup={status.setup_required} demo={status.demo_mode} googleClientId={status.google_client_id} onDone={(user) => setStatus({ ...status, setup_required: false, user })} />
   }
   return (
     <MainApp

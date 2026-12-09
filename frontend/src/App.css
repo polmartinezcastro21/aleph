@@ -1485,3 +1485,13 @@ a.button-link {
     bottom: 12px;
   }
 }
+
+.login-or {
+  text-align: center;
+  margin: 4px 0;
+}
+
+.google-button {
+  display: flex;
+  justify-content: center;
+}

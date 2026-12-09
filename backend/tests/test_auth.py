@@ -103,3 +103,28 @@ def test_demasiados_intentos(client, session):
     r = client.post("/api/auth/login", json={"email": "nadie@x.es", "password": "Algo-1234567"})
     assert r.status_code == 429
     auth.throttle.reset("testclient")
+
+
+@pytest.mark.real_auth
+def test_entrar_con_google(client, session, monkeypatch):
+    from app.api import auth as auth_api
+    from app.config import settings
+
+    assert client.post("/api/auth/google", json={"credential": "x" * 30}).status_code == 404
+    monkeypatch.setattr(settings, "google_client_id", "cliente.apps.googleusercontent.com")
+    assert client.get("/api/auth/status").json()["google_client_id"].startswith("cliente")
+
+    def fake_verify(credential):
+        if credential != "b" * 30:
+            raise ValueError("firma no válida")
+        return {"sub": "1234567890", "email": "Pol@Gmail.com", "email_verified": True,
+                "name": "Pol"}  # fmt: skip
+
+    monkeypatch.setattr(auth_api, "verify_google", fake_verify)
+    assert client.post("/api/auth/google", json={"credential": "a" * 30}).status_code == 401
+    r = client.post("/api/auth/google", json={"credential": "b" * 30})
+    assert r.status_code == 200, r.text
+    assert r.json()["email"] == "pol@gmail.com"
+    # Ya configurada: no se puede volver a "reclamar" la cuenta con la pantalla inicial.
+    assert client.get("/api/auth/status").json()["setup_required"] is False
+    assert client.get("/api/portfolios").status_code == 200

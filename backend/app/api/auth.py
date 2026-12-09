@@ -47,7 +47,10 @@ DEMO_EMAIL = "demo@cartera.local"
 def _setup_required(session) -> bool:
     if settings.demo_mode:  # en la demo nadie puede "quedarse" la cuenta
         return False
-    return not session.scalar(select(func.count()).where(User.password_hash.is_not(None)))
+    # Configurada = alguien tiene contraseña o ha entrado con Google.
+    return not session.scalar(
+        select(func.count()).where(User.password_hash.is_not(None) | User.google_sub.is_not(None))
+    )
 
 
 @router.get("/status")
@@ -57,6 +60,7 @@ def status(session: SessionDep, cartera_session: Annotated[str | None, Cookie()]
         "setup_required": _setup_required(session),
         "registration_open": settings.allow_registration and not settings.demo_mode,
         "demo_mode": settings.demo_mode,
+        "google_client_id": None if settings.demo_mode else settings.google_client_id,
         "user": _user_out(user) if user else None,
     }
 
@@ -77,6 +81,53 @@ def demo(response: Response, session: SessionDep) -> dict:
     user = session.scalar(select(User).where(User.email == DEMO_EMAIL))
     if user is None:
         raise HTTPException(503, "La demo aún no tiene datos (python -m app.cli demo)")
+    _set_cookie(response, auth.create_session(session, user))
+    return _user_out(user)
+
+
+class GoogleIn(BaseModel):
+    credential: str = Field(min_length=20, max_length=5000)
+
+
+def verify_google(credential: str) -> dict:
+    """Comprueba con las claves públicas de Google que el aviso de identidad es auténtico."""
+    from google.auth.transport import requests as google_requests
+    from google.oauth2 import id_token
+
+    return id_token.verify_oauth2_token(
+        credential, google_requests.Request(), settings.google_client_id
+    )
+
+
+@router.post("/google")
+def google(body: GoogleIn, response: Response, session: SessionDep) -> dict:
+    """Entrar con una cuenta de Google (Gmail)."""
+    if not settings.google_client_id or settings.demo_mode:
+        raise HTTPException(404, "El inicio de sesión con Google no está activado")
+    try:
+        info = verify_google(body.credential)
+    except ValueError as e:
+        raise HTTPException(401, "Google no ha confirmado la identidad") from e
+    if not info.get("email_verified"):
+        raise HTTPException(401, "El correo de Google no está verificado")
+    sub, email = str(info["sub"]), str(info["email"]).lower()
+    user = session.scalar(select(User).where(User.google_sub == sub)) or session.scalar(
+        select(User).where(func.lower(User.email) == email)
+    )
+    if user is None and _setup_required(session):
+        # Primera vez en esta app: la cuenta de Google se queda con el usuario que ya existe
+        # (con sus carteras) o, si no hay ninguno, se crea.
+        user = session.scalar(select(User).order_by(User.id).limit(1)) or User(name="")
+        session.add(user)
+    if user is None:
+        if not settings.allow_registration:
+            raise HTTPException(403, "Esa cuenta de Google no tiene acceso a esta app")
+        user = User(name=info.get("name") or email.split("@")[0])
+        session.add(user)
+    user.google_sub = sub
+    user.email = user.email or email
+    user.name = user.name or info.get("name") or email.split("@")[0]
+    session.commit()
     _set_cookie(response, auth.create_session(session, user))
     return _user_out(user)
 

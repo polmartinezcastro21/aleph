@@ -60,6 +60,8 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # Huella de la contraseña (scrypt). Nunca se guarda la contraseña en sí.
     password_hash: Mapped[str | None] = mapped_column(String(300))
+    # Identificador de la cuenta de Google (si entra con Google). No es secreto.
+    google_sub: Mapped[str | None] = mapped_column(String(64), unique=True)
 
     portfolios: Mapped[list["Portfolio"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
