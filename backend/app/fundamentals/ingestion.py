@@ -42,7 +42,7 @@ def load_universe(session: Session, provider: FundamentalsProvider, code: str) -
                 data_source=provider.name,
                 ticker=e.ticker,
                 name=e.name,
-                currency="EUR",
+                currency=e.currency,
             )
             session.add(inst)
             session.flush()

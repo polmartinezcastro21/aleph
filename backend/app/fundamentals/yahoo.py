@@ -21,7 +21,37 @@ UNIVERSES = {
         "and",
         [yf.EquityQuery("eq", ["region", "es"]), yf.EquityQuery("is-in", ["exchange", "MCE"])],
     ),
+    # Las mayores de EE. UU. (más de 150.000 millones de dólares), en NYSE y Nasdaq.
+    "us": yf.EquityQuery(
+        "and",
+        [
+            yf.EquityQuery("eq", ["region", "us"]),
+            yf.EquityQuery("is-in", ["exchange", "NMS", "NYQ"]),
+            yf.EquityQuery("gt", ["intradaymarketcap", 150e9]),
+        ],
+    ),
 }
+
+# Europa: el buscador de Yahoo mezcla empresas extranjeras que también cotizan en bolsas
+# europeas (Apple en Viena...), así que se usa la lista del Euro Stoxx 50, las 50 mayores de la
+# zona euro. Su composición cambia poco; revisarla de vez en cuando.
+EURO_STOXX_50 = {
+    "ADS.DE": "adidas", "ADYEN.AS": "Adyen", "AD.AS": "Ahold Delhaize",
+    "AI.PA": "Air Liquide", "AIR.PA": "Airbus", "ALV.DE": "Allianz",
+    "ABI.BR": "AB InBev", "ARGX.BR": "argenx", "ASML.AS": "ASML", "CS.PA": "AXA",
+    "BAS.DE": "BASF", "BAYN.DE": "Bayer", "SAN.MC": "Banco Santander", "BBVA.MC": "BBVA",
+    "BMW.DE": "BMW", "BNP.PA": "BNP Paribas", "DB1.DE": "Deutsche Börse",
+    "DBK.DE": "Deutsche Bank", "DHL.DE": "DHL Group", "DTE.DE": "Deutsche Telekom",
+    "ENEL.MI": "Enel", "ENI.MI": "Eni", "EL.PA": "EssilorLuxottica", "RACE.MI": "Ferrari",
+    "IBE.MC": "Iberdrola", "ITX.MC": "Inditex", "IFX.DE": "Infineon", "INGA.AS": "ING",
+    "ISP.MI": "Intesa Sanpaolo", "OR.PA": "L'Oréal", "MC.PA": "LVMH",
+    "MBG.DE": "Mercedes-Benz", "MUV2.DE": "Munich Re", "NDA-FI.HE": "Nordea",
+    "PRX.AS": "Prosus", "RMS.PA": "Hermès", "RHM.DE": "Rheinmetall", "SAF.PA": "Safran",
+    "SAN.PA": "Sanofi", "SAP.DE": "SAP", "SU.PA": "Schneider Electric", "SIE.DE": "Siemens",
+    "ENR.DE": "Siemens Energy", "SGO.PA": "Saint-Gobain", "STLAM.MI": "Stellantis",
+    "TTE.PA": "TotalEnergies", "UCG.MI": "UniCredit", "DG.PA": "Vinci",
+    "VOW3.DE": "Volkswagen", "WKL.AS": "Wolters Kluwer",
+}  # fmt: skip
 
 # Derechos de suscripción (temporales) y otras clases que no son la acción ordinaria.
 EXCLUDED_TICKER = re.compile(r"-(D|P)\.MC$")
@@ -89,8 +119,10 @@ class YahooFundamentals:
     name = "yahoo"
 
     def universe(self, code: str) -> list[UniverseEntry]:
+        if code == "eu":
+            return [UniverseEntry(t, n, None, "EUR") for t, n in EURO_STOXX_50.items()]
         query = UNIVERSES[code]
-        entries, offset = [], 0
+        entries, offset, names = [], 0, set()
         while True:
             page = yf.screen(query, size=250, offset=offset, sortField="intradaymarketcap")
             quotes = page.get("quotes", [])
@@ -99,9 +131,11 @@ class YahooFundamentals:
                 cap = _number(q.get("marketCap"))
                 if q.get("quoteType") != "EQUITY" or EXCLUDED_TICKER.search(ticker) or not cap:
                     continue
-                entries.append(
-                    UniverseEntry(ticker, q.get("longName") or q.get("shortName") or ticker, cap)
-                )
+                name = q.get("longName") or q.get("shortName") or ticker
+                if name in names:  # otra clase de acciones de la misma empresa (GOOG y GOOGL)
+                    continue
+                names.add(name)
+                entries.append(UniverseEntry(ticker, name, cap, q.get("currency") or "EUR"))
             if len(quotes) < 250:
                 return entries
             offset += 250

@@ -83,11 +83,12 @@ def momentum(
     session: SessionDep,
     lookback: int = Query(12, ge=3, le=24),
     universe: str = "es",
+    cost: float = Query(0.0, ge=0, le=0.02),
 ) -> dict:
     """¿Las acciones que más han subido siguen subiendo? (bolsa española)"""
 
     def run():
         stocks = service.monthly_closes(session, universe)
-        return ex.momentum_backtest(stocks, lookback=lookback)
+        return ex.momentum_backtest(stocks, lookback=lookback, cost=cost)
 
-    return service.cached(("momentum", universe, lookback), run)
+    return service.cached(("momentum", universe, lookback, cost), run)

@@ -12,6 +12,7 @@ class UniverseEntry:
     ticker: str
     name: str
     market_cap: float | None
+    currency: str = "EUR"
 
 
 @dataclass(frozen=True)

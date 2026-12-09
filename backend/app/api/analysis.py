@@ -60,6 +60,7 @@ def _row(a: service.CompanyAnalysis) -> dict:
         "industry": p.industry if p else None,
         "country": p.country if p else None,
         "price": float(s.price) if s and s.price is not None else None,
+        "currency": a.instrument.currency or "EUR",
         "metrics": {m: _num(a.metrics.get(m)) for m in SCREENER_METRICS},
         "piotroski": a.piotroski.score,
         "altman": _num(a.altman.score),

@@ -252,18 +252,19 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
         m = _market_data(snap)
         sector = prof.sector if prof else None
 
-        # Las cuentas pueden estar en otra moneda (p. ej. reales brasileños) y el precio en
-        # euros: hay que convertirlas antes de mezclarlas, o los ratios salen absurdos.
+        # Las cuentas pueden estar en otra moneda que la cotización (p. ej. reales brasileños y
+        # precio en euros): hay que pasarlas a la moneda del precio, o los ratios salen absurdos.
         currency = prof.financial_currency if prof else None
+        quote = (inst.currency or "EUR").upper()
         currency_note = None
         # Para los beneficios retenidos (Altman Z) se usa el informe oficial si lo hay: Yahoo
         # suele dejar fuera las reservas de las empresas españolas.
         f_best = with_official_retained_earnings(f, official[inst.id])
         f_eur = f_best
-        if currency and currency != "EUR":
-            if currency in rates:
-                f_eur = f_best.converted(rates[currency])
-                currency_note = f"Cuentas en {currency}, convertidas a euros al cambio actual"
+        if currency and currency != quote:
+            if currency in rates and quote in rates:
+                f_eur = f_best.converted(rates[currency] / rates[quote])
+                currency_note = f"Cuentas en {currency}, convertidas a {quote} al cambio actual"
             else:
                 m = replace(m, market_cap=None)  # sin cambio, no se calculan ratios de valoración
                 currency_note = f"Cuentas en {currency} sin tipo de cambio: no hay valoración"

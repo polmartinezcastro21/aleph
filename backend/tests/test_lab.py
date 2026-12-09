@@ -101,3 +101,16 @@ def test_momento():
     assert r["months"] > 20
     assert r["annual_top"] > r["annual_all"] > r["annual_bottom"]
     assert r["top_beats_bottom"] == 1.0
+
+
+def test_momento_con_costes():
+    stocks = {}
+    for k in range(30):
+        growth = 0.002 * k
+        stocks[k] = diaria(date(2015, 1, 1), 365 * 4, lambda i, g=growth: 100 * (1 + g) ** (i / 30))
+    sin = momentum_backtest(stocks, min_stocks=20)
+    con = momentum_backtest(stocks, min_stocks=20, cost=0.01)
+    # Siempre son las mismas acciones: solo se paga la primera compra.
+    assert con["avg_turnover"] < 0.1
+    assert con["annual_top"] < sin["annual_top"]
+    assert con["annual_top"] == pytest.approx(sin["annual_top"], abs=0.03)

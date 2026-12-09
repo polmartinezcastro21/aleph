@@ -351,7 +351,8 @@ function SeasonalityExperiment({ indexId }: { indexId: number }) {
 
 function MomentumExperiment() {
   const [lookback, setLookback] = useState(12)
-  const { data, error } = useLoad<MomentumResult>(() => labApi.momentum(lookback), [lookback])
+  const [cost, setCost] = useState(0.0025)
+  const { data, error } = useLoad<MomentumResult>(() => labApi.momentum(lookback, cost), [lookback, cost])
   const v = tVerdict(data?.t_stat)
   return (
     <Experiment n={5} title="Momento en la bolsa española" question="¿Las acciones que más han subido siguen subiendo? Cada mes se «compra» el 20 % que más subió y se compara con el 20 % que menos.">
@@ -361,12 +362,20 @@ function MomentumExperiment() {
             {[3, 6, 12].map((m) => <option key={m} value={m}>{m} meses</option>)}
           </select>
         </label>
+        <label className="small">Coste de cada compra o venta{' '}
+          <select value={cost} onChange={(e) => setCost(Number(e.target.value))}>
+            <option value={0}>sin costes</option>
+            <option value={0.001}>0,1 % (bróker barato, empresas grandes)</option>
+            <option value={0.0025}>0,25 % (lo habitual)</option>
+            <option value={0.005}>0,5 % (empresas pequeñas)</option>
+          </select>
+        </label>
       </div>
       {error && <p className="bad small">{error}</p>}
       {!data ? <p className="muted">Calculando (son muchas acciones)…</p> : (
         <>
           <div className="kpis">
-            <div className="kpi"><span className="muted small">Las que más subieron</span><span className={`kpi-value ${sign(data.annual_top)}`}>{pct(data.annual_top)}</span><span className="muted small">al año</span></div>
+            <div className="kpi"><span className="muted small">Las que más subieron{data.cost > 0 ? ' (con costes)' : ''}</span><span className={`kpi-value ${sign(data.annual_top)}`}>{pct(data.annual_top)}</span><span className="muted small">al año{data.avg_turnover !== null ? `; cambia el ${pct(data.avg_turnover, 0)} del grupo cada mes` : ''}</span></div>
             <div className="kpi"><span className="muted small">Todas</span><span className={`kpi-value ${sign(data.annual_all)}`}>{pct(data.annual_all)}</span><span className="muted small">al año</span></div>
             <div className="kpi"><span className="muted small">Las que menos subieron</span><span className={`kpi-value ${sign(data.annual_bottom)}`}>{pct(data.annual_bottom)}</span><span className="muted small">al año</span></div>
             <div className="kpi"><span className="muted small">Meses en que ganó el primer grupo</span><span className="kpi-value">{pct(data.top_beats_bottom, 0)}</span><span className="muted small">de {data.months} meses</span></div>
@@ -383,7 +392,7 @@ function MomentumExperiment() {
             <b>Por qué no hay que creérselo al pie de la letra:</b>
             <ul>
               <li><b>Sesgo de supervivencia:</b> solo están las empresas que cotizan hoy. Las que quebraron o dejaron la bolsa no aparecen, y eso hace que el pasado parezca mejor.</li>
-              <li><b>Sin costes:</b> esta estrategia compra y vende cada mes. Comisiones, diferencias entre precio de compra y de venta e impuestos se comerían buena parte.</li>
+              <li><b>Costes:</b> esta estrategia compra y vende cada mes; arriba puedes ver cuánto le quitan las comisiones. Faltan los impuestos: cada venta con ganancias tributa (19-30 %), y eso reduce aún más el resultado frente a comprar y mantener un indexado.</li>
               <li><b>Empresas pequeñas:</b> en muchas, comprar o vender al precio de cierre no es realista.</li>
               <li>El "efecto momento" sí está documentado en bolsas de todo el mundo, pero con diferencias mucho más pequeñas que las de esta prueba.</li>
             </ul>

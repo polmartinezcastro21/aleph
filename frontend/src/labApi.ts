@@ -65,6 +65,8 @@ export type MomentumResult = {
   annual_bottom: number | null
   annual_all: number | null
   top_beats_bottom: number | null
+  cost: number
+  avg_turnover: number | null
   t_stat: number | null
   ci90_monthly_spread: [number, number] | null
   curves: { date: string; top: number; bottom: number; all: number }[]
@@ -107,6 +109,7 @@ export const labApi = {
   lumpDca: (id: number, spread: number, horizon: number) =>
     get<LumpResult>(`/api/lab/lump-dca?index_id=${id}&spread_months=${spread}&horizon_years=${horizon}`),
   seasonality: (id: number) => get<SeasonalityResult>(`/api/lab/seasonality?index_id=${id}`),
-  momentum: (lookback: number) => get<MomentumResult>(`/api/lab/momentum?lookback=${lookback}`),
+  momentum: (lookback: number, cost = 0) =>
+    get<MomentumResult>(`/api/lab/momentum?lookback=${lookback}&cost=${cost}`),
   scores: () => get<ScoresResult>('/api/lab/scores'),
 }

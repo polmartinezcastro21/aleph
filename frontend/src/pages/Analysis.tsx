@@ -8,8 +8,7 @@ import {
   totalScore,
   type Definitions,
   type FactorKey,
-  type ScreenerRow,
-} from '../analysisApi'
+  type ScreenerRow, UNIVERSES, type Universe } from '../analysisApi'
 import { Company } from './Company'
 
 const DEFAULT_WEIGHTS: Record<FactorKey, number> = {
@@ -44,6 +43,17 @@ const COLUMNS: { key: string; label: string; metric?: string }[] = [
   { key: 'return_12m', label: '12 meses', metric: 'return_12m' },
 ]
 
+const UNIVERSE_KEY = 'cartera.universe'
+function loadUniverse(): Universe {
+  try {
+    const v = localStorage.getItem(UNIVERSE_KEY)
+    if (v === 'es' || v === 'eu' || v === 'us') return v
+  } catch {
+    /* sin almacenamiento */
+  }
+  return 'es'
+}
+
 export function Analysis({ companyId, onOpen }: { companyId: number | null; onOpen: (id: number | null) => void }) {
   const [rows, setRows] = useState<ScreenerRow[]>([])
   const [defs, setDefs] = useState<Definitions | null>(null)
@@ -56,16 +66,23 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'score', desc: true })
   const [showWeights, setShowWeights] = useState(false)
   const [hideAlerts, setHideAlerts] = useState(false)
+  const [universe, setUniverse] = useState<Universe>(loadUniverse)
 
   useEffect(() => {
-    Promise.all([analysisApi.screener(), analysisApi.definitions()])
+    Promise.all([analysisApi.screener(universe), analysisApi.definitions()])
       .then(([r, d]) => {
         setRows(r)
         setDefs(d)
+        setError(null)
       })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false))
-  }, [])
+    try {
+      localStorage.setItem(UNIVERSE_KEY, universe)
+    } catch {
+      /* sin almacenamiento: no se recuerda el mercado elegido */
+    }
+  }, [universe])
 
   useEffect(() => {
     try {
@@ -110,7 +127,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
   }, [rows, search, sector, minQuality, hideAlerts, weights, sort])
 
   if (companyId !== null) {
-    return <Company id={companyId} defs={defs} weights={weights} onBack={() => onOpen(null)} />
+    return <Company id={companyId} universe={universe} defs={defs} weights={weights} onBack={() => onOpen(null)} />
   }
 
   const header = (key: SortKey, label: string, num = true, title?: string) => (
@@ -129,7 +146,14 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>Buscador de empresas · Bolsa española</h2>
+            <h2>
+              Buscador de empresas:{' '}
+              <select value={universe} onChange={(e) => { setSector(''); setUniverse(e.target.value as Universe) }} aria-label="Mercado">
+                {(Object.keys(UNIVERSES) as Universe[]).map((u) => (
+                  <option key={u} value={u}>{UNIVERSES[u]}</option>
+                ))}
+              </select>
+            </h2>
             <p className="muted small">
               {visible.length} de {rows.length} empresas. Las puntuaciones son percentiles (0–100) frente
               al resto: 80 significa "mejor que el 80 % de las empresas". No son recomendaciones.

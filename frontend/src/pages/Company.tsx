@@ -10,8 +10,7 @@ import {
   type CompanyDetail,
   type Definitions,
   type FactorKey,
-  type ScoreDetail,
-} from '../analysisApi'
+  type ScoreDetail, type Universe } from '../analysisApi'
 import { FollowButton } from '../components/FollowButton'
 import { NewsList } from '../components/NewsList'
 import { PriceChart } from '../components/PriceChart'
@@ -28,13 +27,17 @@ const GROUPS: { title: string; metrics: string[] }[] = [
   { title: 'Comportamiento del precio', metrics: ['return_6m', 'return_12m', 'volatility_1y', 'max_drawdown_5y'] },
 ]
 
+const currencySymbol = (c: string) => (c === 'USD' ? '$' : c === 'EUR' ? '€' : c)
+
 export function Company({
   id,
+  universe,
   defs,
   weights,
   onBack,
 }: {
   id: number
+  universe: Universe
   defs: Definitions | null
   weights: Record<FactorKey, number>
   onBack: () => void
@@ -44,7 +47,7 @@ export function Company({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    analysisApi.company(id).then(setC).catch((e: Error) => setError(e.message))
+    analysisApi.company(id, universe).then(setC).catch((e: Error) => setError(e.message))
     api.prices(id).then(setPrices).catch(() => setPrices([]))
   }, [id])
 
@@ -59,7 +62,8 @@ export function Company({
   if (!c || !defs) return <p className="muted">Cargando ficha…</p>
 
   const score = totalScore(c.factors, weights)
-  const m = (key: string) => formatMetric(c.metrics[key], defs.metrics[key]?.format ?? 'num')
+  const m = (key: string) => formatMetric(c.metrics[key], defs.metrics[key]?.format ?? 'num', c.currency)
+  const sym = currencySymbol(c.currency)
 
   return (
     <div className="stack">
@@ -79,7 +83,7 @@ export function Company({
             </p>
           </div>
           <div className="chart-summary">
-            <span className="big">{c.price !== null ? formatMetric(c.price, 'num') + ' €' : '—'}</span>
+            <span className="big">{c.price !== null ? `${formatMetric(c.price, 'num')} ${sym}` : '—'}</span>
             <span className="muted small">Capitalización {m('market_cap')}</span>
             <span className="small">Riesgo <RiskBadge vol={c.metrics['volatility_1y'] as number | null} /></span>
           </div>
@@ -242,6 +246,7 @@ function ScoreCard({ title, subtitle, detail, display }: { title: string; subtit
 }
 
 function AnalystsCard({ c }: { c: CompanyDetail }) {
+  const sym = currencySymbol(c.currency)
   const a = c.analysts
   const last = c.analyst_history.at(-1)
   return (
@@ -266,7 +271,7 @@ function AnalystsCard({ c }: { c: CompanyDetail }) {
             </div>
             <div className="kpi">
               <span className="muted small">Precio objetivo medio</span>
-              <span className="kpi-value">{last?.target_mean !== null && last?.target_mean !== undefined ? `${formatMetric(last.target_mean, 'num')} €` : '—'}</span>
+              <span className="kpi-value">{last?.target_mean !== null && last?.target_mean !== undefined ? `${formatMetric(last.target_mean, 'num')} ${sym}` : '—'}</span>
               <span className={`small ${(a.upside ?? 0) >= 0 ? 'good' : 'bad'}`}>
                 {a.upside !== null && `${formatMetric(a.upside, 'pct')} desde el precio actual`}
               </span>
@@ -275,7 +280,7 @@ function AnalystsCard({ c }: { c: CompanyDetail }) {
               <span className="muted small">Rango de objetivos</span>
               <span className="kpi-value">
                 {last?.target_low != null && last?.target_high != null
-                  ? `${formatMetric(last.target_low, 'num')}–${formatMetric(last.target_high, 'num')} €`
+                  ? `${formatMetric(last.target_low, 'num')}–${formatMetric(last.target_high, 'num')} ${sym}`
                   : '—'}
               </span>
               <span className="muted small">

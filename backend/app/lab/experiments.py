@@ -280,36 +280,47 @@ def momentum_backtest(
     skip: int = 1,
     quantile: float = 0.2,
     min_stocks: int = 20,
+    cost: float = 0.0,
 ) -> dict:
     """Cada mes: comprar el 20 % de acciones que más subieron en los últimos 12 meses (sin
     contar el último) y comparar el mes siguiente con el 20 % que menos subió.
 
     Sesgo de supervivencia: solo tenemos las empresas que cotizan HOY. Las que quebraron o
     dejaron de cotizar no están, y eso hace que el pasado parezca mejor de lo que fue.
+
+    `cost` es lo que cuesta cada compra o venta (comisión + diferencia entre precio de compra y
+    de venta), p. ej. 0,0025 = 0,25 %. Cada mes se cambia parte del grupo: se paga al vender
+    las que salen y al comprar las que entran.
     """
     monthly = {
         k: dict(((d.year, d.month), p) for d, p in Prices(s).month_ends())
         for k, s in stocks.items()
     }
     all_months = sorted({m for prices in monthly.values() for m in prices})
-    top, bottom, everyone, dates, sizes = [], [], [], [], []
+    top, bottom, everyone, dates, sizes, turnovers = [], [], [], [], [], []
+    held: set = set()
     for i in range(lookback, len(all_months) - 1):
         t, nxt = all_months[i], all_months[i + 1]
         start, last = all_months[i - lookback], all_months[i - skip]
         scored = []
-        for p in monthly.values():
+        for key, p in monthly.items():
             if all(m in p for m in (start, last, t, nxt)):
                 fwd = p[nxt] / p[t] - 1
                 if abs(fwd) > 3:  # +300 % en un mes: casi seguro un error de datos
                     continue
-                scored.append((p[last] / p[start] - 1, fwd))
+                scored.append((p[last] / p[start] - 1, fwd, key))
         if len(scored) < min_stocks:
             continue
         scored.sort(key=lambda x: x[0])
         n = max(1, int(len(scored) * quantile))
-        bottom.append(statistics.fmean(f for _, f in scored[:n]))
-        top.append(statistics.fmean(f for _, f in scored[-n:]))
-        everyone.append(statistics.fmean(f for _, f in scored))
+        bottom.append(statistics.fmean(f for _, f, _ in scored[:n]))
+        new = {k for _, _, k in scored[-n:]}
+        # Parte del grupo que hay que cambiar este mes (la primera vez, comprarlo todo).
+        turnover = 1.0 if not held else 1 - len(new & held) / n
+        held = new
+        turnovers.append(turnover)
+        top.append(statistics.fmean(f for _, f, _ in scored[-n:]) - 2 * turnover * cost)
+        everyone.append(statistics.fmean(f for _, f, _ in scored))
         dates.append(date(nxt[0], nxt[1], 1))
         sizes.append(len(scored))
 
@@ -332,6 +343,8 @@ def momentum_backtest(
         "annual_bottom": annual(bottom),
         "annual_all": annual(everyone),
         "top_beats_bottom": sum(s > 0 for s in spread) / len(spread) if spread else None,
+        "cost": cost,
+        "avg_turnover": statistics.fmean(turnovers) if turnovers else None,
         "t_stat": t_stat(spread),
         "ci90_monthly_spread": bootstrap_ci(spread),
         "curves": curves,

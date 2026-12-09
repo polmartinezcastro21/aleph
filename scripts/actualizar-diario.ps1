@@ -37,6 +37,15 @@ try {
     # 4. Informes anuales oficiales (segunda fuente). Solo descarga los que sean nuevos.
     uv run python -m app.cli esef es
 
+    # 4b. Europa y EE. UU.: una vez por semana (sábados), para no saturar la fuente.
+    if ((Get-Date).DayOfWeek -eq 'Saturday') {
+        uv run python -m app.cli universe eu
+        uv run python -m app.cli fundamentals eu --prices
+        uv run python -m app.cli universe us
+        uv run python -m app.cli fundamentals us --prices
+        uv run python -m app.cli fx
+    }
+
     # 5. Fondos y ETFs: composición, comisiones de la fuente y tipo del BCE
     uv run python -m app.cli funds
 

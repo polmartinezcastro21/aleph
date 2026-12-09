@@ -25,6 +25,7 @@ export type ScreenerRow = {
   industry: string | null
   country: string | null
   price: number | null
+  currency: string
   metrics: Record<string, number | null>
   piotroski: number | null
   altman: number | null
@@ -115,11 +116,19 @@ async function get<T>(path: string): Promise<T> {
   return r.json()
 }
 
+export type Universe = 'es' | 'eu' | 'us'
+export const UNIVERSES: Record<Universe, string> = {
+  es: 'Bolsa española',
+  eu: 'Europa (Euro Stoxx 50)',
+  us: 'EE. UU. (las mayores)',
+}
+
 export const analysisApi = {
   definitions: () => get<Definitions>('/api/analysis/definitions'),
-  screener: (refresh = false) =>
-    get<ScreenerRow[]>(`/api/analysis/screener?universe=es${refresh ? '&refresh=true' : ''}`),
-  company: (id: number) => get<CompanyDetail>(`/api/analysis/companies/${id}?universe=es`),
+  screener: (universe: Universe, refresh = false) =>
+    get<ScreenerRow[]>(`/api/analysis/screener?universe=${universe}${refresh ? '&refresh=true' : ''}`),
+  company: (id: number, universe: Universe) =>
+    get<CompanyDetail>(`/api/analysis/companies/${id}?universe=${universe}`),
 }
 
 export const FACTOR_ORDER: FactorKey[] = ['value', 'quality', 'growth', 'solvency', 'momentum', 'stability']
@@ -166,7 +175,7 @@ export function totalScore(
   return w > 0 ? sum / w : null
 }
 
-export function formatMetric(value: number | null | undefined, format: MetricFormat): string {
+export function formatMetric(value: number | null | undefined, format: MetricFormat, currency = 'EUR'): string {
   if (value === null || value === undefined) return '—'
   switch (format) {
     case 'pct':
@@ -176,7 +185,7 @@ export function formatMetric(value: number | null | undefined, format: MetricFor
     case 'eur':
       return new Intl.NumberFormat('es-ES', {
         style: 'currency',
-        currency: 'EUR',
+        currency,
         notation: 'compact',
         maximumFractionDigits: 1,
       }).format(value)

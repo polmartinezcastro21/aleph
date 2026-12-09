@@ -106,6 +106,7 @@ def cmd_fundamentals(args: argparse.Namespace) -> int:
 def cmd_fx(_: argparse.Namespace) -> int:
     with SessionLocal() as session:
         currencies = set(session.scalars(select(CompanyProfile.financial_currency).distinct()))
+        currencies |= set(session.scalars(select(Instrument.currency).distinct()))
         print(f"Tipos de cambio descargados: {update_fx(session, currencies)}")
     return 0
 
