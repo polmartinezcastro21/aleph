@@ -116,14 +116,17 @@ function Experiment({ n, title, question, children }: { n: number; title: string
 }
 
 function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
-  const [data, setData] = useState<T | null>(null)
+  // El resultado se guarda con los parámetros que lo pidieron; si han cambiado, está cargando.
+  const key = JSON.stringify(deps)
+  const [loaded, setLoaded] = useState<{ key: string; data: T } | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    setData(null)
-    load().then(setData).catch((e: Error) => setError(e.message))
+    load()
+      .then((data) => setLoaded({ key, data }))
+      .catch((e: Error) => setError(e.message))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
-  return { data, error }
+  }, [key])
+  return { data: loaded?.key === key ? loaded.data : null, error }
 }
 
 function DrawdownExperiment({ indexId }: { indexId: number }) {

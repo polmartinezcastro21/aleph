@@ -12,7 +12,7 @@ const pct = (v: number | null | undefined, digits = 1) =>
 
 const sign = (v: number | null | undefined) => (v === null || v === undefined ? '' : v >= 0 ? 'good' : 'bad')
 
-export const SERIES_COLORS = ['--accent', '--warn', '--good', '--c4', '--c5', '--c6', '--bad', '--muted']
+const SERIES_COLORS = ['--accent', '--warn', '--good', '--c4', '--c5', '--c6', '--bad', '--muted']
 
 export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: number | null) => void }) {
   const [rows, setRows] = useState<FundRow[]>([])
@@ -28,10 +28,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
   }, [])
 
   useEffect(() => {
-    if (selected.length < 2) {
-      setComparison(null)
-      return
-    }
+    if (selected.length < 2) return
     fundsApi.compare(selected).then(setComparison).catch((e: Error) => setError(e.message))
   }, [selected])
 

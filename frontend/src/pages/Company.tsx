@@ -27,6 +27,12 @@ const GROUPS: { title: string; metrics: string[] }[] = [
   { title: 'Comportamiento del precio', metrics: ['return_6m', 'return_12m', 'volatility_1y', 'max_drawdown_5y'] },
 ]
 
+const FIVE_YEARS_AGO = (() => {
+  const d = new Date()
+  d.setFullYear(d.getFullYear() - 5)
+  return d.toISOString().slice(0, 10)
+})()
+
 const currencySymbol = (c: string) => (c === 'USD' ? '$' : c === 'EUR' ? '€' : c)
 
 export function Company({
@@ -49,12 +55,10 @@ export function Company({
   useEffect(() => {
     analysisApi.company(id, universe).then(setC).catch((e: Error) => setError(e.message))
     api.prices(id).then(setPrices).catch(() => setPrices([]))
-  }, [id])
+  }, [id, universe])
 
   const chartData = useMemo(() => {
-    const from = new Date()
-    from.setFullYear(from.getFullYear() - 5)
-    const cut = from.toISOString().slice(0, 10)
+    const cut = FIVE_YEARS_AGO
     return prices.filter((p) => p.date >= cut).map((p) => ({ time: p.date, value: Number(p.close) }))
   }, [prices])
 

@@ -8,7 +8,10 @@ import { goalsApi, type Goal } from '../planningApi'
 
 const eur = formatMoney
 const sign = (n: number) => (n > 0 ? 'good' : n < 0 ? 'bad' : '')
-const THIS_MONTH = new Date().toISOString().slice(0, 7)
+// La fecha se lee una vez al abrir la app (no en cada repintado).
+const NOW = new Date()
+const THIS_MONTH = NOW.toISOString().slice(0, 7)
+const HOUR = NOW.getHours()
 
 type Holding = { portfolio: Portfolio; summary: Summary }
 
@@ -40,8 +43,7 @@ export function Home({ name }: { name: string }) {
   const invested = holdings?.reduce((s, h) => s + h.summary.invested, 0) ?? 0
   const gain = total - invested
   const main = holdings?.slice().sort((a, b) => b.summary.value - a.summary.value)[0]
-  const hour = new Date().getHours()
-  const hello = hour < 14 ? 'Buenos días' : hour < 21 ? 'Buenas tardes' : 'Buenas noches'
+  const hello = HOUR < 14 ? 'Buenos días' : HOUR < 21 ? 'Buenas tardes' : 'Buenas noches'
 
   return (
     <div className="stack home">
@@ -136,7 +138,7 @@ export function Home({ name }: { name: string }) {
         </a>
 
         <a className="home-card" href="#tax">
-          <h2>Impuestos {new Date().getFullYear()}</h2>
+          <h2>Impuestos {NOW.getFullYear()}</h2>
           <p className="muted small">Ventas, dividendos y cuánto pagarías. Simula una venta antes de hacerla.</p>
         </a>
       </div>

@@ -28,16 +28,18 @@ export function Market() {
   const [range, setRange] = useState<RangeLabel>('1A')
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    try {
-      const list = await api.instruments()
-      setInstruments(list)
-      setSelectedId((id) => id ?? list[0]?.id ?? null)
-      setError(null)
-    } catch (e) {
-      setError((e as Error).message)
-    }
-  }, [])
+  const load = useCallback(
+    () =>
+      api
+        .instruments()
+        .then((list) => {
+          setInstruments(list)
+          setSelectedId((id) => id ?? list[0]?.id ?? null)
+          setError(null)
+        })
+        .catch((e: Error) => setError(e.message)),
+    [],
+  )
 
   useEffect(() => {
     load()

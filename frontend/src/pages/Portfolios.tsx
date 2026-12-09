@@ -30,15 +30,15 @@ export function Portfolios() {
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const loadPortfolios = useCallback(async (select?: number) => {
-    try {
-      const list = await api.portfolios()
-      setPortfolios(list)
-      setSelectedId((id) => select ?? (list.some((p) => p.id === id) ? id : list[0]?.id ?? null))
-    } catch (e) {
-      setError((e as Error).message)
-    }
-  }, [])
+  const loadPortfolios = useCallback((select?: number) =>
+    api
+      .portfolios()
+      .then((list) => {
+        setPortfolios(list)
+        setSelectedId((id) => select ?? (list.some((p) => p.id === id) ? id : list[0]?.id ?? null))
+      })
+      .catch((e: Error) => setError(e.message)),
+  [])
 
   useEffect(() => {
     loadPortfolios()
@@ -151,16 +151,17 @@ function PortfolioDetail({
       : chosenBenchmark
   const [error, setError] = useState<string | null>(null)
 
-  const reload = useCallback(async () => {
-    try {
-      const [s, t] = await Promise.all([api.summary(portfolio.id), api.transactions(portfolio.id)])
-      setSummary(s)
-      setTransactions(t)
-      setError(null)
-    } catch (e) {
-      setError((e as Error).message)
-    }
-  }, [portfolio.id])
+  const reload = useCallback(
+    () =>
+      Promise.all([api.summary(portfolio.id), api.transactions(portfolio.id)])
+        .then(([s, t]) => {
+          setSummary(s)
+          setTransactions(t)
+          setError(null)
+        })
+        .catch((e: Error) => setError(e.message)),
+    [portfolio.id],
+  )
 
   useEffect(() => {
     reload()

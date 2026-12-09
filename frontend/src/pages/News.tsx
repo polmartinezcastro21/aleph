@@ -5,7 +5,10 @@ import { newsApi, type NewsItem } from '../newsApi'
 export function News({ onOpenCompany }: { onOpenCompany: (id: number) => void }) {
   const [days, setDays] = useState(7)
   const [mood, setMood] = useState<'' | 'pos' | 'neg'>('')
-  const [items, setItems] = useState<NewsItem[] | null>(null)
+  // Se guardan con los filtros que los pidieron: si no coinciden con los actuales, está cargando.
+  const [loaded, setLoaded] = useState<{ key: string; items: NewsItem[] } | null>(null)
+  const key = `${days}-${mood}`
+  const items = loaded?.key === key ? loaded.items : null
   const [status, setStatus] = useState<{ model: string; ai_available: boolean } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -14,8 +17,10 @@ export function News({ onOpenCompany }: { onOpenCompany: (id: number) => void })
   }, [])
 
   useEffect(() => {
-    setItems(null)
-    newsApi.latest(days, mood || undefined).then(setItems).catch((e: Error) => setError(e.message))
+    newsApi
+      .latest(days, mood || undefined)
+      .then((items) => setLoaded({ key: `${days}-${mood}`, items }))
+      .catch((e: Error) => setError(e.message))
   }, [days, mood])
 
   return (

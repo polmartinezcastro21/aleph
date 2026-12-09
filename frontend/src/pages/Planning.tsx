@@ -10,6 +10,7 @@ const eur = (v: number | null | undefined) =>
 const pct = (v: number | null | undefined, digits = 1) =>
   v === null || v === undefined ? '—' : new Intl.NumberFormat('es-ES', { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v)
 
+const THIS_YEAR = new Date().getFullYear()
 const volText = (v: number) => `volatilidad ${(v * 100).toFixed(1).replace('.', ',')} %`
 
 export function Planning() {
@@ -272,7 +273,7 @@ function Simulator() {
 
   const series = useMemo<LineData[]>(() => {
     if (!result) return []
-    const y0 = new Date().getFullYear()
+    const y0 = THIS_YEAR
     const t = (i: number) => `${y0 + result.years[i]}-12-31`
     const line = (p: string) => result.percentiles_real[p].map((v, i) => ({ time: t(i), value: v }))
     return [

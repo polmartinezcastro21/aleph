@@ -75,12 +75,19 @@ export function Alerts({ onOpen, onChanged }: { onOpen: (page: 'analysis' | 'fun
   )
 }
 
+/** El mes anterior, AAAA-MM (el último con informe completo). */
+function previousMonth(): string {
+  const now = new Date()
+  const y = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear()
+  const m = now.getMonth() === 0 ? 12 : now.getMonth()
+  return `${y}-${String(m).padStart(2, '0')}`
+}
+
 function Reports() {
   const [list, setList] = useState<{ name: string; size_kb: number }[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const now = new Date()
-  const [month, setMonth] = useState(`${now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear()}-${String(now.getMonth() === 0 ? 12 : now.getMonth()).padStart(2, '0')}`)
+  const [month, setMonth] = useState(previousMonth)
 
   const load = () => alertsApi.reports().then(setList).catch(() => setList([]))
   useEffect(() => {
