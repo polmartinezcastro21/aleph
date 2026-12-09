@@ -127,7 +127,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
   }, [rows, search, sector, minQuality, hideAlerts, weights, sort])
 
   if (companyId !== null) {
-    return <Company id={companyId} universe={universe} defs={defs} weights={weights} onBack={() => onOpen(null)} />
+    return <Company id={companyId} universe={universe} defs={defs} weights={weights} onBack={() => onOpen(null)} onOpenPeer={(id) => onOpen(id)} />
   }
 
   const header = (key: SortKey, label: string, num = true, title?: string) => (
@@ -222,6 +222,8 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
                   {header('sector', 'Sector', false)}
                   {header('score', 'Puntuación', true, 'Media ponderada de los factores')}
                   <th>Factores</th>
+                  <th className="num" title="Cuánto por encima (+) o por debajo (−) del precio está nuestro valor justo">Valor justo</th>
+                  <th title="Nota de salud financiera de 1 a 5">Salud</th>
                   {COLUMNS.map((c) => header(c.key, c.label, true, c.metric && defs ? defs.metrics[c.metric]?.help : undefined))}
                   {header('piotroski', 'Piotroski', true, defs?.metrics.piotroski.help)}
                   {header('analysts', 'Analistas', true, 'Número de analistas y potencial hasta su precio objetivo medio')}
@@ -239,6 +241,10 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
                     <td className="muted small">{sectorEs(r.sector)}</td>
                     <td className="num"><ScorePill value={r.score} /></td>
                     <td><FactorBars factors={r.factors} /></td>
+                    <td className={`num ${r.fair_upside === null ? '' : r.fair_upside > 0.2 ? 'good' : r.fair_upside < -0.2 ? 'bad' : ''}`}>
+                      {r.fair_upside === null ? '—' : `${r.fair_upside > 0 ? '+' : ''}${formatMetric(r.fair_upside, 'pct')}`}
+                    </td>
+                    <td>{r.health ? `${r.health}/5` : '—'}</td>
                     {COLUMNS.map((c) => (
                       <td key={c.key} className="num">
                         {formatMetric(r.metrics[c.key], defs?.metrics[c.metric!]?.format ?? 'num')}

@@ -5,7 +5,7 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException
 
-from app.analysis import service
+from app.analysis import insights, service
 from app.analysis.definitions import METRICS, STATEMENT_ROWS
 from app.analysis.factors import FACTOR_LABELS, FACTORS
 from app.analysis.metrics import ScoreResult
@@ -49,10 +49,12 @@ def _score(r: ScoreResult) -> dict:
     }
 
 
-def _row(a: service.CompanyAnalysis) -> dict:
+def _row(a: service.CompanyAnalysis, ins: insights.Insights | None = None) -> dict:
     p, s = a.profile, a.snapshot
     q = a.data_quality
     return {
+        "fair_upside": _num(ins.fair.upside) if ins and len(ins.fair.models) >= 2 else None,
+        "health": ins.health if ins else None,
         "id": a.instrument.id,
         "ticker": a.instrument.ticker,
         "name": a.instrument.name,
@@ -96,13 +98,56 @@ def definitions() -> dict:
     }
 
 
+def universe_insights(analyses: dict) -> tuple[dict[int, insights.Insights], dict[str, dict]]:
+    """Conclusiones de cada empresa, comparándola con la mediana de su sector."""
+    by_sector: dict[str | None, list] = {}
+    for a in analyses.values():
+        by_sector.setdefault(a.profile.sector if a.profile else None, []).append(a)
+    medians = {sec: insights.sector_medians(group) for sec, group in by_sector.items()}
+    out = {
+        a.instrument.id: insights.analyze(a, medians[a.profile.sector if a.profile else None])
+        for a in analyses.values()
+    }
+    return out, medians
+
+
+def _insights_out(ins: insights.Insights) -> dict:
+    fv = ins.fair
+    return {
+        "fair_value": {
+            "price": _num(fv.price),
+            "value": _num(fv.value),
+            "low": _num(fv.low),
+            "high": _num(fv.high),
+            "upside": _num(fv.upside),
+            "verdict": fv.verdict,
+            "models": [
+                {"key": m.key, "name": m.name, "value": _num(m.value), "explanation": m.explanation}
+                for m in fv.models
+            ],
+        },
+        "health": {"score": ins.health, "label": ins.health_label},
+        "snowflake": ins.flake,
+        "strengths": ins.strengths,
+        "weaknesses": ins.weaknesses,
+        "checks": [
+            {"axis": c.axis, "label": c.label, "passed": c.passed} for c in ins.items
+        ],
+    }
+
+
+PEER_METRICS = ["pe", "ev_to_ebitda", "roic", "net_margin", "revenue_growth",
+                "dividend_yield", "net_debt_to_ebitda", "market_cap"]  # fmt: skip
+
+
 @router.get("/screener")
 def screener(session: SessionDep, universe: str = "es", refresh: bool = False) -> list[dict]:
     if refresh:  # recalcular aunque haya resultados recientes en memoria
         service.clear_cache()
     analyses = service.analyze_universe(session, universe)
+    ins, _ = universe_insights(analyses)
     return sorted(
-        (_row(a) for a in analyses.values()),
+        (_row(a, ins.get(a.instrument.id)) for a in analyses.values()),
         key=lambda r: -(r["metrics"]["market_cap"] or 0),
     )
 
@@ -116,6 +161,7 @@ def company(instrument_id: int, session: SessionDep, universe: str = "es") -> di
     if a is None:
         raise HTTPException(404, "Esta empresa no está en el universo de análisis")
 
+    all_ins, _ = universe_insights(analyses)
     # Comparación con su sector: mediana de cada métrica entre las empresas del mismo sector.
     sector = a.profile.sector if a.profile else None
     peers = [x for x in analyses.values() if x.profile and x.profile.sector == sector]
@@ -131,7 +177,7 @@ def company(instrument_id: int, session: SessionDep, universe: str = "es") -> di
     ]
     p = a.profile
     return {
-        **_row(a),
+        **_row(a, all_ins[instrument_id]),
         "profile": {
             "industry": p.industry if p else None,
             "employees": p.employees if p else None,
@@ -142,6 +188,22 @@ def company(instrument_id: int, session: SessionDep, universe: str = "es") -> di
         "metrics": {m: _num(v) for m, v in a.metrics.items()},
         "sector_median": sector_median,
         "sector_peers": len(peers),
+        "insights": _insights_out(all_ins[instrument_id]),
+        "peers": [
+            {
+                "id": x.instrument.id,
+                "name": x.instrument.name,
+                "ticker": x.instrument.ticker,
+                "currency": x.instrument.currency or "EUR",
+                "is_self": x.instrument.id == instrument_id,
+                "metrics": {k: _num(x.metrics.get(k)) for k in PEER_METRICS},
+                "fair_upside": _num(all_ins[x.instrument.id].fair.upside)
+                if len(all_ins[x.instrument.id].fair.models) >= 2
+                else None,
+                "health": all_ins[x.instrument.id].health,
+            }
+            for x in [a, *insights.closest_peers(a, peers)]
+        ],
         "factor_details": {
             f: {"score": _num(fs.score), "metrics": {m: _num(v) for m, v in fs.metrics.items()}}
             for f, fs in a.factors.items()

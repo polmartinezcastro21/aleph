@@ -18,6 +18,8 @@ export type Analysts = {
 }
 
 export type ScreenerRow = {
+  fair_upside: number | null
+  health: number | null
   id: number
   ticker: string
   name: string
@@ -65,7 +67,39 @@ export type ScoreDetail = {
   criteria: { name: string; passed: boolean | null; detail: string }[]
 }
 
+type FlakeAxis = { label: string; score: number | null; passed: number; known: number }
+
+export type CompanyInsights = {
+  fair_value: {
+    price: number | null
+    value: number | null
+    low: number | null
+    high: number | null
+    upside: number | null
+    verdict: string | null
+    models: { key: string; name: string; value: number; explanation: string }[]
+  }
+  health: { score: number | null; label: string | null }
+  snowflake: Record<'value' | 'future' | 'past' | 'health' | 'dividend', FlakeAxis>
+  strengths: string[]
+  weaknesses: string[]
+  checks: { axis: string; label: string; passed: boolean | null }[]
+}
+
+export type Peer = {
+  id: number
+  name: string
+  ticker: string
+  currency: string
+  is_self: boolean
+  metrics: Record<string, number | null>
+  fair_upside: number | null
+  health: number | null
+}
+
 export type CompanyDetail = ScreenerRow & {
+  insights: CompanyInsights
+  peers: Peer[]
   profile: {
     industry: string | null
     employees: number | null

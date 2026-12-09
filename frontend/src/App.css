@@ -1817,3 +1817,114 @@ td {
   word-break: break-all;
   font-size: 0.8rem;
 }
+
+/* ---------- Conclusiones de una empresa ---------- */
+
+.insights-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.2fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.insights-grid h3 {
+  font-size: 0.95rem;
+  margin: 0 0 6px;
+}
+
+.fair-number {
+  font-size: 1.6rem;
+  font-weight: 600;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fair-range {
+  position: relative;
+  height: 14px;
+  margin: 8px 0 12px;
+  border-radius: 7px;
+  background: var(--border);
+}
+
+.fair-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+}
+
+.fair-mark {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 22px;
+  margin-left: -1px;
+  border-radius: 2px;
+}
+
+.fair-mark.value {
+  background: var(--accent);
+}
+
+.fair-mark.price {
+  background: var(--text);
+}
+
+.health {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.health span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.health .on.h1, .health .on.h2 { background: var(--bad); }
+.health .on.h3 { background: var(--warn); }
+.health .on.h4, .health .on.h5 { background: var(--good); }
+
+.health b {
+  margin-left: 6px;
+}
+
+.flake-box {
+  display: flex;
+  justify-content: center;
+}
+
+.pros-cons {
+  display: grid;
+  gap: 12px;
+}
+
+.pros-cons ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.pros-cons .pro::marker {
+  content: '+  ';
+  color: var(--good);
+  font-weight: 700;
+}
+
+.pros-cons .con::marker {
+  content: '−  ';
+  color: var(--bad);
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .insights-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

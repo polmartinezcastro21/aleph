@@ -1,3 +1,4 @@
+import { CompanyInsights, PeersTable } from '../components/CompanyInsights'
 import { RiskBadge } from '../components/RiskBadge'
 import { useEffect, useMemo, useState } from 'react'
 import { api, type PricePoint } from '../api'
@@ -41,12 +42,14 @@ export function Company({
   defs,
   weights,
   onBack,
+  onOpenPeer,
 }: {
   id: number
   universe: Universe
   defs: Definitions | null
   weights: Record<FactorKey, number>
   onBack: () => void
+  onOpenPeer: (id: number) => void
 }) {
   const [c, setC] = useState<CompanyDetail | null>(null)
   const [prices, setPrices] = useState<PricePoint[]>([])
@@ -97,6 +100,9 @@ export function Company({
         {chartData.length > 0 && <PriceChart data={chartData} />}
         <p className="muted small">Precio de los últimos 5 años.</p>
       </section>
+
+      {c.insights && <CompanyInsights ins={c.insights} currency={c.currency} />}
+      {c.peers && <PeersTable peers={c.peers} onOpen={onOpenPeer} />}
 
       <section className="card">
         <div className="card-head">
