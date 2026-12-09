@@ -39,7 +39,7 @@ TX_LABEL = {
 def excel_path() -> Path:
     if settings.excel_path:
         return Path(settings.excel_path)
-    return Path.home() / "Documents" / "Cartera" / "Cartera.xlsx"
+    return Path.home() / "Documents" / "Aleph" / "Aleph.xlsx"
 
 
 def _sheet(wb: Workbook, title: str, headers: list[str], rows: list[list], formats: dict[int, str]):

@@ -23,7 +23,7 @@ from app.models import PeriodType, Statement
 
 BASE_URL = "https://filings.xbrl.org"
 MAX_RETRIES = 3
-USER_AGENT = "Cartera/0.4 (app personal de analisis de inversiones)"
+USER_AGENT = "Aleph/2.4 (app personal de analisis de inversiones)"
 
 # Concepto IFRS -> estado financiero. Solo se guardan estos (el informe tiene cientos).
 IFRS_CONCEPTS: dict[str, Statement] = {

@@ -1,7 +1,7 @@
 ﻿# Muestra una notificación de Windows (la esquina inferior derecha).
-# Uso: .\scripts\notificar.ps1 -Titulo "Cartera" -Texto "3 alertas nuevas"
+# Uso: .\scripts\notificar.ps1 -Titulo "Aleph" -Texto "3 alertas nuevas"
 param(
-    [string]$Titulo = "Cartera",
+    [string]$Titulo = "Aleph",
     [string]$Texto = ""
 )
 

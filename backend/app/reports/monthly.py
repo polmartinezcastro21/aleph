@@ -384,7 +384,7 @@ def render_pdf(data: dict, path: Path) -> Path:
     story += [
         Spacer(1, 18),
         Paragraph(
-            "Informe generado automáticamente por Cartera con datos gratuitos (Yahoo Finance, "
+            "Informe generado automáticamente por Aleph con datos gratuitos (Yahoo Finance, "
             "Google News, informes oficiales ESEF, BCE). Puede contener errores de las fuentes. "
             "No es asesoramiento financiero.",
             small,
@@ -399,7 +399,7 @@ def render_pdf(data: dict, path: Path) -> Path:
         topMargin=1.8 * cm,
         bottomMargin=1.8 * cm,
         title=data["title"],
-        author="Cartera",
+        author="Aleph",
     )
     doc.build(story)
     return path

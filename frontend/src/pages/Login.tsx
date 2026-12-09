@@ -58,7 +58,7 @@ export function Login({
   return (
     <div className="login-wrap">
       <form className="card login" onSubmit={submit}>
-        <h1>Cartera</h1>
+        <h1>Aleph</h1>
         {demo && (
           <div className="demo-box">
             <p className="small">

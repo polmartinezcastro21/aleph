@@ -167,7 +167,7 @@ def update_fund_profiles(
 
 def download_ecb_rates(start: date) -> list[tuple[date, float]]:
     req = urllib.request.Request(
-        ECB_URL.format(start=start.isoformat()), headers={"User-Agent": "Cartera/0.5"}
+        ECB_URL.format(start=start.isoformat()), headers={"User-Agent": "Aleph/2.4"}
     )
     with urllib.request.urlopen(req, timeout=60) as r:
         text = r.read().decode("utf-8")

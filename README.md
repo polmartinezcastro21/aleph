@@ -1,6 +1,6 @@
-# Cartera
+# Aleph
 
-App personal para seguir inversiones (fondos indexados, ETFs y acciones) y analizar el mercado con datos.
+**Aleph** es una app personal para seguir inversiones (fondos indexados, ETFs y acciones) y analizar el mercado con datos.
 La app reúne y ordena la información; las decisiones de inversión las toma el usuario.
 
 **Qué hace**

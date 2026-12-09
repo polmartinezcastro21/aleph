@@ -1,4 +1,4 @@
-# Cartera con Docker: `docker compose up --build` y abrir http://localhost:8000
+# Aleph con Docker: `docker compose up --build` y abrir http://localhost:8000
 # Por defecto arranca en modo demo (datos inventados, se entra con un botón).
 services:
   db:

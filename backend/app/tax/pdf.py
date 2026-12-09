@@ -82,7 +82,7 @@ def render(report: TaxReport, year: int, owner: str, month: int | None = None) -
         Paragraph(f"Informe fiscal: {period}", h1),
         Paragraph(
             f"Inversiones de {owner} para la declaración del IRPF (base del ahorro). "
-            f"Generado el {datetime.now():%d/%m/%Y a las %H:%M} por Cartera.",
+            f"Generado el {datetime.now():%d/%m/%Y a las %H:%M} por Aleph.",
             small,
         ),
     ]
@@ -216,7 +216,7 @@ def render(report: TaxReport, year: int, owner: str, month: int | None = None) -
             [
                 Paragraph("Importante", h2),
                 Paragraph(
-                    "Es una estimación hecha con tus operaciones registradas en Cartera, no un "
+                    "Es una estimación hecha con tus operaciones registradas en Aleph, no un "
                     "asesoramiento fiscal. Contrástala con los datos fiscales de la Agencia "
                     "Tributaria y los certificados de tu bróker. Solo incluye la base del ahorro "
                     "(el sueldo tributa aparte) y no tiene en cuenta pérdidas de años anteriores "

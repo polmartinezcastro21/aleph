@@ -1,4 +1,4 @@
-﻿# Arranca la base de datos, el backend y el frontend de Cartera.
+﻿# Arranca la base de datos, el backend y el frontend de Aleph.
 # Uso: .\scripts\iniciar.ps1   (y abre http://localhost:5173)
 
 $raiz = Split-Path $PSScriptRoot -Parent

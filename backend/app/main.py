@@ -31,7 +31,7 @@ from app.api.deps import get_current_user
 from app.config import settings
 from app.db import get_session
 
-app = FastAPI(title="Cartera API", version="1.1.0")
+app = FastAPI(title="Aleph API", version="2.4.0")
 
 # Permite que el frontend (otro puerto) llame a la API, con cookies.
 app.add_middleware(

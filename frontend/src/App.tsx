@@ -152,7 +152,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <a className="brand" href="#home">Cartera</a>
+        <a className="brand" href="#home">Aleph</a>
         <nav aria-label="Secciones">
           {GROUPS.map((g) => (
             <div key={g.title || 'otros'} className="nav-group">
@@ -172,7 +172,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
       </aside>
 
       <header className="mobile-top">
-        <a className="brand" href="#home">Cartera</a>
+        <a className="brand" href="#home">Aleph</a>
         <span className="muted small">{PAGES[route.page]}</span>
         <button className="link small" onClick={onLogout}>Salir</button>
       </header>

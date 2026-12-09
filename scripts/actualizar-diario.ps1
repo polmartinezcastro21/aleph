@@ -1,4 +1,4 @@
-﻿# Actualización diaria de Cartera (la lanza el Programador de tareas de Windows).
+﻿# Actualización diaria de Aleph (la lanza el Programador de tareas de Windows).
 # Arranca la base de datos si hace falta, actualiza precios, fundamentales y tipos de cambio,
 # y deja un registro en logs\actualizacion-AAAA-MM-DD.log
 
@@ -60,13 +60,13 @@ try {
     if (($salida | Select-Object -Last 1) -match "ALERTAS_NUEVAS=(\d+)") { $nuevas = [int]$Matches[1] }
     if ($nuevas -gt 0) {
         $texto = if ($nuevas -eq 1) { "1 alerta nueva" } else { "$nuevas alertas nuevas" }
-        & (Join-Path $PSScriptRoot "notificar.ps1") -Titulo "Cartera" -Texto "$texto. Ábrela para verlas."
+        & (Join-Path $PSScriptRoot "notificar.ps1") -Titulo "Aleph" -Texto "$texto. Ábrela para verlas."
     }
 
     # 8. Informe del mes anterior (solo la primera vez que se ejecuta en el mes).
     uv run python -m app.cli report --if-missing
 
-    # 8b. Excel con todo (Documentos\Cartera\Cartera.xlsx), al día con los precios de hoy.
+    # 8b. Excel con todo (Documentos\Aleph\Aleph.xlsx), al día con los precios de hoy.
     uv run python -m app.cli excel
 
     # 9. Demo publicada: copiarle los datos de mercado (si hay DEMO_DATABASE_URL en el .env).

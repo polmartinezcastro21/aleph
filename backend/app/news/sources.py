@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 
-USER_AGENT = "Mozilla/5.0 (Cartera, app personal de análisis)"
+USER_AGENT = "Mozilla/5.0 (Aleph, app personal de análisis)"
 
 # Nombre con el que se conoce a la empresa (la razón social casi nunca sale en las noticias).
 ALIASES = {

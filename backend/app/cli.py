@@ -248,7 +248,7 @@ def cmd_demo(_: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="cartera", description="Datos de mercado de Cartera")
+    parser = argparse.ArgumentParser(prog="aleph", description="Datos de mercado de Aleph")
     sub = parser.add_subparsers(required=True)
 
     p_add = sub.add_parser("add", help="Dar de alta un fondo, ETF o acción")
