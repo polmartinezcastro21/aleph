@@ -55,3 +55,24 @@ jobs:
         run: npm run build
       - name: Revisar el código (oxlint)
         run: npm run lint
+
+  docker:
+    name: Docker (imagen y arranque de la demo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir y arrancar (base de datos + app en modo demo)
+        run: docker compose up --build --detach --wait --wait-timeout 300
+      - name: Comprobar que responde
+        run: |
+          curl --fail --silent http://localhost:8000/api/health
+          curl --fail --silent http://localhost:8000/api/auth/status | grep '"demo_mode":true'
+          curl --fail --silent http://localhost:8000/ | grep -i '<div id="root">'
+          curl --fail --silent -X POST -c cookies.txt http://localhost:8000/api/auth/demo
+          curl --fail --silent -b cookies.txt http://localhost:8000/api/portfolios | grep 'Mi cartera'
+      - name: Registros si algo falla
+        if: failure()
+        run: docker compose logs
+      - name: Parar
+        if: always()
+        run: docker compose down --volumes

@@ -1,9 +1,11 @@
 """Punto de entrada de la API."""
 
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -53,3 +55,9 @@ def health(session: Annotated[Session, Depends(get_session)]) -> dict:
     """Comprueba que la API y la base de datos responden."""
     db_version = session.execute(text("select version()")).scalar_one()
     return {"status": "ok", "database": db_version.split(",")[0]}
+
+
+# En Docker (o publicada) la propia API sirve la web ya compilada: todo en un solo servidor.
+# En desarrollo no hace falta: el frontend lo sirve Vite.
+if settings.static_dir and Path(settings.static_dir).is_dir():
+    app.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="web")

@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     secure_cookies: bool = False
     # Demo pública: se entra con un botón (sin contraseña) a un usuario con datos inventados.
     demo_mode: bool = False
+    # Carpeta con la web compilada (npm run build). Si existe, la API la sirve en "/".
+    static_dir: str | None = None
 
 
 settings = Settings()

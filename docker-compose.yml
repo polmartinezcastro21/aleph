@@ -1,0 +1,32 @@
+# Cartera con Docker: `docker compose up --build` y abrir http://localhost:8000
+# Por defecto arranca en modo demo (datos inventados, se entra con un botón).
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: cartera
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-solo-para-la-demo}
+      POSTGRES_DB: cartera
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cartera"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://cartera:${POSTGRES_PASSWORD:-solo-para-la-demo}@db:5432/cartera
+      DEMO_MODE: ${DEMO_MODE:-true}
+      LOAD_MARKET_DATA: ${LOAD_MARKET_DATA:-false}
+      FRONTEND_ORIGIN: http://localhost:8000
+    ports:
+      - "8000:8000"
+
+volumes:
+  db-data:
