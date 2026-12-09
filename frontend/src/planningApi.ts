@@ -50,7 +50,27 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return r.json()
 }
 
+export type ModelResult = {
+  key: string
+  name: string
+  description: string
+  available: boolean
+  value: number | null
+  difference: number | null
+  volatility: number | null
+  history: (number | null)[]
+}
+
+export type ModelsComparison = {
+  dates: string[]
+  portfolio: number[]
+  invested: number
+  value: number
+  models: ModelResult[]
+}
+
 export const planningApi = {
+  models: (pid: number) => call<ModelsComparison>(`/api/portfolios/${pid}/models`),
   plan: (pid: number) => call<PlanState>(`/api/portfolios/${pid}/plan`),
   setTargets: (pid: number, targets: { instrument_id: number; percent: number }[]) =>
     call<PlanState>(`/api/portfolios/${pid}/targets`, { method: 'PUT', body: JSON.stringify(targets) }),

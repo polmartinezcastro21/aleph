@@ -14,9 +14,11 @@ from app.api.portfolios import _get_portfolio
 from app.lab import service as lab_service
 from app.lab.catalog import LAB_INDICES
 from app.models import Instrument, TargetAllocation
+from app.planning.models import MODELS, model_history
 from app.planning.rebalance import Holding, drift, plan_contribution
 from app.planning.simulate import Plan, monthly_returns, simulate
 from app.portfolio import service as portfolio_service
+from app.portfolio.calc import daily_history
 from app.risk import explain, portfolio_risk
 
 router = APIRouter(prefix="/api", tags=["planificación"])
@@ -211,4 +213,60 @@ def run_simulation(body: SimulationIn, session: SessionDep) -> dict:
         "median_worst_drawdown": r.median_worst_drawdown,
         "history_months": len(rets),
         "history_from": points[0][0] if points else None,
+    }
+
+
+@router.get("/portfolios/{portfolio_id}/models")
+def compare_models(portfolio_id: int, session: SessionDep, user: CurrentUser) -> dict:
+    """Tu cartera frente a carteras modelo, con el mismo dinero y las mismas fechas."""
+    portfolio = _get_portfolio(session, user, portfolio_id)
+    today = date.today()
+    txs = portfolio_service.load_txs(session, portfolio.id)
+    ids = {t.instrument_id for t in txs}
+    isins = {isin for m in MODELS for isin in m.weights}
+    by_isin = {
+        i.isin: i for i in session.scalars(select(Instrument).where(Instrument.isin.in_(isins)))
+    }
+    model_ids = {i.id for i in by_isin.values()}
+    prices = portfolio_service.load_prices(session, ids | model_ids)
+    history = daily_history(txs, {i: prices[i] for i in ids if i in prices}, today)
+    if not history:
+        return {"dates": [], "portfolio": [], "models": []}
+    step = max(1, len(history) // 200)  # como mucho ~200 puntos para el gráfico
+    keep = list(range(0, len(history), step))
+    if keep[-1] != len(history) - 1:
+        keep.append(len(history) - 1)
+    series = {isin: prices[i.id] for isin, i in by_isin.items() if prices.get(i.id)}
+    out = []
+    for m in MODELS:
+        values = model_history(history, m.weights, series)
+        risk = None
+        if values is not None:
+            pr = portfolio_risk(
+                {by_isin[k].id: w for k, w in m.weights.items()},
+                {
+                    by_isin[k].id: list(zip(series[k].dates, series[k].closes, strict=True))
+                    for k in m.weights
+                },
+                today,
+            )
+            risk = pr.volatility if pr else None
+        out.append(
+            {
+                "key": m.key,
+                "name": m.name,
+                "description": m.description,
+                "available": values is not None,
+                "value": values[-1] if values else None,
+                "difference": values[-1] - history[-1].value if values and values[-1] else None,
+                "volatility": risk,
+                "history": [values[i] for i in keep] if values else [],
+            }
+        )
+    return {
+        "dates": [history[i].date for i in keep],
+        "portfolio": [history[i].value for i in keep],
+        "invested": history[-1].invested,
+        "value": history[-1].value,
+        "models": out,
     }

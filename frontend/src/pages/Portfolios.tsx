@@ -12,6 +12,7 @@ import {
 } from '../api'
 import { ImportPanel } from '../components/ImportPanel'
 import { LineChart, type LineData } from '../components/LineChart'
+import { ModelsCompare } from '../components/ModelsCompare'
 import { RiskBadge } from '../components/RiskBadge'
 import { formatDate, formatPercent, formatPrice } from '../format'
 
@@ -217,6 +218,7 @@ function PortfolioDetail({
             </p>
           </section>
           <PositionsTable summary={summary} />
+          <ModelsCompare portfolioId={portfolio.id} version={transactions} />
         </>
       )}
 
