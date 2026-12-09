@@ -70,20 +70,12 @@ jobs:
           curl --fail --silent http://localhost:8000/ | grep -i '<div id="root">'
           curl --fail --silent -X POST -c cookies.txt http://localhost:8000/api/auth/demo
           curl --fail --silent -b cookies.txt http://localhost:8000/api/portfolios | grep 'Mi cartera'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
       - name: Tests de pantallas (Playwright, ordenador y móvil)
-        working-directory: frontend
-        env:
-          CI: "true"
-          E2E_URL: http://localhost:8000
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
-          npx playwright test
+        # En el contenedor oficial de Playwright: trae el navegador y su sistema.
+        run: >
+          docker run --rm --network host -e CI=true -e E2E_URL=http://localhost:8000
+          -v "$PWD/frontend:/work" -w /work mcr.microsoft.com/playwright:v1.57.0-noble
+          bash -c "npm ci && npx playwright test"
       - name: Registros si algo falla
         if: failure()
         run: docker compose logs
