@@ -567,3 +567,27 @@ class CategoryRule(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (UniqueConstraint("user_id", "pattern", name="rule_pattern_per_user"),)
+
+
+class SavingsGoal(Base):
+    """Objetivo de ahorro: una cantidad para una fecha (p. ej. 20.000 € en 2030)."""
+
+    __tablename__ = "savings_goals"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    target_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    target_date: Mapped[date] = mapped_column(Date)
+    # Cartera que cuenta para el objetivo (vacío = todas las carteras reales).
+    portfolio_id: Mapped[int | None] = mapped_column(
+        ForeignKey("portfolios.id", ondelete="SET NULL")
+    )
+    # Aportación mensual prevista (vacío = la media de lo aportado los últimos 6 meses).
+    monthly_plan: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    expected_return: Mapped[Decimal] = mapped_column(
+        Numeric(5, 4), default=Decimal("0.05"), server_default="0.05"
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (CheckConstraint("target_amount > 0", name="goal_amount_positive"),)

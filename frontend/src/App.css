@@ -1325,3 +1325,41 @@ ul.alert-list .small {
 .risk-3 .on, .risk-4 .on { background: var(--accent); }
 .risk-5 .on { background: var(--warn); }
 .risk-6 .on, .risk-7 .on { background: var(--bad); }
+
+/* ---------- Objetivos ---------- */
+
+.goal-list {
+  display: grid;
+  gap: 12px;
+}
+
+.goal {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.goal h3 {
+  margin: 0;
+}
+
+.goal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.goal-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+  margin: 8px 0;
+  overflow: hidden;
+}
+
+.goal-bar span {
+  display: block;
+  height: 100%;
+  background: var(--good);
+}

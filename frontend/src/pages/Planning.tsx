@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api, type Instrument, type Portfolio } from '../api'
 import { LineChart, type LineData } from '../components/LineChart'
+import { Goals } from '../components/Goals'
 import { RiskBadge } from '../components/RiskBadge'
 import { planningApi, type Move, type PlanState, type SimInput, type SimResult, type Source } from '../planningApi'
 
@@ -48,6 +49,7 @@ export function Planning() {
         {!portfolios.length && <p className="muted">Crea primero una cartera en la pestaña Carteras.</p>}
         {pid !== null && <TargetsEditor key={pid} pid={pid} instruments={instruments} />}
       </section>
+      <Goals portfolios={portfolios} />
       <Simulator />
     </div>
   )

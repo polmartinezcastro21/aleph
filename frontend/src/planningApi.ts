@@ -46,6 +46,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     const d = body?.detail
     throw new Error(Array.isArray(d) ? d.map((x) => x.msg).join('; ') : (d ?? `Error ${r.status}`))
   }
+  if (r.status === 204) return undefined as T
   return r.json()
 }
 
@@ -60,4 +61,44 @@ export const planningApi = {
     }),
   sources: () => call<Source[]>('/api/planning/sources'),
   simulate: (input: SimInput) => call<SimResult>('/api/planning/simulate', { method: 'POST', body: JSON.stringify(input) }),
+}
+
+// ---------- Objetivos de ahorro ----------
+
+export type Goal = {
+  id: number
+  name: string
+  target_amount: number
+  target_date: string
+  portfolio_id: number | null
+  portfolio_name: string | null
+  monthly_plan: number | null
+  expected_return: number
+  months_left: number
+  current: number
+  progress: number
+  required_monthly: number
+  pace_monthly: number
+  pace_source: 'plan' | 'historial'
+  projected: number
+  projected_bad: number
+  projected_good: number
+  on_track: boolean
+  reached: boolean
+}
+
+export type GoalInput = {
+  name: string
+  target_amount: number
+  target_date: string
+  portfolio_id: number | null
+  monthly_plan: number | null
+  expected_return: number
+}
+
+export const goalsApi = {
+  list: () => call<Goal[]>('/api/goals'),
+  create: (g: GoalInput) => call<Goal>('/api/goals', { method: 'POST', body: JSON.stringify(g) }),
+  update: (id: number, g: GoalInput) => call<Goal>(`/api/goals/${id}`, { method: 'PUT', body: JSON.stringify(g) }),
+  remove: (id: number) => call<void>(`/api/goals/${id}`, { method: 'DELETE' }),
 }
