@@ -224,3 +224,39 @@
   border-radius: 4px;
   border: 1px solid rgb(0 0 0 / 8%);
 }
+
+.accent-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.accent-dots button,
+.accent-dots .custom {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%);
+  cursor: pointer;
+}
+
+.accent-dots button.active,
+.accent-dots .custom.active {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+/* «Otro color»: un círculo arcoíris que abre el selector del sistema. */
+.accent-dots .custom {
+  position: relative;
+  background: conic-gradient(#e5484d, #f5a524, #46a758, #0090ff, #8e4ec6, #e5484d);
+}
+
+.accent-dots .custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}

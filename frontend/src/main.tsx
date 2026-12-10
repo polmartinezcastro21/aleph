@@ -13,11 +13,10 @@ import '@fontsource/manrope/500.css'
 import '@fontsource/manrope/700.css'
 import './index.css'
 import App from './App.tsx'
-import { applyAppearance, savedAppearance } from './appearance'
+import { startAppearance } from './appearance'
 
 // La apariencia elegida, antes de pintar nada (así no parpadea).
-const look = savedAppearance()
-applyAppearance(look.style, look.mode)
+startAppearance()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
