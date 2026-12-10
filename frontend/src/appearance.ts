@@ -2,9 +2,9 @@
  *  Se guarda en este navegador: cada dispositivo puede tener la suya. */
 
 export const STYLES = {
-  sereno: { name: 'Sereno', swatch: 'linear-gradient(90deg, #f3f5f5 50%, #141c1b 50%)' },
-  editorial: { name: 'Editorial', swatch: 'linear-gradient(90deg, #f6f3ec 50%, #1b1e24 50%)' },
-  moderno: { name: 'Moderno', swatch: 'linear-gradient(90deg, #f4f5f9 50%, #13151d 50%)' },
+  sereno: { name: 'Sereno', swatch: 'linear-gradient(90deg, #f3f5f5 50%, #0e1212 50%)' },
+  editorial: { name: 'Editorial', swatch: 'linear-gradient(90deg, #f6f3ec 50%, #121419 50%)' },
+  moderno: { name: 'Moderno', swatch: 'linear-gradient(90deg, #f4f5f9 50%, #0d0f15 50%)' },
 } as const
 export type StyleName = keyof typeof STYLES
 export type ThemeMode = 'auto' | 'light' | 'dark'
@@ -94,11 +94,11 @@ export function accentColors(accent: string, dark: boolean, base: Record<string,
     '--accent': main,
     '--accent-soft': tint('--surface', dark ? 0.2 : 0.12),
     '--on-accent': dark ? '#0b0d10' : '#ffffff',
-    '--bg': tint('--bg', dark ? 0.05 : 0.05),
-    '--surface': tint('--surface', dark ? 0.06 : 0.015),
+    '--bg': tint('--bg', dark ? 0.03 : 0.05),
+    '--surface': tint('--surface', dark ? 0.045 : 0.015),
     '--border': tint('--border', dark ? 0.22 : 0.18),
     '--muted': tint('--muted', dark ? 0.12 : 0.1),
-    '--sidebar': tint('--surface', dark ? 0.1 : 0.05),
+    '--sidebar': tint('--surface', dark ? 0.07 : 0.05),
     '--hover': tint('--surface', dark ? 0.13 : 0.07),
   }
 }

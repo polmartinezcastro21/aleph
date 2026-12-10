@@ -34,11 +34,11 @@
 /* Modo oscuro: el del sistema, salvo que se elija claro u oscuro a mano (Apariencia). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0d1312;
-    --surface: #141c1b;
-    --text: #e4ebea;
-    --muted: #8c9c99;
-    --border: #243230;
+    --bg: #060808;
+    --surface: #0e1212;
+    --text: #f1f5f4;
+    --muted: #9eaba9;
+    --border: #1d2625;
     --accent: #3cbca6;
     --accent-soft: #14302b;
     --good: #5ccf83;
@@ -54,11 +54,11 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #0d1312;
-  --surface: #141c1b;
-  --text: #e4ebea;
-  --muted: #8c9c99;
-  --border: #243230;
+  --bg: #060808;
+  --surface: #0e1212;
+  --text: #f1f5f4;
+  --muted: #9eaba9;
+  --border: #1d2625;
   --accent: #3cbca6;
   --accent-soft: #14302b;
   --good: #5ccf83;
