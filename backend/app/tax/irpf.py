@@ -97,10 +97,12 @@ def marginal_rate(base: float, year: int) -> float:
     return scale[-1][1]
 
 
-def compute_years(inputs: list[YearInput]) -> list[YearResult]:
-    """Calcula cada año en orden, arrastrando las pérdidas pendientes."""
+def compute_years(inputs: list[YearInput], prior: list[Carry] | None = None) -> list[YearResult]:
+    """Calcula cada año en orden, arrastrando las pérdidas pendientes.
+
+    `prior`: pérdidas de años anteriores a la app que aún quedan por compensar."""
     results = []
-    carries: list[Carry] = []
+    carries: list[Carry] = [Carry(c.year, c.bucket, c.amount) for c in prior or []]
     for inp in sorted(inputs, key=lambda i: i.year):
         gp, rcm = inp.gains, inp.dividends
         # Límites del 25 %: sobre el saldo positivo de cada cajón antes de compensar.

@@ -329,6 +329,8 @@ class MarketSnapshot(Base):
     price_to_book: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
     ev_to_ebitda: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
     dividend_rate: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))  # € por acción al año
+    # Lo pagado en los últimos 12 meses: si coincide con el anterior, el dato es fiable.
+    trailing_dividend_rate: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
     beta: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
 
     analyst_count: Mapped[int | None]
@@ -569,6 +571,25 @@ class CategoryRule(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (UniqueConstraint("user_id", "pattern", name="rule_pattern_per_user"),)
+
+
+class PriorLoss(Base):
+    """Pérdidas de años anteriores a la app que aún quedan por compensar (las dice la casilla
+    «pendiente de compensar» de la última declaración de la renta)."""
+
+    __tablename__ = "prior_losses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    year: Mapped[int]  # año en que se generó la pérdida
+    bucket: Mapped[str] = mapped_column(String(3))  # "gp" (ventas) o "rcm" (dividendos)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))  # lo que queda pendiente
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "year", "bucket", name="prior_loss_once"),
+        CheckConstraint("amount > 0", name="prior_loss_positive"),
+        CheckConstraint("bucket in ('gp', 'rcm')", name="prior_loss_bucket"),
+    )
 
 
 class SavingsGoal(Base):

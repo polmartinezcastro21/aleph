@@ -1,12 +1,14 @@
 """API de fiscalidad: ganancias por FIFO, resumen del IRPF y simulador de ventas."""
 
 from datetime import date
+from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
+from sqlalchemy import delete
 
 from app.api.deps import CurrentUser, SessionDep
-from app.models import Instrument, InstrumentType
+from app.models import Instrument, InstrumentType, PriorLoss
 from app.portfolio.calc import OversellError
 from app.tax import pdf, service
 from app.tax.fifo import Disposal, LotUsed
@@ -308,3 +310,33 @@ def report_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{name}.pdf"'},
     )
+
+
+class PriorLossIn(BaseModel):
+    year: int = Field(ge=2000, le=2100)
+    bucket: str = Field(pattern="^(gp|rcm)$")
+    amount: float = Field(gt=0, le=100_000_000)
+
+
+@router.get("/prior-losses")
+def get_prior_losses(session: SessionDep, user: CurrentUser) -> list[CarryOut]:
+    return _carries(service.prior_losses(session, user.id))
+
+
+@router.put("/prior-losses")
+def put_prior_losses(
+    body: list[PriorLossIn], session: SessionDep, user: CurrentUser
+) -> list[CarryOut]:
+    """Sustituye la lista entera: las pérdidas pendientes de la última declaración."""
+    first_app_year = date.today().year
+    for item in body:
+        if item.year >= first_app_year:
+            raise HTTPException(422, "Solo pérdidas de años anteriores al actual")
+    if len({(i.year, i.bucket) for i in body}) != len(body):
+        raise HTTPException(422, "Hay años repetidos en el mismo apartado")
+    session.execute(delete(PriorLoss).where(PriorLoss.user_id == user.id))
+    for item in body:
+        session.add(PriorLoss(user_id=user.id, year=item.year, bucket=item.bucket,
+                              amount=Decimal(str(round(item.amount, 2)))))  # fmt: skip
+    session.commit()
+    return _carries(service.prior_losses(session, user.id))

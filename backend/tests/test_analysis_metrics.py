@@ -84,6 +84,30 @@ def test_dividendo_con_lo_pagado_en_el_año():
     assert m["dividend_yield"] == pytest.approx(0.04)  # 112 / 2800, no 0,1 / 10
 
 
+def test_dividendo_recortado_confirmado_por_la_fuente():
+    """Telefónica: las cuentas reflejan el dividendo viejo; la fuente, el nuevo y lo confirma
+    con lo pagado en los últimos 12 meses."""
+    f = empresa_sana()
+    f.by_year[Y25]["Cash Dividends Paid"] = -280.0
+    m = fundamental_metrics(
+        f, MarketData(price=10, market_cap=2800, dividend_rate=0.4, trailing_dividend_rate=0.4)
+    )
+    assert m["dividend_yield"] == pytest.approx(0.04)  # 0,4 / 10, no 280 / 2800
+
+
+def test_moneda_real_de_las_cuentas():
+    from types import SimpleNamespace
+
+    from app.analysis.service import statement_currency
+
+    rates = {"EUR": 1.0, "USD": 0.86, "BRL": 0.16}
+    f = empresa_sana()  # ventas 1000 (en dólares)
+    snap = SimpleNamespace(reported_revenue=1000 * 0.86 / 0.16)  # la fuente las da en reales
+    assert statement_currency("BRL", f, snap, rates) == "USD"
+    assert statement_currency("BRL", f, SimpleNamespace(reported_revenue=1100), rates) == "BRL"
+    assert statement_currency("BRL", f, None, rates) == "BRL"
+
+
 def test_crecimiento_del_beneficio_sobre_base_casi_nula():
     f = Financials(
         {

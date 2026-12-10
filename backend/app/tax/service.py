@@ -10,7 +10,15 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import FxRate, Instrument, Portfolio, PortfolioKind, Transaction, TransactionType
+from app.models import (
+    FxRate,
+    Instrument,
+    Portfolio,
+    PortfolioKind,
+    PriorLoss,
+    Transaction,
+    TransactionType,
+)
 from app.portfolio.calc import PriceSeries
 from app.portfolio.service import load_prices
 from app.tax.fifo import (
@@ -24,7 +32,7 @@ from app.tax.fifo import (
     add_months,
     compute,
 )
-from app.tax.irpf import YearInput, YearResult, compute_years
+from app.tax.irpf import Carry, YearInput, YearResult, compute_years
 
 SIMULATED_ID = -1
 
@@ -113,6 +121,24 @@ def is_spanish(inst: Instrument) -> bool:
     return inst.ticker.upper().endswith(".MC")
 
 
+def prior_losses(session: Session, user_id: int) -> list[Carry]:
+    rows = session.scalars(
+        select(PriorLoss).where(PriorLoss.user_id == user_id).order_by(PriorLoss.year)
+    )
+    return [Carry(r.year, r.bucket, float(r.amount)) for r in rows]
+
+
+def taxed_years(
+    result: TaxResult, instruments: dict[int, Instrument], prior: list[Carry], today: date
+) -> list[YearResult]:
+    """Los años con su cuota. Con pérdidas anteriores se incluye el año actual aunque no haya
+    operaciones, para ver qué queda pendiente."""
+    inputs = year_inputs(result, instruments)
+    if prior and all(i.year != today.year for i in inputs):
+        inputs.append(YearInput(year=today.year, gains=0.0, dividends=0.0))
+    return compute_years(inputs, prior)
+
+
 def year_inputs(result: TaxResult, instruments: dict[int, Instrument]) -> list[YearInput]:
     by_year: dict[int, YearInput] = {}
 
@@ -158,6 +184,7 @@ class TaxReport:
     positions: list[OpenPosition]
     instruments: dict[int, Instrument]
     warnings: list[str] = field(default_factory=list)
+    prior: list[Carry] = field(default_factory=list)  # pérdidas anteriores a la app
 
 
 def _positions(session: Session, book: Book, lots: list[Lot], today: date) -> list[OpenPosition]:
@@ -198,7 +225,8 @@ def report(session: Session, user_id: int, today: date | None = None) -> TaxRepo
     today = today or date.today()
     book = load_book(session, user_id)
     result = compute(book.events, book.kinds)
-    years = compute_years(year_inputs(result, book.instruments))
+    prior = prior_losses(session, user_id)
+    years = taxed_years(result, book.instruments, prior, today)
     warnings = list(result.warnings)
     if book.fx.missing:
         warnings.append(
@@ -214,6 +242,7 @@ def report(session: Session, user_id: int, today: date | None = None) -> TaxRepo
         positions=_positions(session, book, result.open_lots, today),
         instruments=book.instruments,
         warnings=warnings,
+        prior=prior,
     )
 
 
@@ -250,9 +279,11 @@ def simulate_sale(
         SIMULATED_ID, today, instrument_id, TransactionType.SELL, quantity, quantity * price_eur
     )
 
+    prior = prior_losses(session, user_id)
+
     def tax_of(events: list[TaxEvent]) -> tuple[TaxResult, float]:
         result = compute(events, book.kinds)
-        years = compute_years(year_inputs(result, book.instruments))
+        years = taxed_years(result, book.instruments, prior, today)
         return result, next((y.tax for y in years if y.year == today.year), 0.0)
 
     _, before = tax_of(book.events)
@@ -298,7 +329,7 @@ def monthly_breakdown(report: TaxReport) -> list[MonthTax]:
             disposals=[d for d in report.disposals if d.date < end],
             dividends=[d for d in report.dividends if d.date < end],
         )
-        years = compute_years(year_inputs(upto, report.instruments))
+        years = compute_years(year_inputs(upto, report.instruments), report.prior)
         this_year = next((r for r in years if r.year == y), None)
         in_month = [d for d in report.disposals if month_key(d.date) == m]
         divs = [d for d in report.dividends if month_key(d.date) == m]

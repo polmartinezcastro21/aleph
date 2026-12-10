@@ -161,3 +161,27 @@ def test_informe_fiscal_en_pdf(client, fondos):
     assert r.headers["content-type"] == "application/pdf"
     assert r.content.startswith(b"%PDF")
     assert client.get("/api/tax/report.pdf", params={"year": 1990}).status_code == 422
+
+
+def test_perdidas_de_anos_anteriores_compensan_la_ganancia(client, fondos):
+    a, _, _ = fondos
+    pid = cartera(client)
+    operar(client, pid, a.id, D1, 100, price=10)
+    operar(client, pid, a.id, D1 + timedelta(days=100), 100, "sell", price=11)  # gana 100
+
+    r = client.put("/api/tax/prior-losses", json=[
+        {"year": 2023, "bucket": "gp", "amount": 60},
+        {"year": 2020, "bucket": "gp", "amount": 500},  # caducada en 2025 (más de 4 años)
+    ])  # fmt: skip
+    assert r.status_code == 200 and len(r.json()) == 2
+    (y2025, *_) = [y for y in client.get("/api/tax/report").json()["years"] if y["year"] == 2025]
+    assert y2025["gp_balance"] == pytest.approx(40)
+    assert [c["year"] for c in y2025["carry_used"]] == [2023]
+    assert [c["year"] for c in y2025["carry_expired"]] == [2020]
+
+    # No se aceptan años futuros ni repetidos; una lista vacía las borra.
+    future = [{"year": 2999, "bucket": "gp", "amount": 1}]
+    assert client.put("/api/tax/prior-losses", json=future).status_code == 422
+    dup = [{"year": 2023, "bucket": "gp", "amount": 1}] * 2
+    assert client.put("/api/tax/prior-losses", json=dup).status_code == 422
+    assert client.put("/api/tax/prior-losses", json=[]).json() == []

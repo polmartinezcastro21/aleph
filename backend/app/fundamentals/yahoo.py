@@ -76,6 +76,7 @@ SNAPSHOT_FIELDS = {
     "priceToBook": "price_to_book",
     "enterpriseToEbitda": "ev_to_ebitda",
     "dividendRate": "dividend_rate",
+    "trailingAnnualDividendRate": "trailing_dividend_rate",
     "beta": "beta",
     "numberOfAnalystOpinions": "analyst_count",
     "targetMeanPrice": "target_mean",

@@ -119,6 +119,9 @@ export type TaxMonth = {
 export const taxApi = {
   months: () => call<TaxMonth[]>('/api/tax/months'),
   report: () => call<TaxReport>('/api/tax/report'),
+  priorLosses: () => call<Carry[]>('/api/tax/prior-losses'),
+  savePriorLosses: (rows: Carry[]) =>
+    call<Carry[]>('/api/tax/prior-losses', { method: 'PUT', body: JSON.stringify(rows) }),
   simulate: (instrument_id: number, quantity: number) =>
     call<SaleSimulation>('/api/tax/simulate', {
       method: 'POST',

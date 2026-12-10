@@ -27,13 +27,14 @@ export function Tax() {
   // Cada clic en "Simular venta" crea un simulador nuevo con esa posición.
   const [sim, setSim] = useState<{ n: number; position: TaxPosition | null }>({ n: 0, position: null })
 
-  useEffect(() => {
+  const load = () => {
     taxApi
       .report()
       .then(setReport)
       .catch((e) => setError((e as Error).message))
     taxApi.months().then(setMonths).catch(() => setMonths([]))
-  }, [])
+  }
+  useEffect(load, [])
 
   const years = useMemo(() => {
     const set = new Set([THIS_YEAR, ...(report?.years.map((y) => y.year) ?? [])])
@@ -102,6 +103,8 @@ export function Tax() {
           siempre los datos fiscales de Hacienda y de tu bróker en Renta Web.
         </p>
       </section>
+
+      <PriorLosses onSaved={load} />
 
       {!empty && (
         <>
@@ -469,6 +472,103 @@ function Simulator({ positions, selected }: { positions: TaxPosition[]; selected
             Saldrían: {result.lots.map((l) => `${qty(l.quantity)} compradas el ${formatDate(l.acquired)}`).join(' · ')}
           </p>
         </>
+      )}
+    </section>
+  )
+}
+
+/** Pérdidas de años anteriores a la app que aún quedan por compensar. */
+function PriorLosses({ onSaved }: { onSaved: () => void }) {
+  const [rows, setRows] = useState<Carry[] | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  useEffect(() => {
+    taxApi.priorLosses().then(setRows).catch(() => setRows([]))
+  }, [])
+  if (rows === null) return null
+
+  const set = (i: number, patch: Partial<Carry>) =>
+    setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    try {
+      const saved = await taxApi.savePriorLosses((rows ?? []).filter((r) => r.amount > 0))
+      setRows(saved)
+      setEditing(false)
+      setMsg({ ok: true, text: 'Guardado. El resumen ya las tiene en cuenta.' })
+      onSaved()
+    } catch (err) {
+      setMsg({ ok: false, text: (err as Error).message })
+    }
+  }
+
+  return (
+    <section className="card">
+      <div className="card-head">
+        <div>
+          <h2>Pérdidas de años anteriores</h2>
+          <p className="muted small">
+            Si antes de usar Aleph tuviste pérdidas que aún no has compensado, ponlas aquí: restan de tus
+            ganancias durante 4 años. Están en tu última declaración de la renta, en «Saldos netos negativos
+            pendientes de compensar» (o en los datos fiscales de Hacienda).
+          </p>
+        </div>
+        {!editing && (
+          <button className="secondary" onClick={() => setEditing(true)}>
+            {rows.length ? 'Editar' : 'Añadir'}
+          </button>
+        )}
+      </div>
+      {msg && <p className={`small ${msg.ok ? 'good' : 'bad'}`}>{msg.text}</p>}
+      {!editing ? (
+        rows.length ? (
+          <ul className="small">
+            {rows.map((r) => (
+              <li key={`${r.year}-${r.bucket}`}>
+                {r.year} · {BUCKET[r.bucket as keyof typeof BUCKET]}: <b>{eur(r.amount)}</b>
+                {THIS_YEAR - r.year > 4 && <span className="muted"> (ya caducada)</span>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted small">No tienes ninguna. Si es tu primer año invirtiendo, no hace falta poner nada.</p>
+        )
+      ) : (
+        <form onSubmit={save} className="stack">
+          {rows.map((r, i) => (
+            <div key={i} className="inline-edit">
+              <select value={r.year} onChange={(e) => set(i, { year: Number(e.target.value) })} aria-label="Año">
+                {[1, 2, 3, 4].map((d) => (
+                  <option key={d} value={THIS_YEAR - d}>{THIS_YEAR - d}</option>
+                ))}
+              </select>
+              <select value={r.bucket} onChange={(e) => set(i, { bucket: e.target.value as Carry['bucket'] })} aria-label="Tipo">
+                <option value="gp">De ventas (ganancias y pérdidas)</option>
+                <option value="rcm">De dividendos e intereses</option>
+              </select>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={r.amount || ''}
+                placeholder="Importe en €"
+                onChange={(e) => set(i, { amount: Number(e.target.value) })}
+                aria-label="Importe"
+              />
+              <button type="button" className="link small muted" onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+                Quitar
+              </button>
+            </div>
+          ))}
+          <div className="inline-edit">
+            <button type="button" className="secondary" onClick={() => setRows([...rows, { year: THIS_YEAR - 1, bucket: 'gp', amount: 0 }])}>
+              + Otra pérdida
+            </button>
+            <button type="submit">Guardar</button>
+          </div>
+        </form>
       )}
     </section>
   )

@@ -158,6 +158,31 @@ class CompanyAnalysis:
         }
 
 
+def statement_currency(
+    currency: str | None, f: Financials, snap: MarketSnapshot | None, rates: dict[str, float]
+) -> str | None:
+    """La moneda real de las cuentas anuales.
+
+    A veces la fuente dice una moneda y las cuentas vienen en otra (Petrobras: dice reales,
+    pero sus cuentas anuales están en dólares). Se detecta comparando las ventas de las
+    cuentas con las ventas de los últimos 12 meses que da la propia fuente en su moneda:
+    deberían parecerse. Si difieren mucho y otra moneda las cuadra, se usa esa.
+    """
+    revenue = f.latest("revenue")
+    reported = float(snap.reported_revenue) if snap and snap.reported_revenue else None
+    if not currency or currency not in rates or not revenue or not reported or revenue <= 0:
+        return currency
+    ratio = reported / revenue
+    if 0.5 <= ratio <= 2:
+        return currency
+    for other in ("USD", "EUR"):
+        if other != currency and other in rates:
+            implied = rates[other] / rates[currency]  # cuántas unidades de la fuente por una
+            if 0.6 <= ratio / implied <= 1.6:
+                return other
+    return currency
+
+
 def _market_data(s: MarketSnapshot | None) -> MarketData:
     if s is None:
         return MarketData()
@@ -166,6 +191,7 @@ def _market_data(s: MarketSnapshot | None) -> MarketData:
         price=f(s.price),
         market_cap=f(s.market_cap),
         dividend_rate=f(s.dividend_rate),
+        trailing_dividend_rate=f(s.trailing_dividend_rate),
         analyst_count=s.analyst_count,
         target_mean=f(s.target_mean),
         target_high=f(s.target_high),
@@ -257,6 +283,10 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
         currency = prof.financial_currency if prof else None
         quote = (inst.currency or "EUR").upper()
         currency_note = None
+        fixed = statement_currency(currency, f, snap, rates)
+        if fixed != currency:
+            currency_note = f"La fuente dice {currency}, pero las cuentas vienen en {fixed}"
+            currency = fixed
         # Para los beneficios retenidos (Altman Z) se usa el informe oficial si lo hay: Yahoo
         # suele dejar fuera las reservas de las empresas españolas.
         f_best = with_official_retained_earnings(f, official[inst.id])
@@ -264,7 +294,9 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
         if currency and currency != quote:
             if currency in rates and quote in rates:
                 f_eur = f_best.converted(rates[currency] / rates[quote])
-                currency_note = f"Cuentas en {currency}, convertidas a {quote} al cambio actual"
+                currency_note = currency_note or (
+                    f"Cuentas en {currency}, convertidas a {quote} al cambio actual"
+                )
             else:
                 m = replace(m, market_cap=None)  # sin cambio, no se calculan ratios de valoración
                 currency_note = f"Cuentas en {currency} sin tipo de cambio: no hay valoración"

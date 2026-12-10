@@ -37,6 +37,7 @@ class MarketData:
     price: float | None = None
     market_cap: float | None = None
     dividend_rate: float | None = None
+    trailing_dividend_rate: float | None = None
     analyst_count: int | None = None
     target_mean: float | None = None
     target_high: float | None = None
@@ -84,11 +85,15 @@ def fundamental_metrics(f: Financials, m: MarketData) -> dict[str, float | None]
     # - lo pagado en efectivo según las cuentas: no ve los dividendos en acciones (p. ej. el
     #   "dividendo flexible" de Iberdrola);
     # - el dividendo de la fuente: a veces es solo el último pago semestral (p. ej. Inditex).
-    # Se toma la mayor de las dos.
+    # Se toma la mayor de las dos... salvo que la fuente confirme su dividendo con lo pagado en
+    # los últimos 12 meses: entonces es el bueno. Pasa cuando la empresa lo recorta (Telefónica:
+    # las cuentas aún reflejan el dividendo viejo y además incluyen lo pagado a minoritarios).
     paid = f.latest("dividends_paid")
+    rate, trailing = m.dividend_rate, m.trailing_dividend_rate
+    confirmed = bool(rate and trailing and abs(rate - trailing) <= 0.15 * rate)
     estimates = [
-        abs(paid) / mcap if paid is not None and mcap else None,
-        m.dividend_rate / m.price if m.dividend_rate and m.price else None,
+        abs(paid) / mcap if paid is not None and mcap and not confirmed else None,
+        rate / m.price if rate and m.price else None,
     ]
     estimates = [e for e in estimates if e is not None]
     dividend_yield = max(estimates) if estimates else (0.0 if m.price else None)
