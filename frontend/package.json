@@ -12,6 +12,9 @@
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.2.8",
+    "@fontsource/inter": "^5.2.8",
+    "@fontsource/manrope": "^5.2.8",
+    "@fontsource/newsreader": "^5.2.8",
     "lightweight-charts": "^5.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import './themes.css'
+import { Appearance } from './components/Appearance'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -162,6 +164,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
             </div>
           ))}
         </nav>
+        <Appearance />
         <div className="sidebar-user">
           <span
             className={`dot ${backendOk ? 'on' : backendOk === false ? 'off' : ''}`}
@@ -222,6 +225,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
               {(Object.keys(g.pages) as Page[]).filter((p) => !MOBILE.includes(p)).map(link)}
             </div>
           ))}
+          <Appearance />
         </div>
       )}
       <Assistant />

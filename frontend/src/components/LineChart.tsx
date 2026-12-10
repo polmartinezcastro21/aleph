@@ -1,5 +1,6 @@
 import { ColorType, createChart, LineSeries, type IChartApi, type ISeriesApi } from 'lightweight-charts'
 import { useEffect, useRef } from 'react'
+import { onAppearanceChange } from '../appearance'
 
 export type LineData = {
   name: string
@@ -32,12 +33,35 @@ export function LineChart({ series, height = 320 }: { series: LineData[]; height
       timeScale: { borderVisible: false },
       localization: { locale: 'es-ES' },
     })
+    const stop = onAppearanceChange(() =>
+      chart.current?.applyOptions({
+        layout: { textColor: cssVar('--muted') },
+        grid: { horzLines: { color: cssVar('--border') } },
+      }),
+    )
     return () => {
+      stop()
       chart.current?.remove()
       chart.current = null
       lines.current = []
     }
   }, [])
+
+  // Al cambiar de estilo se vuelven a pintar las líneas con los colores nuevos.
+  const seriesRef = useRef(series)
+  useEffect(() => {
+    seriesRef.current = series
+  }, [series])
+  useEffect(
+    () =>
+      onAppearanceChange(() => {
+        lines.current.forEach((l, i) => {
+          const s = seriesRef.current[i]
+          if (s) l.applyOptions({ color: cssVar(s.color) })
+        })
+      }),
+    [],
+  )
 
   useEffect(() => {
     const c = chart.current

@@ -1,5 +1,6 @@
 import { AreaSeries, ColorType, createChart, type IChartApi, type ISeriesApi } from 'lightweight-charts'
 import { useEffect, useRef } from 'react'
+import { onAppearanceChange } from '../appearance'
 
 export type ChartPoint = { time: string; value: number }
 
@@ -37,7 +38,18 @@ export function PriceChart({ data }: { data: ChartPoint[] }) {
       bottomColor: `${accent}05`,
       priceLineVisible: false,
     })
-    return () => chart.current?.remove()
+    const stop = onAppearanceChange(() => {
+      const a = cssVar('--accent')
+      chart.current?.applyOptions({
+        layout: { textColor: cssVar('--muted') },
+        grid: { horzLines: { color: cssVar('--border') } },
+      })
+      series.current?.applyOptions({ lineColor: a, topColor: `${a}55`, bottomColor: `${a}05` })
+    })
+    return () => {
+      stop()
+      chart.current?.remove()
+    }
   }, [])
 
   useEffect(() => {

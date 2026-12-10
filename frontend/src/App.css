@@ -986,7 +986,7 @@ ul.news .small {
   padding: 0 5px;
   border-radius: 999px;
   background: var(--bad);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 0.72rem;
   font-weight: 700;
   text-align: center;
@@ -1383,7 +1383,7 @@ a.button-link {
   border-radius: 999px;
   padding: 10px 18px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: 0;
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);

@@ -1,0 +1,226 @@
+/* Estilos de Aleph (Apariencia). «Sereno» es el de siempre (index.css); aquí van los demás.
+   Cada estilo tiene modo claro y oscuro: el del sistema, o el que se elija a mano. */
+
+/* ---------- Editorial: papel marfil, titulares con serifa, azul tinta ---------- */
+:root[data-style='editorial'] {
+  --bg: #f6f3ec;
+  --surface: #fffdf8;
+  --text: #1c1f26;
+  --muted: #6b6a66;
+  --border: #e4ded1;
+  --accent: #1f3a5f;
+  --accent-soft: #e7ebf1;
+  --good: #2e6b3f;
+  --bad: #a3322a;
+  --warn: #9a5b12;
+  --warn-soft: #f7ecda;
+  --c4: #7a5a9e;
+  --c5: #2f6f8f;
+  --c6: #a3476e;
+  --radius: 4px;
+  --shadow: none;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --display-weight: 500;
+  --display-tracking: -0.005em;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-style='editorial']:not([data-theme='light']) {
+    --bg: #14161b;
+    --surface: #1b1e24;
+    --text: #ece7dc;
+    --muted: #9b968b;
+    --border: #2c3038;
+    --accent: #9db7d9;
+    --accent-soft: #232c3a;
+    --good: #7cc48f;
+    --bad: #ef8a80;
+    --warn: #e9b36a;
+    --warn-soft: #33281a;
+    --c4: #b9a0dd;
+    --c5: #7fb6d2;
+    --c6: #e08fb3;
+    --on-accent: #0b0d10;
+    color-scheme: dark;
+  }
+}
+
+:root[data-style='editorial'][data-theme='dark'] {
+  --bg: #14161b;
+  --surface: #1b1e24;
+  --text: #ece7dc;
+  --muted: #9b968b;
+  --border: #2c3038;
+  --accent: #9db7d9;
+  --accent-soft: #232c3a;
+  --good: #7cc48f;
+  --bad: #ef8a80;
+  --warn: #e9b36a;
+  --warn-soft: #33281a;
+  --c4: #b9a0dd;
+  --c5: #7fb6d2;
+  --c6: #e08fb3;
+  --on-accent: #0b0d10;
+  color-scheme: dark;
+}
+
+:root[data-style='editorial'] h2 {
+  font-size: 1.35rem;
+}
+
+:root[data-style='editorial'] .brand {
+  font-size: 1.5rem;
+  font-style: italic;
+}
+
+:root[data-style='editorial'] .nav-title {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.7rem;
+}
+
+/* ---------- Moderno: limpio, tarjetas flotantes, violeta eléctrico ---------- */
+:root[data-style='moderno'] {
+  --bg: #f4f5f9;
+  --surface: #ffffff;
+  --text: #11131a;
+  --muted: #646a7a;
+  --border: #e6e8ef;
+  --accent: #5b4cf0;
+  --accent-soft: #ecebfe;
+  --good: #12845a;
+  --bad: #d23b3b;
+  --warn: #b25e00;
+  --warn-soft: #fff1df;
+  --c4: #e0681f;
+  --c5: #0e8fb3;
+  --c6: #d1408a;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgb(17 19 26 / 4%), 0 6px 20px rgb(17 19 26 / 5%);
+  --font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-body);
+  --display-weight: 700;
+  --display-tracking: -0.02em;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-style='moderno']:not([data-theme='light']) {
+    --bg: #0a0b10;
+    --surface: #13151d;
+    --text: #eceef5;
+    --muted: #8b90a3;
+    --border: #232633;
+    --accent: #8f83ff;
+    --accent-soft: #211f3d;
+    --good: #3ed598;
+    --bad: #ff6b6b;
+    --warn: #ffb44a;
+    --warn-soft: #33260f;
+    --c4: #ff9a5a;
+    --c5: #4fd1f0;
+    --c6: #ff7ab8;
+    --shadow: 0 0 0 1px rgb(255 255 255 / 2%), 0 8px 30px rgb(0 0 0 / 35%);
+    --on-accent: #0b0d10;
+    color-scheme: dark;
+  }
+}
+
+:root[data-style='moderno'][data-theme='dark'] {
+  --bg: #0a0b10;
+  --surface: #13151d;
+  --text: #eceef5;
+  --muted: #8b90a3;
+  --border: #232633;
+  --accent: #8f83ff;
+  --accent-soft: #211f3d;
+  --good: #3ed598;
+  --bad: #ff6b6b;
+  --warn: #ffb44a;
+  --warn-soft: #33260f;
+  --c4: #ff9a5a;
+  --c5: #4fd1f0;
+  --c6: #ff7ab8;
+  --shadow: 0 0 0 1px rgb(255 255 255 / 2%), 0 8px 30px rgb(0 0 0 / 35%);
+  --on-accent: #0b0d10;
+  color-scheme: dark;
+}
+
+:root[data-style='moderno'] .card {
+  border-color: transparent;
+}
+
+:root[data-style='moderno'] .sidebar {
+  border-right-color: transparent;
+}
+
+:root[data-style='moderno'] button[type='submit'],
+:root[data-style='moderno'] .nav-group a {
+  border-radius: 10px;
+}
+
+:root[data-style='moderno'] .brand {
+  font-size: 1.3rem;
+}
+
+/* ---------- Común: tarjetas con el radio y la sombra del estilo ---------- */
+.card {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* ---------- Selector de apariencia ---------- */
+.appearance {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar .appearance {
+  margin-top: auto;
+}
+
+.appearance + .sidebar-user {
+  margin-top: 0;
+}
+
+.appearance .segmented {
+  width: 100%;
+}
+
+.appearance .segmented button {
+  flex: 1;
+  padding: 4px 6px;
+  font-size: 0.8rem;
+}
+
+.style-swatches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.style-swatches button {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 6px 4px;
+  font-size: 0.75rem;
+  border-radius: 8px;
+}
+
+.style-swatches button.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.style-swatches i {
+  width: 100%;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid rgb(0 0 0 / 8%);
+}

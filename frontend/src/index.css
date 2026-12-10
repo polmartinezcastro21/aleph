@@ -15,8 +15,14 @@
   --c4: #6b4fbb;
   --c5: #1b7fa3;
   --c6: #b23a6f;
+  --on-accent: #ffffff;
   --radius: 10px;
-  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --shadow: none;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-body);
+  --display-weight: 600;
+  --display-tracking: -0.01em;
+  font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.5;
   color: var(--text);
@@ -25,8 +31,9 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Modo oscuro: el del sistema, salvo que se elija claro u oscuro a mano (Apariencia). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #0d1312;
     --surface: #141c1b;
     --text: #e4ebea;
@@ -41,8 +48,28 @@
     --c4: #a78bfa;
     --c5: #4cc3e6;
     --c6: #f07ab0;
+    --on-accent: #0b0d10;
     color-scheme: dark;
   }
+}
+
+:root[data-theme='dark'] {
+  --bg: #0d1312;
+  --surface: #141c1b;
+  --text: #e4ebea;
+  --muted: #8c9c99;
+  --border: #243230;
+  --accent: #3cbca6;
+  --accent-soft: #14302b;
+  --good: #5ccf83;
+  --bad: #f2766b;
+  --warn: #f0a54a;
+  --warn-soft: #33240f;
+  --c4: #a78bfa;
+  --c5: #4cc3e6;
+  --c6: #f07ab0;
+  --on-accent: #0b0d10;
+  color-scheme: dark;
 }
 
 * {
@@ -58,6 +85,15 @@ h1,
 h2 {
   margin: 0;
   line-height: 1.25;
+}
+
+h1,
+h2,
+h3,
+.brand {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
 }
 
 h2 {
@@ -90,7 +126,7 @@ button:disabled {
 button[type='submit'] {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 input {
