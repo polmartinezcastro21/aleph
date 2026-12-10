@@ -33,7 +33,7 @@ export function savedAppearance(): { style: StyleName; mode: ThemeMode } {
   const mode = read(MODE_KEY)
   return {
     style: style && style in STYLES ? (style as StyleName) : 'sereno',
-    mode: mode === 'light' || mode === 'dark' ? mode : 'auto',
+    mode: mode === 'light' || mode === 'auto' ? mode : 'dark', // por defecto, fondo oscuro
   }
 }
 
