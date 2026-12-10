@@ -1,0 +1,408 @@
+/** Explicaciones de cada apartado de Aleph: qué es, cómo se lee y qué significa tu número.
+ *  Los botones «?» (components/Help.tsx) y los bloques «Cómo leer esta sección» salen de aquí. */
+
+export type HelpEntry = {
+  title: string
+  what: string
+  how?: string
+  points?: string[]
+  /** Interpreta un número concreto (en tanto por uno si es un porcentaje). */
+  read?: (v: number) => string
+}
+
+const p = (v: number, d = 1) => `${(v * 100).toLocaleString('es-ES', { maximumFractionDigits: d })} %`
+const n = (v: number, d = 1) => v.toLocaleString('es-ES', { maximumFractionDigits: d })
+
+const HELP_DATA = {
+  // ---------- Páginas ----------
+  home: {
+    title: 'Inicio',
+    what: 'Un resumen de todo en una pantalla: cómo van tus objetivos, lo que llevas gastado este mes, los avisos pendientes, tu Excel y lo que llevas de impuestos este año.',
+    how: 'Cada tarjeta lleva a su sección. Si una está vacía es que aún no hay datos (por ejemplo, sin carteras ni gastos).',
+  },
+  portfolios: {
+    title: 'Carteras',
+    what: 'Tus inversiones: cuánto has metido, cuánto valen hoy, cuánto has ganado y cómo de arriesgadas son. Las carteras «reales» son tu dinero; las «de práctica» sirven para probar ideas sin que cuenten para Hacienda.',
+    how: 'Arriba tienes las cifras clave de la cartera elegida; debajo, su evolución, las operaciones y las posiciones (lo que tienes ahora).',
+    points: [
+      'Ganancia: lo que valen hoy tus inversiones menos lo que te costaron.',
+      'Rentabilidad (TWR): cómo lo han hecho las inversiones, sin contar cuándo metiste el dinero. Es la que se compara con fondos e índices.',
+      'TIR (XIRR): lo que ha rendido tu dinero al año, teniendo en cuenta cuándo metiste cada euro.',
+      'Riesgo: cuánto sube y baja la cartera en un año normal.',
+    ],
+  },
+  planning: {
+    title: 'Objetivos y plan',
+    what: 'Para decidir hacia dónde vas: metas de ahorro, el reparto que quieres tener (por ejemplo 80 % bolsa y 20 % bonos), cómo repartir lo que aportes cada mes y una simulación de cuánto podrías tener en el futuro.',
+    how: 'Define primero tus objetivos y tu reparto ideal; después usa «¿Cómo reparto mi aportación?» cada vez que vayas a meter dinero.',
+  },
+  expenses: {
+    title: 'Gastos',
+    what: 'En qué se va tu dinero: los movimientos de tu cuenta del banco, clasificados por categorías (supermercado, casa, ocio…), con presupuestos y tu capacidad de ahorro.',
+    how: 'Los movimientos entran importando el extracto, con la carpeta vigilada o conectando el banco. Si una categoría está mal, cámbiala: Aleph aprende y la próxima vez acierta.',
+  },
+  tax: {
+    title: 'Impuestos',
+    what: 'Lo que tus inversiones suman a la declaración de la renta (IRPF): las ganancias o pérdidas al vender y los dividendos, con las reglas españolas.',
+    how: 'Elige el año (o un mes) arriba. «Cuota estimada» es lo que pagarías por esta parte; las retenciones ya pagadas se restan. Es una estimación para preparar la declaración, no asesoramiento fiscal.',
+    points: [
+      'FIFO: al vender, se venden primero las participaciones más antiguas.',
+      'Los traspasos entre fondos no pagan impuestos hasta que vendes de verdad.',
+      'Regla de los dos meses: si vendes con pérdidas y recompras lo mismo poco antes o después, la pérdida se aplaza.',
+      'Las pérdidas restan de las ganancias, y las que sobran se pueden usar en los 4 años siguientes.',
+    ],
+  },
+  analysis: {
+    title: 'Empresas',
+    what: 'Un buscador de empresas de la bolsa española, europea y estadounidense, con sus cuentas, ratios y puntuaciones calculadas por Aleph.',
+    how: 'Ordena por cualquier columna y entra en una empresa para ver su ficha. Las puntuaciones van de 0 a 100 respecto a las demás empresas: ayudan a comparar, no dicen qué comprar.',
+    points: [
+      'Valor justo: cuánto podría valer la acción según varios modelos. «+20 %» = el modelo cree que vale un 20 % más que su precio.',
+      'Salud: nota de 1 a 5 sobre la solidez financiera (deuda, caja, beneficios).',
+      'En el Laboratorio se comprueba si estas cifras habrían acertado en el pasado.',
+    ],
+  },
+  funds: {
+    title: 'Fondos',
+    what: 'Fondos indexados y ETFs para comparar: lo que cuestan, lo que han rendido, cuánto se mueven y lo que se han dejado frente al índice que copian.',
+    how: 'Fíjate sobre todo en la comisión (TER) y en el «coste real» frente a su referencia: entre dos fondos que copian el mismo índice, suele ganar el más barato.',
+  },
+  market: {
+    title: 'Precios',
+    what: 'Todos los valores que sigue Aleph y sus cotizaciones, actualizadas cada tarde, con el control de calidad de cada descarga.',
+  },
+  news: {
+    title: 'Noticias',
+    what: 'Noticias de las empresas de la bolsa española, leídas por una IA en tu ordenador que dice de qué tratan, si son buenas o malas y si importan.',
+    how: 'Una noticia negativa no significa vender: sirve para enterarte de lo que pasa con lo que tienes o sigues.',
+  },
+  lab: {
+    title: 'Laboratorio',
+    what: 'Experimentos con datos reales del pasado para comprobar ideas de inversión: qué ha funcionado, con qué frecuencia y si podría haber sido casualidad.',
+    how: 'El pasado no garantiza el futuro. Fíjate en cuántos casos hay detrás de cada resultado: con pocos casos, cualquier conclusión es débil.',
+  },
+  alerts: {
+    title: 'Alertas',
+    what: 'Avisos sobre lo que tienes o sigues: caídas fuertes, cambios de los analistas, señales de riesgo, noticias negativas y fallos al actualizar datos. Y los informes mensuales en PDF.',
+    how: 'Una alerta es para que mires algo, no una orden de compra o venta.',
+  },
+
+  // ---------- Carteras ----------
+  evolution: {
+    title: 'Evolución',
+    what: 'Cómo ha cambiado el valor de la cartera con el tiempo, frente al dinero que has ido metiendo.',
+    how: 'Si la línea del valor va por encima de la del dinero aportado, vas ganando. La distancia entre las dos es tu ganancia.',
+  },
+  operations: {
+    title: 'Operaciones',
+    what: 'Todas las compras, ventas, dividendos y traspasos de la cartera. De aquí salen todos los cálculos (rentabilidad, impuestos…).',
+    how: 'Si un número no cuadra, revisa aquí que estén todas las operaciones y con el precio y la comisión correctos.',
+  },
+  positions: {
+    title: 'Posiciones',
+    what: 'Lo que tienes ahora: cada inversión con su coste, su valor actual, lo que ganas o pierdes y cuánto pesa en la cartera.',
+    how: 'El «peso» dice qué parte de la cartera es cada cosa. La columna de riesgo dice cuánto del riesgo total aporta: a veces algo que pesa poco aporta mucho riesgo.',
+  },
+  twr: {
+    title: 'Rentabilidad (TWR)',
+    what: 'Rentabilidad ponderada por tiempo: mide lo bien que lo han hecho tus inversiones, sin que influya cuándo ni cuánto dinero metiste.',
+    how: 'Es la cifra justa para compararte con un fondo o un índice, porque ellos tampoco dependen de tus aportaciones.',
+    read: (v) => (v >= 0 ? `Tus inversiones han subido un ${p(v)} en el periodo.` : `Tus inversiones han bajado un ${p(-v)} en el periodo.`),
+  },
+  xirr: {
+    title: 'TIR anual (XIRR)',
+    what: 'Rentabilidad ponderada por dinero: lo que ha rendido cada euro al año, teniendo en cuenta cuándo lo metiste.',
+    how: 'Como referencia, la bolsa mundial ha dado de media un 6-8 % al año a largo plazo. Con menos de un año invertido puede salir exagerada (para bien o para mal).',
+    read: (v) =>
+      v >= 0.15
+        ? `${p(v)} al año: muy alto. Si llevas poco tiempo, es normal que salga exagerado; no esperes que se mantenga.`
+        : v >= 0.05
+          ? `${p(v)} al año: en línea con lo que suele dar la bolsa a largo plazo.`
+          : v >= 0
+            ? `${p(v)} al año: positivo pero bajo, parecido a un depósito.`
+            : `${p(v)} al año: de momento pierdes. En bolsa es normal tener años negativos.`,
+  },
+  volatility: {
+    title: 'Riesgo (volatilidad)',
+    what: 'Cuánto sube y baja la cartera en un año normal (calculado con los últimos 3 años, semana a semana).',
+    how: 'Con una volatilidad del 15 %, en un año normal la cartera puede acabar entre un 15 % arriba y un 15 % abajo de lo esperado, y en un año malo bastante más. La bolsa mundial ronda el 15 %; los bonos, el 5 %.',
+    read: (v) =>
+      v < 0.05
+        ? `${p(v)}: muy tranquila, como una cartera de bonos.`
+        : v < 0.1
+          ? `${p(v)}: moderada, como una cartera mixta.`
+          : v < 0.2
+            ? `${p(v)}: la de una cartera de bolsa diversificada.`
+            : `${p(v)}: alta. Puede tener caídas fuertes; asegúrate de poder aguantarlas.`,
+  },
+  risk_class: {
+    title: 'Nivel de riesgo (1 a 7)',
+    what: 'La misma escala que el folleto (KID) de los fondos: 1 = casi sin riesgo, 7 = muy arriesgado. Sale de la volatilidad.',
+    how: 'Un fondo de bolsa mundial suele ser un 4; uno de bonos, un 2 o 3; una acción suelta, un 5 o 6.',
+    read: (v) => (v <= 2 ? `Nivel ${v}: bajo.` : v <= 4 ? `Nivel ${v}: medio, típico de la bolsa diversificada.` : `Nivel ${v}: alto.`),
+  },
+
+  // ---------- Objetivos y plan ----------
+  goals: {
+    title: 'Objetivos de ahorro',
+    what: 'Metas con cantidad y fecha (por ejemplo, 20.000 € en 2030). Aleph calcula cuánto deberías aportar al mes para llegar y si vas a buen ritmo.',
+    how: '«Vas bien» si, al ritmo actual y con la rentabilidad esperada, llegarías a tiempo.',
+  },
+  allocation: {
+    title: 'Reparto objetivo',
+    what: 'El porcentaje que quieres tener de cada cosa (por ejemplo 80 % bolsa mundial, 20 % bonos) frente al que tienes hoy.',
+    how: 'Con el tiempo, lo que más sube pesa más y el reparto se desvía. Más de 5 puntos de diferencia suele ser momento de corregir, mejor aportando que vendiendo (vender paga impuestos).',
+  },
+  contribution: {
+    title: '¿Cómo reparto mi aportación?',
+    what: 'Te dice dónde meter el dinero nuevo para acercarte a tu reparto objetivo sin vender nada.',
+  },
+  simulator: {
+    title: 'Simulador',
+    what: 'Miles de futuros posibles creados con trozos de la historia real de la bolsa, para ver cuánto podrías tener según lo que aportes y el plazo.',
+    how: 'El «caso normal» es la mediana; el malo y el bueno son lo que pasaría en el 10 % de los peores y mejores futuros. Las cifras están en euros de hoy (descontada la inflación).',
+  },
+  model_portfolios: {
+    title: 'Carteras modelo',
+    what: 'Tu cartera frente a carteras sencillas y conocidas (por ejemplo, 60 % bolsa y 40 % bonos, o «tres fondos»).',
+    how: 'Si una cartera sencilla lo ha hecho igual o mejor con menos riesgo, quizá no merezca la pena complicarse.',
+  },
+
+  // ---------- Gastos ----------
+  spending_month: {
+    title: 'Dónde más gastas este mes',
+    what: 'Las categorías en las que más has gastado este mes y cómo van frente a su presupuesto.',
+    how: 'La barra llena (o en rojo) indica que ya has llegado o pasado el presupuesto de esa categoría.',
+  },
+  spending_year: {
+    title: 'Últimos 12 meses',
+    what: 'Ingresos, gastos y ahorro de cada mes del último año.',
+    how: 'La capacidad de ahorro es lo que entra menos lo que sale. Es el dinero que podrías invertir cada mes.',
+  },
+  categories: {
+    title: 'Por categoría',
+    what: 'El gasto de cada categoría y su presupuesto. Puedes cambiar los presupuestos y las categorías de cada movimiento.',
+  },
+  bank: {
+    title: 'Conexión con el banco',
+    what: 'Lectura oficial de tus movimientos por la vía europea PSD2, a través de Enable Banking. Tú autorizas el acceso en la web de tu banco (solo lectura) y Aleph nunca ve tu contraseña.',
+    how: 'El permiso dura unos 6 meses; después hay que renovarlo con un clic.',
+  },
+  watch_folder: {
+    title: 'Carpeta vigilada',
+    what: 'Aleph mira tu carpeta de Descargas e importa solo los extractos nuevos del banco o de tus inversiones (MyInvestor/Inversis).',
+    how: 'Cada archivo se importa una sola vez, aunque lo dejes en la carpeta.',
+  },
+
+  // ---------- Impuestos ----------
+  tax_summary: {
+    title: 'Resumen del año',
+    what: 'La base del ahorro de tu declaración: ganancias y pérdidas por ventas, dividendos, compensaciones y la cuota estimada.',
+    how: 'La base del ahorro paga un 19 % hasta 6.000 €, un 21 % hasta 50.000 €, y más a partir de ahí. Las retenciones de los dividendos ya pagadas se restan.',
+  },
+  sales: {
+    title: 'Ventas',
+    what: 'Cada venta con lo que te costó (por FIFO), lo que sacaste y la ganancia o pérdida que declaras.',
+    how: 'Una pérdida «aplazada» es de la regla de los dos meses: se podrá usar cuando vendas lo que recompraste.',
+  },
+  dividends: {
+    title: 'Dividendos',
+    what: 'Los dividendos cobrados, con lo que te retuvieron. Los extranjeros pueden tener retención en su país (doble imposición), que en parte se recupera en la renta.',
+  },
+  transfers: {
+    title: 'Traspasos',
+    what: 'Cambios de un fondo a otro sin pasar por tu cuenta: no pagan impuestos. La ganancia se «hereda» y se paga cuando vendas de verdad.',
+  },
+  if_sold: {
+    title: 'Si vendieras hoy',
+    what: 'Lo que ganarías o perderías si vendieras hoy cada posición, y si alguna pérdida quedaría aplazada por haber comprado hace poco.',
+  },
+  sale_simulator: {
+    title: 'Simulador de venta',
+    what: 'Cuántos impuestos más pagarías este año si vendieras una cantidad concreta hoy.',
+    how: 'Útil para decidir cuánto vender: a veces vender un poco en un año y otro poco al siguiente paga menos.',
+  },
+  prior_losses: {
+    title: 'Pérdidas de años anteriores',
+    what: 'Pérdidas de antes de usar Aleph que todavía puedes restar de tus ganancias (durante 4 años).',
+  },
+
+  // ---------- Empresas ----------
+  conclusions: {
+    title: 'Conclusiones',
+    what: 'El resumen de la empresa: cuánto podría valer (valor justo), cómo de sólida es (salud), el copo de nieve con sus cinco puntos fuertes o débiles y las frases a favor y en contra.',
+    how: 'Es una forma rápida de entenderla, no una recomendación. En el Laboratorio verás que el valor justo no ha acertado la rentabilidad del año siguiente.',
+  },
+  fair_value: {
+    title: 'Valor justo',
+    what: 'Lo que podría valer cada acción según varios modelos: caja futura descontada (DCF), su PER histórico, el PER y el EV/EBITDA de su sector y el precio objetivo de los analistas. Es la mediana de todos.',
+    how: 'Más de un 20 % por encima del precio = «infravalorada»; más de un 20 % por debajo = «sobrevalorada». Si los modelos están muy separados entre sí (rango ancho), la estimación es poco fiable.',
+    read: (v) =>
+      v > 0.2
+        ? `El valor justo está un ${p(v, 0)} por encima del precio: según sus números parece barata. Puede tener motivos para estarlo.`
+        : v < -0.2
+          ? `El valor justo está un ${p(-v, 0)} por debajo del precio: según sus números parece cara. El mercado puede estar pagando por un crecimiento que los modelos no ven.`
+          : `Está cerca de su valor justo (${v >= 0 ? '+' : ''}${p(v, 0)}): ni cara ni barata según sus números.`,
+  },
+  health: {
+    title: 'Salud financiera',
+    what: 'Nota de 1 a 5 sobre la solidez de la empresa: deuda, liquidez, calidad de la caja, riesgo de quiebra (Altman) y si mejora o empeora (Piotroski).',
+    read: (v) =>
+      v >= 4
+        ? `${n(v)} de 5: sólida.`
+        : v >= 3
+          ? `${n(v)} de 5: aceptable, con algún punto débil.`
+          : `${n(v)} de 5: débil. Revisa sus puntos débiles antes de fiarte.`,
+  },
+  snowflake: {
+    title: 'Copo de nieve',
+    what: 'Cinco ejes (valoración, futuro, trayectoria, salud y dividendo), cada uno de 0 a 6 según cuántas comprobaciones supera. Cuanto más grande y redondo, mejor en conjunto.',
+  },
+  peers: {
+    title: 'Frente a sus rivales',
+    what: 'La empresa al lado de las de su sector de tamaño parecido, con las mismas cifras.',
+    how: 'Un ratio solo dice algo comparado: un PER de 15 es caro para un banco y barato para una tecnológica.',
+  },
+  factors: {
+    title: 'Puntuación por factores',
+    what: 'Cómo queda la empresa frente a las demás en cada «factor» (valor, calidad, crecimiento, salud, momento, dividendo…), de 0 a 100.',
+    how: '100 = la mejor del grupo, 50 = en la media, 0 = la peor. Cada barra de dentro es una métrica concreta.',
+    read: (v) => (v >= 70 ? `${Math.round(v)}: de las mejores.` : v >= 40 ? `${Math.round(v)}: en la media.` : `${Math.round(v)}: de las peores.`),
+  },
+  metrics: {
+    title: 'Métricas',
+    what: 'Los ratios de la empresa calculados por Aleph con sus últimas cuentas y el precio actual, junto a la mediana de su sector.',
+    how: 'Pulsa el «?» de cada métrica para ver qué significa y cómo sale esta empresa frente a su sector.',
+  },
+  scores: {
+    title: 'Piotroski, Altman y Beneish',
+    what: 'Tres puntuaciones clásicas: Piotroski (0-9) dice si la empresa mejora; Altman Z, su riesgo de quiebra; Beneish M, si hay señales de que maquille los beneficios.',
+  },
+  analysts: {
+    title: 'Analistas',
+    what: 'Las recomendaciones y precios objetivo de los analistas que siguen la empresa.',
+    how: 'Con menos de 3 analistas la opinión es poco representativa. Los analistas suelen ser optimistas: tómalo como una opinión más.',
+  },
+  accounts: {
+    title: 'Cuentas anuales',
+    what: 'Las cifras de cada año: ventas, beneficios, caja, deuda… De aquí salen todos los ratios.',
+  },
+  reliability: {
+    title: 'Fiabilidad de los datos',
+    what: 'Cuánto puedes fiarte del análisis: si hay suficientes datos y años, y si las cifras de Yahoo coinciden con el informe oficial de la empresa.',
+  },
+  company_news: {
+    title: 'Noticias',
+    what: 'Noticias de los últimos 3 meses sobre la empresa, con el tono (buena o mala) que les da la IA.',
+  },
+
+  // ---------- Fondos ----------
+  funds_table: {
+    title: 'Tabla de fondos',
+    what: 'Cada fondo con su comisión, rentabilidades, riesgo, peor caída y coste real frente al índice que copia.',
+    how: 'Pulsa en una fila para ver la ficha; marca varios para compararlos.',
+  },
+  ter: {
+    title: 'Comisión (TER)',
+    what: 'Lo que el fondo te cobra cada año por gestionarlo, como porcentaje de lo que tienes. Se descuenta solo del valor del fondo.',
+    how: 'En fondos indexados, por debajo del 0,20 % es barato; por encima del 0,50 % es caro.',
+    read: (v) =>
+      v <= 0.002 ? `${p(v, 2)}: barato.` : v <= 0.005 ? `${p(v, 2)}: normal.` : `${p(v, 2)}: caro para un indexado.`,
+  },
+  real_cost: {
+    title: 'Coste real',
+    what: 'Cuánto rinde el fondo al año frente al ETF que copia su mismo índice. Recoge la comisión y todo lo demás (lo que de verdad te cuesta).',
+    read: (v) =>
+      v >= -0.002
+        ? `${p(v, 2)} al año frente a su referencia: copia muy bien el índice.`
+        : `${p(v, 2)} al año frente a su referencia: se deja más de lo que dice su comisión.`,
+  },
+  max_drawdown: {
+    title: 'Peor caída',
+    what: 'La mayor caída desde un máximo en toda su historia.',
+    how: 'Pregúntate si aguantarías ver tu dinero caer eso sin vender. La bolsa mundial cayó cerca de un 55 % en 2008-2009.',
+    read: (v) => `Llegó a caer un ${p(Math.abs(v), 0)} desde su máximo.`,
+  },
+  sharpe: {
+    title: 'Sharpe',
+    what: 'Rentabilidad extra sobre un depósito (el tipo del BCE) por cada unidad de riesgo.',
+    how: 'Por encima de 1 es muy bueno, entre 0,5 y 1 aceptable, por debajo de 0,5 flojo.',
+    read: (v) => (v >= 1 ? `${n(v, 2)}: muy bueno.` : v >= 0.5 ? `${n(v, 2)}: aceptable.` : `${n(v, 2)}: flojo para el riesgo que tiene.`),
+  },
+  correlation: {
+    title: 'Correlación',
+    what: 'Si dos fondos se mueven a la vez. 1 = idénticos, 0 = sin relación, −1 = al revés.',
+    how: 'Combinar fondos con correlación alta (más de 0,9) apenas diversifica: es casi lo mismo dos veces.',
+  },
+  costs: {
+    title: 'Costes',
+    what: 'Lo que te cuesta la comisión con los años, porque se cobra cada año sobre todo lo que tienes (también sobre lo ganado).',
+  },
+  fund_holdings: {
+    title: 'Principales posiciones',
+    what: 'Las empresas o bonos en los que más invierte el fondo y su peso.',
+  },
+  fund_years: {
+    title: 'Año a año',
+    what: 'La rentabilidad de cada año natural, para ver los años buenos y malos.',
+  },
+
+  // ---------- Laboratorio ----------
+  ic: {
+    title: 'Coeficiente de información (IC)',
+    what: 'Cómo de bien ordena una puntuación las rentabilidades futuras. 0 = no sirve; 0,05-0,10 ya se considera útil en gestión profesional; por encima de 0,2 es sospechosamente bueno.',
+    read: (v) => (v >= 0.05 ? `${n(v, 3)}: útil.` : v > -0.05 ? `${n(v, 3)}: no sirve para predecir.` : `${n(v, 3)}: funciona al revés.`),
+  },
+
+  // ---------- Alertas ----------
+  reports: {
+    title: 'Informes mensuales',
+    what: 'Un PDF a principios de cada mes con cómo han ido tus carteras, las alertas y los cambios importantes.',
+  },
+  excel: {
+    title: 'Excel',
+    what: 'Una hoja de cálculo con todo (lo que tienes, cómo avanza, operaciones, impuestos y gastos) que se rehace sola después de cada cambio y cada tarde.',
+  },
+} satisfies Record<string, HelpEntry>
+
+export type HelpTopic = keyof typeof HELP_DATA
+export const HELP: Record<HelpTopic, HelpEntry> = HELP_DATA
+
+// ---------- Métricas de empresas: interpretación frente al sector ----------
+
+const THRESHOLDS: Record<string, (v: number) => string | null> = {
+  pe: (v) => (v <= 0 ? 'Negativo: la empresa pierde dinero.' : v < 10 ? 'Bajo: barata respecto a sus beneficios (o el mercado duda de ellos).' : v < 20 ? 'Normal.' : v < 35 ? 'Alto: el mercado espera crecimiento.' : 'Muy alto: hace falta mucho crecimiento para justificarlo.'),
+  ev_to_ebitda: (v) => (v < 6 ? 'Bajo.' : v < 12 ? 'Normal.' : 'Alto.'),
+  price_to_book: (v) => (v < 1 ? 'Cotiza por debajo de lo que vale su patrimonio en libros.' : v < 3 ? 'Normal.' : 'Alto: el mercado valora mucho lo que no está en el balance (marca, tecnología…).'),
+  dividend_yield: (v) => (v === 0 ? 'No reparte dividendo.' : v < 0.02 ? 'Bajo.' : v < 0.05 ? 'Normal.' : v < 0.08 ? 'Alto.' : 'Muy alto: comprueba que pueda mantenerlo.'),
+  roe: (v) => (v < 0.05 ? 'Bajo: saca poco del dinero de sus accionistas.' : v < 0.15 ? 'Correcto.' : 'Alto: muy rentable (comprueba que no sea por mucha deuda).'),
+  roic: (v) => (v < 0.06 ? 'Bajo: quizá no cubre lo que le cuesta el dinero.' : v < 0.15 ? 'Correcto.' : 'Alto: señal de un buen negocio.'),
+  net_debt_to_ebitda: (v) => (v < 0 ? 'Tiene más caja que deuda.' : v < 2 ? 'Deuda cómoda.' : v < 4 ? 'Deuda considerable.' : 'Mucha deuda para lo que gana.'),
+  interest_coverage: (v) => (v < 1.5 ? 'Apenas cubre los intereses: riesgo.' : v < 5 ? 'Los cubre.' : 'Los cubre con holgura.'),
+  current_ratio: (v) => (v < 1 ? 'Debe a corto plazo más de lo que tiene a corto plazo.' : v < 2 ? 'Correcto.' : 'Mucha liquidez.'),
+  piotroski: (v) => (v >= 7 ? 'Alto: la empresa mejora en casi todo.' : v >= 4 ? 'Medio.' : 'Bajo: empeora.'),
+  altman_z: (v) => (v < 1.8 ? 'Zona de riesgo de quiebra.' : v < 3 ? 'Zona gris.' : 'Zona segura.'),
+  fcf_yield: (v) => (v < 0 ? 'Quema caja.' : v < 0.03 ? 'Bajo.' : v < 0.07 ? 'Normal.' : 'Alto: genera mucha caja para lo que cuesta.'),
+}
+
+/** «Tu dato» de una métrica: umbral típico y comparación con la mediana de su sector. */
+export function readMetric(
+  key: string,
+  value: number | null | undefined,
+  sector: number | null | undefined,
+  better: 'high' | 'low' | null | undefined,
+  formatted: (v: number) => string,
+): string | null {
+  if (value === null || value === undefined || Number.isNaN(value)) return 'Sin dato para esta empresa.'
+  const parts = [THRESHOLDS[key]?.(value)]
+  if (sector !== null && sector !== undefined && sector !== 0 && better) {
+    const diff = (value - sector) / Math.abs(sector)
+    if (Math.abs(diff) < 0.1) parts.push(`Parecido a la mediana de su sector (${formatted(sector)}).`)
+    else {
+      const good = (diff > 0) === (better === 'high')
+      parts.push(`${good ? 'Mejor' : 'Peor'} que la mediana de su sector (${formatted(sector)}).`)
+    }
+  }
+  const text = parts.filter(Boolean).join(' ')
+  return `${formatted(value)}. ${text}`.trim()
+}

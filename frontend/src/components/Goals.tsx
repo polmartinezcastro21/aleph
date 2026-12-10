@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { Portfolio } from '../api'
 import { formatDate, formatMoney } from '../format'
 import { goalsApi, type Goal, type GoalInput } from '../planningApi'
+import { Help } from './Help'
 
 const eur = formatMoney
 
@@ -34,7 +35,7 @@ export function Goals({ portfolios }: { portfolios: Portfolio[] }) {
     <section className="card">
       <div className="card-head">
         <div>
-          <h2>Objetivos de ahorro</h2>
+          <h2>Objetivos de ahorro <Help topic="goals" /></h2>
           <p className="muted small">
             Ponte una meta (por ejemplo, 20.000 € para 2030) y mira cuánto tienes que aportar al mes y si llegas al
             ritmo actual.

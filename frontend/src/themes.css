@@ -357,3 +357,87 @@ textarea:focus {
     height: 30px;
   }
 }
+
+/* ---------- Ayudas «?» y bloques «Cómo leer esta sección» ---------- */
+.help {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+.help-button {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: var(--font-body);
+  line-height: 1;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid transparent;
+  letter-spacing: 0;
+}
+
+.help-button:hover:not(:disabled),
+.help-button[aria-expanded='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.help-pop {
+  position: fixed;
+  z-index: 80;
+  width: min(320px, calc(100vw - 24px));
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 30%);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+
+.help-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.help-yours {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+.guide {
+  margin: 0 0 4px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.guide summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.guide p,
+.guide ul {
+  margin: 8px 0 0;
+}

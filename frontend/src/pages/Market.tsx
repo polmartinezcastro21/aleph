@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { api, TYPE_LABEL, type Ingestion, type Instrument, type PricePoint } from '../api'
 import { PriceChart } from '../components/PriceChart'
 import { formatDate, formatPercent, formatPrice } from '../format'
+import { Help } from '../components/Help'
 
 const RANGES = [
   { label: '1M', months: 1 },
@@ -70,7 +71,7 @@ export function Market() {
 
       <section className="card">
         <div className="card-head">
-          <h2>Instrumentos</h2>
+          <h2>Instrumentos <Help topic="market" /></h2>
           <UpdateButton onDone={load} />
         </div>
         <InstrumentTable instruments={instruments} selectedId={selectedId} onSelect={setSelectedId} />

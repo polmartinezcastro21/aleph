@@ -9,6 +9,7 @@ import {
   type TaxMonth,
   type TaxYear,
 } from '../taxApi'
+import { Help } from '../components/Help'
 
 const eur = formatMoney
 const sign = (n: number) => (n > 0.005 ? 'good' : n < -0.005 ? 'bad' : '')
@@ -57,7 +58,7 @@ export function Tax() {
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>Fiscalidad</h2>
+            <h2>Fiscalidad <Help topic="tax" /></h2>
             <p className="muted small">
               Lo que tus inversiones suman a la declaración de la renta (IRPF), con las reglas españolas:
               FIFO (se venden primero las participaciones más antiguas), traspasos entre fondos sin
@@ -216,7 +217,7 @@ function Disposals({ rows, year }: { rows: TaxReport['disposals']; year: string 
   const [openId, setOpenId] = useState<number | null>(null)
   return (
     <section className="card">
-      <h2>Ventas de {year}</h2>
+      <h2>Ventas de {year} <Help topic="sales" /></h2>
       <p className="muted small">
         Así se declaran en Renta Web: cada venta con su valor de transmisión (lo cobrado menos comisiones) y
         de adquisición (lo pagado más comisiones). Pulsa una fila para ver qué compras se vendieron.
@@ -278,7 +279,7 @@ function Dividends({ rows, year }: { rows: TaxReport['dividends']; year: string 
   if (!rows.length) return null
   return (
     <section className="card">
-      <h2>Dividendos de {year}</h2>
+      <h2>Dividendos de {year} <Help topic="dividends" /></h2>
       <p className="muted small">
         Van a "rendimientos del capital mobiliario". La retención española se descuenta entera; la que se
         paga en otro país se recupera como "deducción por doble imposición", con un límite.
@@ -316,7 +317,7 @@ function Dividends({ rows, year }: { rows: TaxReport['dividends']; year: string 
 function Transfers({ rows }: { rows: TaxReport['transfers'] }) {
   return (
     <section className="card">
-      <h2>Traspasos</h2>
+      <h2>Traspasos <Help topic="transfers" /></h2>
       <p className="muted small">
         No se declaran como venta: la ganancia queda aplazada hasta que vendas el fondo de destino, que hereda
         la fecha y el coste de las participaciones antiguas.
@@ -356,7 +357,7 @@ function Positions({ positions, onSimulate }: { positions: TaxPosition[]; onSimu
   const total = positions.reduce((s, p) => s + (p.gain ?? 0), 0)
   return (
     <section className="card">
-      <h2>Si vendieras hoy</h2>
+      <h2>Si vendieras hoy <Help topic="if_sold" /></h2>
       <p className="muted small">
         Ganancia o pérdida "latente" según el coste fiscal (FIFO, traspasos incluidos). En total:{' '}
         <b className={sign(total)}>{eur(total)}</b>. Vender con pérdidas para compensar ganancias solo funciona
@@ -425,7 +426,7 @@ function Simulator({ positions, selected }: { positions: TaxPosition[]; selected
   if (!positions.length) return null
   return (
     <section className="card" id="simulador-venta">
-      <h2>Simulador de venta</h2>
+      <h2>Simulador de venta <Help topic="sale_simulator" /></h2>
       <p className="muted small">
         ¿Cuánto pagarías a Hacienda si vendieras hoy? Tiene en cuenta lo que ya has vendido este año y las
         pérdidas pendientes.
@@ -508,7 +509,7 @@ function PriorLosses({ onSaved }: { onSaved: () => void }) {
     <section className="card">
       <div className="card-head">
         <div>
-          <h2>Pérdidas de años anteriores</h2>
+          <h2>Pérdidas de años anteriores <Help topic="prior_losses" /></h2>
           <p className="muted small">
             Si antes de usar Aleph tuviste pérdidas que aún no has compensado, ponlas aquí: restan de tus
             ganancias durante 4 años. Están en tu última declaración de la renta, en «Saldos netos negativos

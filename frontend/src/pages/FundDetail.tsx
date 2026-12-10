@@ -4,6 +4,7 @@ import { FollowButton } from '../components/FollowButton'
 import { LineChart } from '../components/LineChart'
 import { formatDate } from '../format'
 import { ASSET_LABEL, fundsApi, SECTOR_LABEL, type FundDetail as Detail } from '../fundsApi'
+import { Help } from '../components/Help'
 
 const pct = (v: number | null | undefined, digits = 1) =>
   v === null || v === undefined
@@ -80,7 +81,7 @@ export function FundDetail({ id, onBack, onChanged }: { id: number; onBack: () =
       <div className="two-col">
         <CostCard f={f} onSaved={() => { load(); onChanged() }} />
         <section className="card">
-          <h2>Año a año</h2>
+          <h2>Año a año <Help topic="fund_years" /></h2>
           <div className="table-wrap">
             <table>
               <thead>
@@ -113,7 +114,7 @@ export function FundDetail({ id, onBack, onChanged }: { id: number; onBack: () =
       <div className="two-col">
         <Composition title="Sectores" data={f.sectors} labels={SECTOR_LABEL} />
         <section className="card">
-          <h2>Principales posiciones</h2>
+          <h2>Principales posiciones <Help topic="fund_holdings" /></h2>
           {f.top_holdings?.length ? (
             <table>
               <tbody>
@@ -210,7 +211,7 @@ function CostCard({ f, onSaved }: { f: Detail; onSaved: () => void }) {
 
   return (
     <section className="card">
-      <h2>Costes</h2>
+      <h2>Costes <Help topic="costs" /></h2>
       <div className="kpis">
         <div className="kpi">
           <span className="muted small">Comisión anual (TER)</span>

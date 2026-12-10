@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import {
   api,
   TX_LABEL,
@@ -15,6 +15,7 @@ import { LineChart, type LineData } from '../components/LineChart'
 import { ModelsCompare } from '../components/ModelsCompare'
 import { RiskBadge } from '../components/RiskBadge'
 import { formatDate, formatPercent, formatPrice } from '../format'
+import { Help } from '../components/Help'
 
 const eur = (n: number) => formatPrice(n, 'EUR')
 const today = () => new Date().toISOString().slice(0, 10)
@@ -201,7 +202,7 @@ function PortfolioDetail({
           <Kpis summary={summary} />
           <section className="card">
             <div className="card-head">
-              <h2>Evolución</h2>
+              <h2>Evolución <Help topic="evolution" /></h2>
               <label className="small muted">
                 Comparar con{' '}
                 <select value={benchmarkId ?? ''} onChange={(e) => setBenchmarkId(e.target.value ? Number(e.target.value) : null)}>
@@ -225,7 +226,7 @@ function PortfolioDetail({
 
       <section className="card">
         <div className="card-head">
-          <h2>Operaciones</h2>
+          <h2>Operaciones <Help topic="operations" /></h2>
           <DeletePortfolio portfolio={portfolio} onDeleted={onDeleted} />
         </div>
         <TransactionForm portfolio={portfolio} instruments={instruments} onAdded={afterChange} />
@@ -254,18 +255,18 @@ function Kpis({ summary: s }: { summary: Summary }) {
         value={s.twr !== null ? formatPercent(s.twr) : '—'}
         className={sign(s.twr ?? 0)}
         hint={s.twr_annual !== null ? `${formatPercent(s.twr_annual)} al año` : 'Lo bien que lo han hecho tus inversiones'}
-        title="Rentabilidad ponderada por tiempo: mide las inversiones sin que influya cuándo ni cuánto dinero metiste. Es la que se usa para comparar con fondos e índices."
+        help={<Help topic="twr" value={s.twr} />}
       />
       <Kpi
         label="TIR anual (XIRR)"
         value={s.xirr !== null ? formatPercent(s.xirr) : '—'}
         className={sign(s.xirr ?? 0)}
         hint="Lo que ha rendido tu dinero al año"
-        title="Rentabilidad ponderada por dinero: tiene en cuenta cuándo metiste cada euro. Con menos de un año puede salir muy exagerada."
+        help={<Help topic="xirr" value={s.xirr} />}
       />
       {s.risk && (
-        <div className="kpi" title="Volatilidad: cuánto sube y baja la cartera entera en un año (últimos 3 años, semana a semana).">
-          <span className="muted small">Riesgo (volatilidad) ⓘ</span>
+        <div className="kpi">
+          <span className="muted small">Riesgo (volatilidad)<Help topic="volatility" value={s.risk.volatility} /></span>
           <span className="kpi-value">
             <RiskBadge vol={s.risk.volatility} /> <span className="small">{(s.risk.volatility * 100).toFixed(1).replace('.', ',')} %</span>
           </span>
@@ -290,10 +291,10 @@ function RiskNote({ summary: s }: { summary: Summary }) {
   )
 }
 
-function Kpi(props: { label: string; value: string; hint?: string; className?: string; title?: string }) {
+function Kpi(props: { label: string; value: string; hint?: string; className?: string; help?: ReactNode }) {
   return (
-    <div className="kpi" title={props.title}>
-      <span className="muted small">{props.label}{props.title && ' ⓘ'}</span>
+    <div className="kpi">
+      <span className="muted small">{props.label}{props.help}</span>
       <span className={`kpi-value ${props.className ?? ''}`}>{props.value}</span>
       {props.hint && <span className="muted small">{props.hint}</span>}
     </div>
@@ -305,7 +306,7 @@ function PositionsTable({ summary }: { summary: Summary }) {
   const closed = summary.positions.filter((p) => p.quantity === 0)
   return (
     <section className="card">
-      <h2>Posiciones</h2>
+      <h2>Posiciones <Help topic="positions" /></h2>
       <RiskNote summary={summary} />
       <div className="table-wrap">
         <table>
@@ -318,7 +319,7 @@ function PositionsTable({ summary }: { summary: Summary }) {
               <th className="num">Valor</th>
               <th className="num">Ganancia</th>
               <th>Peso</th>
-              <th title="Nivel de riesgo de cada inversión y qué parte del riesgo total de la cartera aporta">Riesgo</th>
+              <th>Riesgo<Help topic="risk_class" text="Nivel de riesgo de cada inversión (1 a 7) y qué parte del riesgo total de la cartera aporta. A veces algo que pesa poco aporta mucho riesgo." /></th>
             </tr>
           </thead>
           <tbody>

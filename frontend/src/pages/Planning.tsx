@@ -4,6 +4,7 @@ import { LineChart, type LineData } from '../components/LineChart'
 import { Goals } from '../components/Goals'
 import { RiskBadge } from '../components/RiskBadge'
 import { planningApi, type Move, type PlanState, type SimInput, type SimResult, type Source } from '../planningApi'
+import { Help } from '../components/Help'
 
 const eur = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v)
@@ -32,7 +33,7 @@ export function Planning() {
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>Planificación</h2>
+            <h2>Planificación <Help topic="planning" /></h2>
             <p className="muted small">
               Decide qué parte de tu dinero quieres en cada fondo, mira cuánto te has desviado y calcula
               cómo repartir cada aportación para volver a tu objetivo <b>sin vender</b> (en España, vender
@@ -94,7 +95,7 @@ function TargetsEditor({ pid, instruments }: { pid: number; instruments: Instrum
 
   return (
     <>
-      <h3>Reparto actual frente al objetivo</h3>
+      <h3>Reparto actual frente al objetivo <Help topic="allocation" /></h3>
       {plan.rows.length === 0 ? (
         <p className="muted">Esta cartera está vacía y no tiene objetivo.</p>
       ) : (
@@ -198,7 +199,7 @@ function ContributionCalc({ pid }: { pid: number }) {
 
   return (
     <>
-      <h3>¿Cómo reparto mi aportación?</h3>
+      <h3>¿Cómo reparto mi aportación? <Help topic="contribution" /></h3>
       <form className="form-row" onSubmit={calc}>
         <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-label="Aportación" style={{ maxWidth: 140 }} />
         <span className="small muted">€</span>
@@ -288,7 +289,7 @@ function Simulator() {
 
   return (
     <section className="card">
-      <h2>Simulador: ¿cuánto podría tener?</h2>
+      <h2>Simulador: ¿cuánto podría tener? <Help topic="simulator" /></h2>
       <p className="muted small">
         Simula 3.000 futuros posibles encadenando trozos de 12 meses del pasado real del índice que elijas
         (así las crisis entran enteras). La parte de bonos se simula con la rentabilidad y el riesgo que

@@ -12,6 +12,7 @@ import {
   type ScoresResult,
   type SeasonalityResult,
 } from '../labApi'
+import { Help } from '../components/Help'
 
 const pct = (v: number | null | undefined, digits = 1) =>
   v === null || v === undefined
@@ -58,7 +59,7 @@ export function Lab() {
   return (
     <div className="stack">
       <section className="card">
-        <h2>Laboratorio</h2>
+        <h2>Laboratorio <Help topic="lab" /></h2>
         <p className="small">
           Aquí se comprueban ideas con datos del pasado. <b>El pasado no garantiza el futuro</b>, pero
           sirve para saber qué ha funcionado, cuánto, con qué frecuencia y, sobre todo, <b>si podría
@@ -463,7 +464,7 @@ function ScoresExperiment() {
               <thead>
                 <tr>
                   <th>Factor</th>
-                  <th className="num">IC medio</th>
+                  <th className="num">IC medio<Help topic="ic" /></th>
                   <th className="num">Años en positivo</th>
                   <th className="num">Rango probable (90 %)</th>
                   <th>Conclusión</th>
@@ -491,7 +492,7 @@ function ScoresExperiment() {
               <thead>
                 <tr>
                   <th>Empresas</th>
-                  <th className="num">IC medio</th>
+                  <th className="num">IC medio<Help topic="ic" /></th>
                   <th className="num">Peor año / mejor año</th>
                   <th className="num">Años en positivo</th>
                 </tr>

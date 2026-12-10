@@ -1,5 +1,6 @@
 import type { CompanyInsights as Insights, Peer } from '../analysisApi'
 import { formatMetric } from '../analysisApi'
+import { Help } from './Help'
 
 const AXES = ['value', 'future', 'past', 'health', 'dividend'] as const
 
@@ -61,10 +62,10 @@ export function CompanyInsights({ ins, currency }: { ins: Insights; currency: st
   const at = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`
   return (
     <section className="card">
-      <h2>Conclusiones</h2>
+      <h2>Conclusiones <Help topic="conclusions" /></h2>
       <div className="insights-grid">
         <div>
-          <h3>Valor justo</h3>
+          <h3>Valor justo <Help topic="fair_value" value={fv.upside} /></h3>
           {fv.value === null || fv.models.length < 2 ? (
             <p className="muted small">No hay datos suficientes para estimarlo.</p>
           ) : (
@@ -103,7 +104,7 @@ export function CompanyInsights({ ins, currency }: { ins: Insights; currency: st
               </details>
             </>
           )}
-          <h3>Salud financiera</h3>
+          <h3>Salud financiera <Help topic="health" value={ins.health.score} /></h3>
           <HealthDots score={ins.health.score} label={ins.health.label} />
         </div>
         <div className="flake-box">
@@ -133,7 +134,7 @@ export function PeersTable({ peers, onOpen }: { peers: Peer[]; onOpen: (id: numb
   if (peers.length < 2) return null
   return (
     <section className="card">
-      <h2>Frente a sus rivales</h2>
+      <h2>Frente a sus rivales <Help topic="peers" /></h2>
       <p className="muted small">Las empresas de su sector con un tamaño más parecido. Pulsa una para ver su ficha.</p>
       <div className="table-wrap">
         <table>

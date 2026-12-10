@@ -3,6 +3,7 @@ import { formatMoney } from '../format'
 import { planningApi, type ModelsComparison } from '../planningApi'
 import { LineChart, type LineData } from './LineChart'
 import { RiskBadge } from './RiskBadge'
+import { Help } from './Help'
 
 const eur = formatMoney
 
@@ -38,7 +39,7 @@ export function ModelsCompare({ portfolioId, version }: { portfolioId: number; v
   if (!available.length) {
     return (
       <section className="card">
-        <h2>Compárate con carteras modelo</h2>
+        <h2>Compárate con carteras modelo <Help topic="model_portfolios" /></h2>
         <p className="muted">Faltan los precios de los fondos de referencia (se descargan en la pestaña Fondos).</p>
       </section>
     )
@@ -46,7 +47,7 @@ export function ModelsCompare({ portfolioId, version }: { portfolioId: number; v
 
   return (
     <section className="card">
-      <h2>Compárate con carteras modelo</h2>
+      <h2>Compárate con carteras modelo <Help topic="model_portfolios" /></h2>
       <p className="muted small">
         Cuánto tendrías hoy si cada aportación la hubieras repartido como estas carteras típicas: mismo dinero, mismas
         fechas. Tú tienes ahora <b>{eur(data.value)}</b>. Pulsa una fila para verla en el gráfico.

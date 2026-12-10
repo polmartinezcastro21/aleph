@@ -4,6 +4,7 @@ import { formatMetric } from '../analysisApi'
 import { LineChart, type LineData } from '../components/LineChart'
 import { fundsApi, type Comparison, type FundRow } from '../fundsApi'
 import { FundDetail } from './FundDetail'
+import { Help } from '../components/Help'
 
 const pct = (v: number | null | undefined, digits = 1) =>
   v === null || v === undefined
@@ -62,7 +63,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>Fondos indexados y ETFs</h2>
+            <h2>Fondos indexados y ETFs <Help topic="funds" /></h2>
             <p className="muted small">
               Agrupados por lo que invierten. Dentro de cada grupo, ordenados por su <b>coste real</b>:
               cuánto rinden al año más o menos que el ETF que copia su índice (incluye la comisión y
@@ -94,15 +95,15 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
                   <tr>
                     <th />
                     <th>Nombre</th>
-                    <th className="num" title="Comisión anual (TER) según el folleto">Comisión</th>
+                    <th className="num">Comisión<Help topic="ter" /></th>
                     <th className="num">1 año</th>
                     <th className="num" title="Rentabilidad anual media de los últimos 3 años">3 años/año</th>
                     <th className="num" title="Rentabilidad anual media de los últimos 5 años">5 años/año</th>
-                    <th className="num" title="Cuánto se mueve el precio (últimos 3 años)">Volatilidad</th>
-                    <th title="Nivel de riesgo del 1 al 7, como en el folleto (KID)">Riesgo</th>
-                    <th className="num" title="La mayor caída desde un máximo en todo su histórico">Peor caída</th>
-                    <th className="num" title="Rentabilidad extra sobre el tipo del BCE por unidad de riesgo (3 años)">Sharpe</th>
-                    <th className="num" title="Rentabilidad anual frente al ETF de referencia: el coste real">Coste real</th>
+                    <th className="num">Volatilidad<Help topic="volatility" /></th>
+                    <th>Riesgo<Help topic="risk_class" /></th>
+                    <th className="num">Peor caída<Help topic="max_drawdown" /></th>
+                    <th className="num">Sharpe<Help topic="sharpe" /></th>
+                    <th className="num">Coste real<Help topic="real_cost" /></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -192,7 +193,7 @@ function ComparisonView({ comparison, ids, names }: { comparison: Comparison; id
         mucho hace 5 años).
       </p>
       <LineChart series={series} />
-      <h3>Correlación (últimos 3 años)</h3>
+      <h3>Correlación (últimos 3 años) <Help topic="correlation" /></h3>
       <p className="muted small">
         1 = se mueven exactamente igual; 0 = no tienen relación. Dos fondos muy correlacionados (más de
         0,95) aportan poca diversificación juntos: en la práctica estás comprando casi lo mismo.

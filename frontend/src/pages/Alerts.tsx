@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { alertsApi, KIND_LABEL, type AlertItem } from '../alertsApi'
 import { formatDate } from '../format'
+import { Help } from '../components/Help'
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
@@ -34,7 +35,7 @@ export function Alerts({ onOpen, onChanged }: { onOpen: (page: 'analysis' | 'fun
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>Alertas</h2>
+            <h2>Alertas <Help topic="alerts" /></h2>
             <p className="muted small">
               Sobre lo que tienes en tus carteras y lo que sigues (botón ☆ Seguir en las fichas). Se
               revisan cada día a las 19:00, y si hay alguna nueva te llega una notificación de Windows.
@@ -101,7 +102,7 @@ function Reports() {
 
   return (
     <section className="card">
-      <h2>Informes mensuales</h2>
+      <h2>Informes mensuales <Help topic="reports" /></h2>
       <p className="muted small">
         Resumen en PDF de tus carteras, lo que sigues, el mercado, las alertas y las noticias del mes. Se
         genera solo a principios de cada mes; también puedes crearlo cuando quieras.

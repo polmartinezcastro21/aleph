@@ -9,6 +9,7 @@ import {
 } from '../expensesApi'
 import { BankConnect } from '../components/BankConnect'
 import { formatDate, formatMoney } from '../format'
+import { Help } from '../components/Help'
 
 const eur = formatMoney
 const pct = (n: number) => `${Math.round(n * 100)} %`
@@ -51,7 +52,7 @@ export function Expenses() {
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>Gastos</h2>
+            <h2>Gastos <Help topic="expenses" /></h2>
             <p className="muted small">
               Importa el extracto de tu banco y la app clasifica cada movimiento (supermercado, transporte…).
               Si corriges una categoría, aprende para la próxima vez. Así sabes cuánto puedes invertir cada mes.
@@ -76,7 +77,7 @@ export function Expenses() {
           />
           {summary.merchants.length > 0 && (
             <section className="card">
-              <h2>Dónde más gastas este mes</h2>
+              <h2>Dónde más gastas este mes <Help topic="spending_month" /></h2>
               <div className="merchant-list">
                 {summary.merchants.map((m) => (
                   <div key={m.name} className="merchant">
@@ -134,7 +135,7 @@ function MonthBars({ months, selected, onSelect }: { months: ExpensesSummary['mo
   const max = Math.max(1, ...months.map((m) => Math.max(m.income, m.expenses)))
   return (
     <section className="card">
-      <h2>Últimos 12 meses</h2>
+      <h2>Últimos 12 meses <Help topic="spending_year" /></h2>
       <div className="month-bars" role="list">
         {months.map((m) => (
           <button
@@ -191,7 +192,7 @@ function CategoriesCard({
 
   return (
     <section className="card">
-      <h2>Por categoría</h2>
+      <h2>Por categoría <Help topic="categories" /></h2>
       <p className="muted small">
         Pon un presupuesto mensual a las categorías que quieras vigilar. "Media" es lo que gastaste de media los 3
         meses anteriores. Pulsa una categoría para ver sus movimientos.

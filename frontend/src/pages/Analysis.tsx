@@ -10,6 +10,7 @@ import {
   type FactorKey,
   type ScreenerRow, UNIVERSES, type Universe } from '../analysisApi'
 import { Company } from './Company'
+import { Help } from '../components/Help'
 
 const DEFAULT_WEIGHTS: Record<FactorKey, number> = {
   value: 1,
@@ -132,12 +133,13 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
 
   const header = (key: SortKey, label: string, num = true, title?: string) => (
     <th
+      key={key}
       className={`sortable ${num ? 'num' : ''} ${sort.key === key ? 'sorted' : ''}`}
-      title={title}
       onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : key !== 'name' && key !== 'sector' }))}
     >
       {label}
       {sort.key === key ? (sort.desc ? ' ↓' : ' ↑') : ''}
+      {title && <Help title={label} text={title} />}
     </th>
   )
 
@@ -222,8 +224,8 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
                   {header('sector', 'Sector', false)}
                   {header('score', 'Puntuación', true, 'Media ponderada de los factores')}
                   <th>Factores</th>
-                  <th className="num" title="Cuánto por encima (+) o por debajo (−) del precio está nuestro valor justo">Valor justo</th>
-                  <th title="Nota de salud financiera de 1 a 5">Salud</th>
+                  <th className="num">Valor justo<Help topic="fair_value" /></th>
+                  <th>Salud<Help topic="health" /></th>
                   {COLUMNS.map((c) => header(c.key, c.label, true, c.metric && defs ? defs.metrics[c.metric]?.help : undefined))}
                   {header('piotroski', 'Piotroski', true, defs?.metrics.piotroski.help)}
                   {header('analysts', 'Analistas', true, 'Número de analistas y potencial hasta su precio objetivo medio')}

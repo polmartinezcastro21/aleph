@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatDate } from '../format'
+import { Help } from './Help'
 
 type Connection = {
   id: number
@@ -64,7 +65,7 @@ export function BankConnect({ onChanged }: { onChanged: () => void }) {
 
   return (
     <section className="card">
-      <h2>Conexión con el banco</h2>
+      <h2>Conexión con el banco <Help topic="bank" /></h2>
       <p className="muted small">
         Tus movimientos entran solos en Gastos, por la vía oficial europea (PSD2): autorizas el acceso en la web de tu
         banco, de solo lectura, y Aleph nunca ve tu contraseña. El permiso dura unos 6 meses y se renueva con un clic.
@@ -151,7 +152,7 @@ export function BankConnect({ onChanged }: { onChanged: () => void }) {
         </>
       )}
 
-      <h3>Carpeta vigilada</h3>
+      <h3>Carpeta vigilada <Help topic="watch_folder" /></h3>
       <p className="muted small">
         Para tus fondos de Inversis (que no tienen conexión oficial): descarga el extracto como siempre y Aleph lo
         importa solo desde <code>{status.watch_dir}</code> al abrir la app y cada tarde. También sirve para extractos del

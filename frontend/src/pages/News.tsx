@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NewsList } from '../components/NewsList'
 import { newsApi, type NewsItem } from '../newsApi'
+import { Help } from '../components/Help'
 
 export function News({ onOpenCompany }: { onOpenCompany: (id: number) => void }) {
   const [days, setDays] = useState(7)
@@ -28,7 +29,7 @@ export function News({ onOpenCompany }: { onOpenCompany: (id: number) => void })
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>Noticias de la bolsa española</h2>
+            <h2>Noticias de la bolsa española <Help topic="news" /></h2>
             <p className="muted small">
               Titulares de Google News analizados por una IA que funciona en tu ordenador
               ({status?.model ?? '…'}): si trata de verdad de la empresa, su tono para un accionista y

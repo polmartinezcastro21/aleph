@@ -19,6 +19,8 @@ import { formatDate } from '../format'
 import { newsApi, type NewsItem } from '../newsApi'
 import { Alerts, HistoryCard, ReliabilityCard } from '../components/Reliability'
 import { ScorePill } from './Analysis'
+import { Help } from '../components/Help'
+import { readMetric } from '../help'
 
 const GROUPS: { title: string; metrics: string[] }[] = [
   { title: 'Valoración', metrics: ['pe', 'ev_to_ebitda', 'price_to_book', 'price_to_sales', 'fcf_yield', 'dividend_yield'] },
@@ -106,7 +108,7 @@ export function Company({
 
       <section className="card">
         <div className="card-head">
-          <h2>Puntuación por factores</h2>
+          <h2>Puntuación por factores <Help topic="factors" /></h2>
           <span>
             Total con tus pesos: <ScorePill value={score} />
           </span>
@@ -137,7 +139,7 @@ export function Company({
       </section>
 
       <section className="card">
-        <h2>Métricas</h2>
+        <h2>Métricas <Help topic="metrics" /></h2>
         <p className="muted small">
           Calculadas por nosotros con las últimas cuentas anuales y el precio actual. "Sector" es la
           mediana de las {c.sector_peers} empresas de su sector.
@@ -149,8 +151,16 @@ export function Company({
               <table className="metric-table">
                 <tbody>
                   {g.metrics.map((key) => (
-                    <tr key={key} className="static" title={defs.metrics[key]?.help}>
-                      <td>{defs.metrics[key]?.label ?? key} <span className="muted">ⓘ</span></td>
+                    <tr key={key} className="static">
+                      <td>
+                        {defs.metrics[key]?.label ?? key}
+                        <Help
+                          title={defs.metrics[key]?.label ?? key}
+                          text={defs.metrics[key]?.help}
+                          reading={readMetric(key, c.metrics[key], c.sector_median[key], defs.metrics[key]?.better,
+                            (v) => formatMetric(v, defs.metrics[key]?.format ?? 'num', c.currency))}
+                        />
+                      </td>
                       <td className="num">{m(key)}</td>
                       <td className="num muted small">
                         sector {formatMetric(c.sector_median[key], defs.metrics[key]?.format ?? 'num')}
@@ -261,7 +271,7 @@ function AnalystsCard({ c }: { c: CompanyDetail }) {
   const last = c.analyst_history.at(-1)
   return (
     <section className="card">
-      <h2>Analistas</h2>
+      <h2>Analistas <Help topic="analysts" /></h2>
       {!a.analyst_count ? (
         <p className="muted">Ningún analista cubre esta empresa en la fuente de datos.</p>
       ) : (
@@ -319,7 +329,7 @@ function StatementsCard({ c }: { c: CompanyDetail }) {
   }
   return (
     <section className="card">
-      <h2>Cuentas anuales</h2>
+      <h2>Cuentas anuales <Help topic="accounts" /></h2>
       <p className="muted small">
         En millones de {c.profile.financial_currency ?? 'EUR'}. Fuente: Yahoo Finance.
       </p>
@@ -359,7 +369,7 @@ function NewsCard({ id }: { id: number }) {
   const avg = relevant.length ? relevant.reduce((s, i) => s + (i.sentiment ?? 0), 0) / relevant.length : null
   return (
     <section className="card">
-      <h2>Noticias (últimos 3 meses)</h2>
+      <h2>Noticias (últimos 3 meses) <Help topic="company_news" /></h2>
       <p className="muted small">
         Analizadas por la IA local a partir del titular. Tono medio:{' '}
         {avg === null ? '—' : <b className={avg >= 0.15 ? 'good' : avg <= -0.15 ? 'bad' : ''}>{avg.toLocaleString('es-ES', { maximumFractionDigits: 2 })}</b>}

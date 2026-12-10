@@ -5,6 +5,7 @@ import { RiskBadge } from '../components/RiskBadge'
 import { expensesApi, type ExpensesSummary } from '../expensesApi'
 import { formatDate, formatMoney, formatPercent } from '../format'
 import { goalsApi, type Goal } from '../planningApi'
+import { Help } from '../components/Help'
 
 const eur = formatMoney
 const sign = (n: number) => (n > 0 ? 'good' : n < 0 ? 'bad' : '')
@@ -88,7 +89,7 @@ export function Home({ name }: { name: string }) {
 
       <div className="home-grid">
         <a className="home-card" href="#planning">
-          <h2>Objetivos</h2>
+          <h2>Objetivos <Help topic="goals" /></h2>
           {goals.length === 0 ? (
             <p className="muted small">Ponte una meta de ahorro y mira si vas a buen ritmo.</p>
           ) : (
@@ -108,7 +109,7 @@ export function Home({ name }: { name: string }) {
         </a>
 
         <a className="home-card" href="#expenses">
-          <h2>Este mes</h2>
+          <h2>Este mes <Help topic="spending_month" /></h2>
           {!spending || spending.total_movements === 0 ? (
             <p className="muted small">Importa el extracto del banco para ver en qué se va el dinero.</p>
           ) : (
@@ -129,7 +130,7 @@ export function Home({ name }: { name: string }) {
         </a>
 
         <a className="home-card" href="#alerts">
-          <h2>Alertas</h2>
+          <h2>Alertas <Help topic="alerts" /></h2>
           {alerts.length === 0 ? (
             <p className="muted small">Nada nuevo. Sigue (☆) empresas y fondos para recibir avisos.</p>
           ) : (
@@ -145,7 +146,7 @@ export function Home({ name }: { name: string }) {
         </a>
 
         <div className="home-card">
-          <h2>Excel</h2>
+          <h2>Excel <Help topic="excel" /></h2>
           <p className="muted small">
             Todo en una hoja de cálculo: cuánto tienes, cómo avanza mes a mes, operaciones, impuestos y gastos.
             {excel?.enabled && ' Se actualiza solo después de cada cambio y cada tarde.'}
@@ -160,7 +161,7 @@ export function Home({ name }: { name: string }) {
         </div>
 
         <a className="home-card" href="#tax">
-          <h2>Impuestos {NOW.getFullYear()}</h2>
+          <h2>Impuestos {NOW.getFullYear()} <Help topic="tax" /></h2>
           <p className="muted small">Ventas, dividendos y cuánto pagarías. Simula una venta antes de hacerla.</p>
         </a>
       </div>

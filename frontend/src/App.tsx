@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import './themes.css'
 import { Settings } from './components/Settings'
+import { Guide } from './components/Help'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -183,6 +184,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
       <Settings className="settings-desktop" />
 
       <main className="app">
+        {backendOk !== false && <Guide key={route.page} topic={route.page} />}
         {backendOk === false ? (
           <p className="banner bad">
             No se puede conectar con el backend. ¿Está arrancado? (scripts\iniciar.ps1)
