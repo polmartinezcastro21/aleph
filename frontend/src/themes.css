@@ -174,17 +174,11 @@
 /* ---------- Selector de apariencia ---------- */
 .appearance {
   display: grid;
-  gap: 8px;
-  padding: 10px;
-  border-top: 1px solid var(--border);
+  gap: 6px;
 }
 
-.sidebar .appearance {
-  margin-top: auto;
-}
-
-.appearance + .sidebar-user {
-  margin-top: 0;
+.appearance .muted.small {
+  margin-top: 6px;
 }
 
 .appearance .segmented {
@@ -259,4 +253,107 @@
   inset: 0;
   opacity: 0;
   cursor: pointer;
+}
+
+/* ---------- Todo a juego con el color de acento ---------- */
+:root {
+  --sidebar: var(--surface);
+  --hover: var(--bg);
+  accent-color: var(--accent); /* casillas, deslizadores… */
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+.sidebar,
+.mobile-top,
+.bottom-nav,
+.more-sheet {
+  background: var(--sidebar);
+}
+
+.nav-group a:hover,
+tbody tr:hover,
+button:hover:not(:disabled):not([type='submit']) {
+  background: var(--hover);
+}
+
+tbody tr.static:hover {
+  background: transparent;
+}
+
+tbody tr.selected,
+tbody tr.selected:hover {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.nav-group a.active {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.home-card:hover {
+  background: var(--hover);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ---------- Ajustes (rueda arriba a la derecha) ---------- */
+.settings {
+  position: relative;
+}
+
+.settings-desktop {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 60;
+}
+
+.settings-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: var(--shadow);
+}
+
+.settings-button[aria-expanded='true'],
+.settings-button:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.settings-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 250px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 25%);
+}
+
+@media (max-width: 900px) {
+  .settings-desktop {
+    display: none;
+  }
+
+  .settings-button {
+    width: 30px;
+    height: 30px;
+  }
 }

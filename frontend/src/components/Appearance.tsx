@@ -14,7 +14,8 @@ export function Appearance() {
 
   return (
     <div className="appearance">
-      <span className="nav-title">Apariencia</span>
+      <b>Apariencia</b>
+      <span className="muted small">Estilo</span>
       <div className="style-swatches">
         {(Object.keys(STYLES) as StyleName[]).map((s) => (
           <button key={s} className={s === look.style ? 'active' : ''} aria-pressed={s === look.style} onClick={() => change({ style: s })}>
@@ -23,6 +24,7 @@ export function Appearance() {
           </button>
         ))}
       </div>
+      <span className="muted small">Fondo</span>
       <div className="segmented" role="group" aria-label="Modo">
         {(
           [
@@ -36,6 +38,7 @@ export function Appearance() {
           </button>
         ))}
       </div>
+      <span className="muted small">Color</span>
       <div className="accent-dots" role="group" aria-label="Color">
         {ACCENTS.map((a) => (
           <button

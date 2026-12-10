@@ -84,15 +84,27 @@ function cssColor(name: string): string {
   return HEX.test(v) ? v : '#ffffff'
 }
 
-/** El acento y su versión suave, adaptados al fondo (en oscuro, más claro para que se lea). */
-export function accentColors(accent: string, dark: boolean, surface: string) {
+/** Colores derivados del acento. No solo botones: fondos, barra lateral, bordes y lo que se
+ *  pasa por encima o se selecciona llevan un toque del color, para que todo vaya a juego.
+ *  Las mezclas son suaves para que el texto se siga leyendo igual de bien. */
+export function accentColors(accent: string, dark: boolean, base: Record<string, string>) {
   const main = dark ? mix(accent, '#ffffff', 0.35) : accent
+  const tint = (name: string, amount: number) => mix(base[name], main, amount)
   return {
     '--accent': main,
-    '--accent-soft': mix(surface, main, dark ? 0.2 : 0.12),
+    '--accent-soft': tint('--surface', dark ? 0.2 : 0.12),
     '--on-accent': dark ? '#0b0d10' : '#ffffff',
+    '--bg': tint('--bg', dark ? 0.05 : 0.05),
+    '--surface': tint('--surface', dark ? 0.06 : 0.015),
+    '--border': tint('--border', dark ? 0.22 : 0.18),
+    '--muted': tint('--muted', dark ? 0.12 : 0.1),
+    '--sidebar': tint('--surface', dark ? 0.1 : 0.05),
+    '--hover': tint('--surface', dark ? 0.13 : 0.07),
   }
 }
+
+/** Variables que dependen del acento (se quitan antes de recalcular desde el estilo). */
+const TINTED = ['--accent', '--accent-soft', '--on-accent', '--bg', '--surface', '--border', '--muted', '--sidebar', '--hover']
 
 function isDark(mode: ThemeMode): boolean {
   if (mode !== 'auto') return mode === 'dark'
@@ -105,9 +117,10 @@ export function applyAppearance(look: Look) {
   else root.dataset.style = look.style
   if (look.mode === 'auto') delete root.dataset.theme
   else root.dataset.theme = look.mode
-  for (const name of ['--accent', '--accent-soft', '--on-accent']) root.style.removeProperty(name)
+  for (const name of TINTED) root.style.removeProperty(name)
   if (look.accent !== 'style') {
-    const colors = accentColors(look.accent, isDark(look.mode), cssColor('--surface'))
+    const base = Object.fromEntries(['--bg', '--surface', '--border', '--muted'].map((n) => [n, cssColor(n)]))
+    const colors = accentColors(look.accent, isDark(look.mode), base)
     for (const [name, value] of Object.entries(colors)) root.style.setProperty(name, value)
   }
   window.dispatchEvent(new Event(APPEARANCE_EVENT))
