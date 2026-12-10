@@ -8,6 +8,7 @@ import {
   type LabIndex,
   type LumpResult,
   type MomentumResult,
+  type FairValueResult,
   type ScoresResult,
   type SeasonalityResult,
 } from '../labApi'
@@ -96,6 +97,7 @@ export function Lab() {
       )}
       <MomentumExperiment />
       <ScoresExperiment />
+      <FairValueExperiment />
     </div>
   )
 }
@@ -542,6 +544,87 @@ function ScoresExperiment() {
               </table>
             </div>
             <p className="muted small">El primer periodo no tiene puntuación total porque entonces había muy pocos años de cuentas; el último aún no ha completado sus 12 meses.</p>
+          </details>
+        </>
+      )}
+    </Experiment>
+  )
+}
+
+const GROUP_NAMES: Record<string, string> = {
+  infravalorada: 'Salían infravaloradas',
+  'cerca de su valor justo': 'Cerca de su valor justo',
+  sobrevalorada: 'Salían sobrevaloradas',
+}
+
+function FairValueExperiment() {
+  const { data, error } = useLoad<FairValueResult>(() => labApi.fairValue(), [])
+  const s = data?.summary
+  const works = !!s && s.mean_ic !== null && s.mean_ic >= 0.03 && (s.spread ?? 0) > 0 && s.positive_periods > s.periods / 2
+  return (
+    <Experiment n={7} title="¿Acierta el valor justo?" question="Si cada 30 de abril hubieras mirado el valor justo de cada empresa (calculado solo con lo que se sabía ese día), ¿las que salían baratas lo hicieron mejor el año siguiente que las caras?">
+      {error && <p className="bad small">{error}</p>}
+      {!data || !s ? <p className="muted">Calculando (recalcula el valor justo de unas 300 empresas en cada fecha)…</p> : (
+        <>
+          <div className="quint">
+            {Object.entries(data.groups).map(([g, v]) => (
+              <div key={g}>
+                <span className="small muted">{GROUP_NAMES[g] ?? g} ({v.n})</span>
+                <b className={sign(v.mean)}>{pct(v.mean)}</b>
+                {v.excess !== null && v.excess !== undefined && (
+                  <span className="small muted">{v.excess >= 0 ? '+' : ''}{pct(v.excess)} sobre el mercado</span>
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="small">
+            Rentabilidad media en los 12 meses siguientes. <b>Las infravaloradas batieron a la mitad del mercado el{' '}
+            {pct(s.hit_rate)} de las veces</b> (a cara o cruz sería un 50 %). IC medio:{' '}
+            <b className={sign(s.mean_ic)}>{num(s.mean_ic, 3)}</b> ({s.positive_periods} de {s.periods} años en positivo).
+          </p>
+          <p className={`banner ${works ? 'good' : 'warn'} small`}>
+            {works
+              ? 'Conclusión: el valor justo ha tenido algo de poder para anticipar qué empresas lo harían mejor, aunque con pocos años de historia.'
+              : 'Conclusión: con estos datos, el valor justo NO ha servido para anticipar la rentabilidad del año siguiente. Úsalo para entender si una empresa está cara o barata respecto a sus números, no como una señal de compra.'}
+          </p>
+          <div className="alerts">
+            <b>Cómo leer esto:</b>
+            <ul>
+              <li>Que una empresa esté barata según sus números no significa que vaya a subir pronto: el mercado puede tardar años en reconocerlo, o tener razones para pagar poco por ella.</li>
+              <li>Solo hay <b>{data.periods.length} años</b> de un mismo ciclo de mercado: es muy poca historia para sacar conclusiones fuertes.</li>
+              <li>Aquí el valor justo va sin el precio objetivo de los analistas (no hay su historia) y el «PER de su historia» solo con los años que ya existían.</li>
+              <li>Sesgo de supervivencia (solo empresas que cotizan hoy) y sin costes de compra y venta.</li>
+            </ul>
+          </div>
+          <details>
+            <summary className="small">Ver cada periodo</summary>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Periodo</th>
+                    <th className="num">Empresas</th>
+                    <th className="num">Infravaloradas</th>
+                    <th className="num">Cerca</th>
+                    <th className="num">Sobrevaloradas</th>
+                    <th className="num">IC</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.periods.map((p) => (
+                    <tr key={p.start} className="static">
+                      <td>{formatDate(p.start)} → {formatDate(p.end)}</td>
+                      <td className="num">{p.companies}</td>
+                      {Object.keys(GROUP_NAMES).map((g) => (
+                        <td key={g} className={`num ${sign(p.groups[g]?.mean)}`}>{pct(p.groups[g]?.mean)}</td>
+                      ))}
+                      <td className={`num ${sign(p.ic)}`}>{num(p.ic, 3)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted small">El último periodo aún no ha completado sus 12 meses.</p>
           </details>
         </>
       )}

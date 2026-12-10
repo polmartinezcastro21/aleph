@@ -104,22 +104,27 @@ def monthly_closes(session: Session, universe: str) -> dict[int, list[tuple[date
     return out
 
 
-def scores_backtest_data(session: Session, universe: str = "es"):
-    """Datos para probar las puntuaciones: cuentas (solo empresas que presentan en euros, para
-    no mezclar tipos de cambio) y precios ajustados diarios desde 2017."""
+def scores_backtest_data(session: Session, universe: str | list[str] = "es"):
+    """Datos para probar las puntuaciones: cuentas (solo empresas que presentan en la moneda en
+    la que cotizan, para no mezclar tipos de cambio) y precios ajustados diarios desde 2017."""
     from app.analysis.service import _financials
     from app.lab.experiments import Prices
     from app.lab.scores_backtest import Company
     from app.models import CompanyProfile
 
+    universes = [universe] if isinstance(universe, str) else universe
     rows = session.execute(
-        select(Instrument.id, CompanyProfile.sector, CompanyProfile.financial_currency)
+        select(
+            Instrument.id, CompanyProfile.sector, CompanyProfile.financial_currency,
+            Instrument.currency,
+        )
         .join(UniverseMember, UniverseMember.instrument_id == Instrument.id)
         .join(CompanyProfile, CompanyProfile.instrument_id == Instrument.id)
-        .where(UniverseMember.universe == universe)
-    ).all()
-    ids = [i for i, _, cur in rows if cur in (None, "EUR")]
-    sectors = {i: s for i, s, _ in rows}
+        .where(UniverseMember.universe.in_(universes))
+        .distinct()
+    ).all()  # fmt: skip
+    ids = [i for i, _, cur, quote in rows if (cur or "EUR") == (quote or "EUR").upper()]
+    sectors = {i: s for i, s, _, _ in rows}
     fins = _financials(session, ids)
     prices: dict[int, list[tuple[date, float]]] = defaultdict(list)
     for inst, d, p in session.execute(

@@ -93,6 +93,28 @@ export type ScoresResult = {
   by_size: Record<string, { mean_ic: number | null; periods: number; positive_periods: number; min_ic: number | null; max_ic: number | null }>
 }
 
+export type FairValueGroup = { n: number; mean: number | null; excess?: number | null; median?: number | null }
+export type FairValueResult = {
+  periods: {
+    start: string
+    end: string
+    companies: number
+    ic: number | null
+    hit_rate: number | null
+    groups: Record<string, FairValueGroup>
+  }[]
+  summary: {
+    mean_ic: number | null
+    positive_periods: number
+    periods: number
+    t_stat: number | null
+    hit_rate: number | null
+    spread: number | null
+    spread_positive: number
+  }
+  groups: Record<string, FairValueGroup>
+}
+
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(path)
   if (!r.ok) {
@@ -112,4 +134,5 @@ export const labApi = {
   momentum: (lookback: number, cost = 0) =>
     get<MomentumResult>(`/api/lab/momentum?lookback=${lookback}&cost=${cost}`),
   scores: () => get<ScoresResult>('/api/lab/scores'),
+  fairValue: () => get<FairValueResult>('/api/lab/fair-value'),
 }

@@ -95,7 +95,11 @@ export function CompanyInsights({ ins, currency }: { ins: Insights; currency: st
                     </li>
                   ))}
                 </ul>
-                <p className="muted small">El valor justo es la mediana de los modelos. Es una estimación, no una recomendación.</p>
+                <p className="muted small">
+                  El valor justo es la mediana de los modelos. Es una estimación, no una recomendación: en el
+                  Laboratorio (experimento 7) se comprueba si en años pasados las empresas «infravaloradas» lo
+                  hicieron mejor después, y hasta ahora no ha sido así.
+                </p>
               </details>
             </>
           )}
