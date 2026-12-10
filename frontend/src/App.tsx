@@ -3,6 +3,7 @@ import './App.css'
 import './themes.css'
 import { Settings } from './components/Settings'
 import { Guide } from './components/Help'
+import { GuidePage } from './pages/GuidePage'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -44,8 +45,10 @@ const GROUPS = [
   },
   { title: '', pages: { alerts: 'Alertas' } },
 ] as const
-const PAGES = Object.assign({}, ...GROUPS.map((g) => g.pages)) as Record<Page, string>
+// La guía no va en el menú: se abre desde los ajustes y desde los «?».
+const PAGES = Object.assign({ guide: 'Guía' }, ...GROUPS.map((g) => g.pages)) as Record<Page, string>
 type Page =
+  | 'guide'
   | keyof (typeof GROUPS)[0]['pages']
   | keyof (typeof GROUPS)[1]['pages']
   | keyof (typeof GROUPS)[2]['pages']
@@ -184,11 +187,13 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
       <Settings className="settings-desktop" />
 
       <main className="app">
-        {backendOk !== false && <Guide key={route.page} topic={route.page} />}
+        {backendOk !== false && route.page !== 'guide' && <Guide key={route.page} topic={route.page} />}
         {backendOk === false ? (
           <p className="banner bad">
             No se puede conectar con el backend. ¿Está arrancado? (scripts\iniciar.ps1)
           </p>
+        ) : route.page === 'guide' ? (
+          <GuidePage />
         ) : route.page === 'home' ? (
           <Home name={user.name} />
         ) : route.page === 'analysis' ? (

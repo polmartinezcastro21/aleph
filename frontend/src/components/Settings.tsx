@@ -36,6 +36,10 @@ export function Settings({ className = '' }: { className?: string }) {
       {open && (
         <div className="settings-panel" role="dialog" aria-label="Ajustes">
           <Appearance />
+          <a className="settings-link" href="#guide" onClick={() => setOpen(false)}>
+            <span aria-hidden="true">📖</span> Guía de Aleph
+            <span className="muted small">Qué es cada número y dónde está</span>
+          </a>
         </div>
       )}
     </div>

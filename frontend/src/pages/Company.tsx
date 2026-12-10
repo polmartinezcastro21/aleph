@@ -156,6 +156,7 @@ export function Company({
                         {defs.metrics[key]?.label ?? key}
                         <Help
                           title={defs.metrics[key]?.label ?? key}
+                          guide={`m-${key}`}
                           text={defs.metrics[key]?.help}
                           reading={readMetric(key, c.metrics[key], c.sector_median[key], defs.metrics[key]?.better,
                             (v) => formatMetric(v, defs.metrics[key]?.format ?? 'num', c.currency))}

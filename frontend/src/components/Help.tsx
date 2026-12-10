@@ -11,10 +11,12 @@ type Props = {
   value?: number | null
   /** Interpretación ya hecha (p. ej. comparando con el sector). */
   reading?: string | null
+  /** Entrada de la guía a la que lleva «Ver en la guía» (por defecto, el tema). */
+  guide?: string
 }
 
 /** Botón «?» que abre una explicación: qué es, cómo se lee y qué significa tu número. */
-export function Help({ topic, title, text, value, reading }: Props) {
+export function Help({ topic, title, text, value, reading, guide }: Props) {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const open = pos !== null
   const setOpen = (v: boolean) => {
@@ -79,6 +81,11 @@ export function Help({ topic, title, text, value, reading }: Props) {
               <b>Tu dato: </b>
               {yours}
             </span>
+          )}
+          {(guide ?? topic) && (
+            <a className="help-more" href={`#guide?t=${guide ?? topic}`} onClick={() => setPos(null)}>
+              Ver en la guía →
+            </a>
           )}
         </span>
       )}

@@ -441,3 +441,75 @@ textarea:focus {
 .guide ul {
   margin: 8px 0 0;
 }
+
+/* ---------- Guía de Aleph ---------- */
+.settings-link {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.settings-link:hover {
+  color: var(--accent);
+}
+
+.help-more {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.guide-search {
+  width: 100%;
+  margin: 12px 0;
+  padding: 10px 12px;
+}
+
+.guide-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.guide-index a {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+
+.guide-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.guide-item {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  scroll-margin: 80px;
+}
+
+.guide-item h3 {
+  margin: 0 0 6px;
+}
+
+.guide-item p,
+.guide-item ul {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+}
+
+.guide-item.focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
