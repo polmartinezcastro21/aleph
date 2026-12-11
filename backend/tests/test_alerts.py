@@ -94,3 +94,12 @@ def test_seguir_y_recibir_alertas_sin_repetir(client, session):
 
     assert client.delete(f"/api/watchlist/{inst.id}").status_code == 204
     assert inst.id not in client.get("/api/watchlist").json()
+
+
+def test_aviso_de_senales_de_peligro_una_vez_al_ano():
+    from app.alerts import rules
+
+    failed = ["Genera dinero de verdad", "Hay riesgo de quiebra"]
+    d = rules.thesis_danger(7, "Nextil", "Señales de peligro", failed, 2026)
+    assert len(d) == 1 and d[0].severity == "grave" and d[0].key == "tesis:7:2026"
+    assert rules.thesis_danger(7, "Inditex", "Números sólidos", [], 2026) == []

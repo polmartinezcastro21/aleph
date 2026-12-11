@@ -36,6 +36,7 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
   const [profile, setProfile] = useState('balanced')
   const [custom, setCustom] = useState<Weights>(PROFILES[1].weights)
   const [hideWeak, setHideWeak] = useState(true)
+  const [hideDanger, setHideDanger] = useState(false)
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<number[]>([])
 
@@ -55,7 +56,9 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
   // Unas 350 inversiones: se ordena al momento en cada cambio, sin necesidad de memorizar.
   const ranked = (() => {
     if (!assets) return []
-    const pool = assets.filter((a) => kinds.includes(a.kind) && (!hideWeak || a.data_quality !== 'baja'))
+    const pool = assets.filter(
+      (a) => kinds.includes(a.kind) && (!hideWeak || a.data_quality !== 'baja') && (!hideDanger || a.thesis !== 'Señales de peligro'),
+    )
     const scores = score(pool, weights)
     return pool
       .map((a) => ({ a, s: scores.get(a.id) }))
@@ -129,6 +132,12 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
           <label className="small">
             <input type="checkbox" checked={hideWeak} onChange={(e) => setHideWeak(e.target.checked)} /> Ocultar las que tienen pocos datos
           </label>
+          {kinds.includes('stock') && (
+            <label className="small">
+              <input type="checkbox" checked={hideDanger} onChange={(e) => setHideDanger(e.target.checked)} /> Ocultar «Señales de peligro»
+              <Help topic="thesis" />
+            </label>
+          )}
           <span className="muted small">{ranked.length} en el ranking · {picked.length}/4 para comparar</span>
         </div>
         {tab === 'all' && (
@@ -169,6 +178,8 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
                     <span className="company-name">{a.name}</span>{' '}
                     <span className={`kind-badge ${a.kind}`}>{KIND_LABEL[a.kind]}</span>
                     <span className="muted small"> {a.group}</span>
+                    {a.thesis === 'Señales de peligro' && <span className="thesis-tag bad" title="Prueba de la tesis">⚠ peligro</span>}
+                    {a.thesis === 'Empresa de historia' && <span className="thesis-tag warn" title="Prueba de la tesis">historia</span>}
                   </td>
                   <td className="num">
                     <span className="score-bar"><i style={{ width: `${s!.score}%` }} /></span> {Math.round(s!.score)}

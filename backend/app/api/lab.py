@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.api.deps import SessionDep
 from app.lab import experiments as ex
-from app.lab import fair_value_backtest, scores_backtest, service
+from app.lab import fair_value_backtest, scores_backtest, service, thesis_backtest
 from app.models import UniverseMember
 
 router = APIRouter(prefix="/api/lab", tags=["laboratorio"])
@@ -105,3 +105,16 @@ def fair_value(session: SessionDep) -> dict:
         return fair_value_backtest.backtest(companies, starts, today)
 
     return service.cached(("fair_value",), run)
+
+
+@router.get("/thesis")
+def thesis_test(session: SessionDep) -> dict:
+    """¿Las empresas con «Señales de peligro» en la Prueba de la tesis lo hicieron peor después?"""
+
+    def run():
+        companies = service.scores_backtest_data(session, ["es", "eu", "us"])
+        today = date.today()
+        starts = [date(y, 4, 30) for y in range(2019, today.year + 1) if date(y, 4, 30) < today]
+        return thesis_backtest.backtest(companies, starts, today)
+
+    return service.cached(("thesis",), run)

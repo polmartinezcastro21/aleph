@@ -182,7 +182,9 @@ def questions(a, sector_medians: dict[str, float]) -> list[Question]:
                             "Dividir entre casi cero da números enormes: un ROIC o ROE espectacular "
                             "puede ser solo un efecto matemático."))  # fmt: skip
 
-    # 10. Vigilancia
+    # 10. Vigilancia (sin dato de analistas, p. ej. en el Laboratorio, no se cuenta)
+    if a.analysts.get("analyst_count", 0) is None:
+        return out
     n = a.analysts.get("analyst_count") or 0
     status = OK if n >= 5 else WARN if n >= 3 else BAD
     out.append(Question("coverage", "¿Hay quien la vigile?", status,

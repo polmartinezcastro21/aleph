@@ -9,6 +9,7 @@ import {
   type LumpResult,
   type MomentumResult,
   type FairValueResult,
+  type ThesisLabResult,
   type ScoresResult,
   type SeasonalityResult,
 } from '../labApi'
@@ -99,6 +100,7 @@ export function Lab() {
       <MomentumExperiment />
       <ScoresExperiment />
       <FairValueExperiment />
+      <ThesisExperiment />
     </div>
   )
 }
@@ -618,6 +620,83 @@ function FairValueExperiment() {
                       <td className="num">{p.companies}</td>
                       {Object.keys(GROUP_NAMES).map((g) => (
                         <td key={g} className={`num ${sign(p.groups[g]?.mean)}`}>{pct(p.groups[g]?.mean)}</td>
+                      ))}
+                      <td className={`num ${sign(p.ic)}`}>{num(p.ic, 3)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted small">El último periodo aún no ha completado sus 12 meses.</p>
+          </details>
+        </>
+      )}
+    </Experiment>
+  )
+}
+
+const VERDICT_ORDER = ['Números sólidos', 'Mixta', 'Empresa de historia', 'Señales de peligro']
+
+function ThesisExperiment() {
+  const { data, error } = useLoad<ThesisLabResult>(() => labApi.thesis(), [])
+  const s = data?.summary
+  const works = !!s && (s.mean_ic ?? 0) >= 0.05 && s.spread_positive === s.spread_periods && s.spread_periods > 0
+  return (
+    <Experiment n={8} title="¿Sirve la Prueba de la tesis?" question="Si cada 30 de abril hubieras pasado la Prueba de la tesis a cada empresa (con lo que se sabía ese día), ¿las de «Señales de peligro» lo habrían hecho peor el año siguiente que las de «Números sólidos»?">
+      {error && <p className="bad small">{error}</p>}
+      {!data || !s ? <p className="muted">Calculando (pasa la prueba a unas 300 empresas en cada fecha)…</p> : (
+        <>
+          <div className="quint">
+            {VERDICT_ORDER.map((g) => {
+              const v = data.groups[g]
+              return (
+                <div key={g}>
+                  <span className="small muted">{g} ({v?.n ?? 0})</span>
+                  <b className={sign(v?.mean)}>{pct(v?.mean)}</b>
+                  <span className="small muted">la típica: {pct(v?.median)}</span>
+                </div>
+              )
+            })}
+          </div>
+          <p className="small">
+            Rentabilidad media del año siguiente (y la de la empresa típica, la mediana). Las sólidas ganaron a las de
+            peligro en <b>{s.spread_positive} de {s.spread_periods} años</b>, por <b>{pct(s.spread)}</b> de media. De las de
+            «Señales de peligro», el <b>{pct(s.danger_underperform)}</b> lo hizo peor que la mitad del mercado. IC medio:{' '}
+            <b className={sign(s.mean_ic)}>{num(s.mean_ic, 3)}</b>.
+          </p>
+          <p className={`banner ${works ? 'good' : 'warn'} small`}>
+            {works
+              ? 'Conclusión: sí ha servido. Las empresas con señales de peligro lo hicieron peor de forma bastante constante. Sirve sobre todo para EVITAR empresas débiles, no para encontrar la que más subirá.'
+              : 'Conclusión: con estos datos no se ve una diferencia clara y constante entre veredictos.'}
+          </p>
+          <div className="alerts">
+            <b>Cómo leer esto:</b>
+            <ul>
+              <li>Fíjate en «la típica»: unas pocas empresas que se disparan suben la media; la mediana dice qué le pasó a la mayoría.</li>
+              <li>Solo hay <b>{data.periods.length} años</b> de un mismo ciclo de mercado: es una pista, no una ley.</li>
+              <li>Aquí no entra la pregunta de los analistas (no hay su historia), así que salen más empresas «sólidas» que hoy.</li>
+              <li>Sesgo de supervivencia: solo están las empresas que siguen cotizando. Las que quebraron, que seguramente tenían señales de peligro, no aparecen: el efecto real probablemente es mayor.</li>
+            </ul>
+          </div>
+          <details>
+            <summary className="small">Ver cada periodo</summary>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Periodo</th>
+                    <th className="num">Empresas</th>
+                    {VERDICT_ORDER.map((g) => <th key={g} className="num">{g}</th>)}
+                    <th className="num">IC</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.periods.map((p) => (
+                    <tr key={p.start} className="static">
+                      <td>{formatDate(p.start)} → {formatDate(p.end)}</td>
+                      <td className="num">{p.companies}</td>
+                      {VERDICT_ORDER.map((g) => (
+                        <td key={g} className={`num ${sign(p.groups[g]?.mean)}`}>{pct(p.groups[g]?.mean)} <span className="muted small">({p.groups[g]?.n ?? 0})</span></td>
                       ))}
                       <td className={`num ${sign(p.ic)}`}>{num(p.ic, 3)}</td>
                     </tr>

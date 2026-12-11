@@ -15,6 +15,7 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.analysis import thesis
 from app.analysis.service import analyze_universe
 from app.funds import metrics as fm
 from app.funds.catalog import CATEGORIES
@@ -77,13 +78,17 @@ def assets(session: Session, today: date | None = None) -> list[dict]:
     stocks: dict[int, tuple[object, object, str]] = {}
     for code, region in STOCK_UNIVERSES.items():
         analyses = analyze_universe(session, code)
-        ins, _ = universe_insights(analyses)
+        ins, medians = universe_insights(analyses)
         for iid, a in analyses.items():
             if iid not in seen:
                 seen.add(iid)
-                stocks[iid] = (a, ins.get(iid), region)
+                sector = a.profile.sector if a.profile else None
+                verdict = thesis.verdict(
+                    thesis.questions(a, medians.get(sector, {})), a.metrics.get("return_12m")
+                )
+                stocks[iid] = (a, ins.get(iid), region, verdict)
     series = recent_series(session, list(stocks), today)
-    for iid, (a, ins, region) in stocks.items():
+    for iid, (a, ins, region, verdict) in stocks.items():
         inst, m = a.instrument, a.metrics
         points = series.get(iid, [])
         if len(points) < 260:  # menos de un año de precios: no se puede comparar
@@ -104,7 +109,10 @@ def assets(session: Session, today: date | None = None) -> list[dict]:
                 "revenue_growth": m.get("revenue_cagr"),
                 "market_cap": m.get("market_cap"),
                 "quality": (a.factors.get("quality").score if a.factors.get("quality") else None),
+                # Prueba de la tesis: preguntas que salen bien menos las que salen mal.
+                "thesis_score": verdict.ok - verdict.bad,
             },
+            "thesis": verdict.label,
             "data_quality": a.data_quality["level"],
         })  # fmt: skip
 

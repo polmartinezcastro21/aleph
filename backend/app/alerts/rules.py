@@ -136,6 +136,26 @@ def risk_signals(inst_id: int, name: str, signals: list[str]) -> list[Draft]:
     ]
 
 
+def thesis_danger(
+    inst_id: int, name: str, verdict: str, failed: list[str], year: int
+) -> list[Draft]:
+    """La empresa pasa a «Señales de peligro» en la Prueba de la tesis (se avisa una vez al año:
+    con las cuentas anuales nuevas puede cambiar)."""
+    if verdict != "Señales de peligro":
+        return []
+    return [
+        Draft(
+            "tesis",
+            "grave",
+            f"{name}: señales de peligro en la Prueba de la tesis",
+            "Fallan a la vez varias preguntas importantes: " + "; ".join(failed[:4]).lower()
+            + ". En el Laboratorio, estas empresas lo hicieron peor de media al año siguiente.",
+            f"tesis:{inst_id}:{year}",
+            inst_id,
+        )
+    ]
+
+
 @dataclass
 class NewsLite:
     id: int

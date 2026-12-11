@@ -87,13 +87,24 @@ def collect(session: Session, user: User, today: date | None = None) -> list[rul
 
         stocks = [i for i in instruments.values() if i.type == InstrumentType.STOCK]
         if stocks:
+            from app.analysis import thesis
             from app.analysis.service import analyze_universe  # evita importación circular
+            from app.api.analysis import universe_insights
 
-            analyses = analyze_universe(session, "es")
-            for inst in stocks:
-                a = analyses.get(inst.id)
-                if a is not None:
-                    drafts += rules.risk_signals(inst.id, inst.name, a.alerts)
+            for code in ("es", "eu", "us"):
+                analyses = analyze_universe(session, code)
+                _, medians = universe_insights(analyses)
+                for inst in stocks:
+                    a = analyses.get(inst.id)
+                    if a is None:
+                        continue
+                    if code == "es":
+                        drafts += rules.risk_signals(inst.id, inst.name, a.alerts)
+                    sector = a.profile.sector if a.profile else None
+                    qs = thesis.questions(a, medians.get(sector, {}))
+                    v = thesis.verdict(qs, a.metrics.get("return_12m"))
+                    failed = [q.question.strip("¿?") for q in qs if q.status == thesis.BAD]
+                    drafts += rules.thesis_danger(inst.id, inst.name, v.label, failed, today.year)
 
         news: dict[int, list[rules.NewsLite]] = defaultdict(list)
         for item, an in session.execute(

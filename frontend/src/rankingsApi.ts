@@ -10,6 +10,8 @@ export type Asset = {
   group: string | null
   sector: string | null
   data_quality: string
+  /** Veredicto de la Prueba de la tesis (solo acciones). */
+  thesis?: string
   stats: Partial<Record<CriterionKey, number | null>> & { risk_class?: number | null; market_cap?: number | null }
 }
 
@@ -27,6 +29,7 @@ export type CriterionKey =
   | 'quality'
   | 'dividend_yield'
   | 'pe'
+  | 'thesis_score'
 
 export type Criterion = {
   key: CriterionKey
@@ -54,6 +57,7 @@ export const CRITERIA: Criterion[] = [
   { key: 'health', label: 'Salud financiera', goal: 'la más sólida', better: 'high', format: 'score5', kinds: ['stock'], plain: 'Nota de 1 a 5: deuda, caja, riesgo de quiebra.' },
   { key: 'quality', label: 'Calidad del negocio', goal: 'el mejor negocio', better: 'high', format: 'score100', kinds: ['stock'], plain: 'Puntuación de 0 a 100: rentable y con beneficios de verdad.' },
   { key: 'dividend_yield', label: 'Dividendo', goal: 'la que más renta paga', better: 'high', format: 'pct', kinds: ['stock'], plain: 'Lo que paga al año en dividendos sobre su precio.' },
+  { key: 'thesis_score', label: 'Prueba de la tesis', goal: 'la que mejor pasa la Prueba de la tesis', better: 'high', format: 'num', kinds: ['stock'], plain: 'Preguntas de la Prueba de la tesis que salen bien menos las que salen mal (de −10 a +10). En el Laboratorio, las que la pasaban mejor lo hicieron mejor después.' },
   { key: 'pe', label: 'PER', goal: 'la más barata frente a sus beneficios', better: 'low', format: 'x', kinds: ['stock'], plain: 'Años de beneficio que pagas al comprarla. Bajo = barata (o dudosa).' },
 ]
 
@@ -66,25 +70,25 @@ export const PROFILES: { id: string; name: string; description: string; weights:
     id: 'growth',
     name: 'Máximo crecimiento',
     description: 'Lo que más ha subido y más margen tiene. Más ganancia posible, pero con más sustos.',
-    weights: { return_3y: 35, return_5y: 25, return_1y: 15, fair_upside: 15, quality: 10, ter: 10 },
+    weights: { return_3y: 35, return_5y: 25, return_1y: 15, fair_upside: 10, quality: 10, thesis_score: 5, ter: 10 },
   },
   {
     id: 'balanced',
     name: 'Equilibrado',
     description: 'La mejor relación entre lo que gana y el riesgo que corre.',
-    weights: { sharpe_3y: 35, return_5y: 20, max_drawdown_5y: 15, volatility_3y: 10, health: 10, ter: 10 },
+    weights: { sharpe_3y: 30, return_5y: 20, max_drawdown_5y: 15, volatility_3y: 10, health: 5, thesis_score: 10, ter: 10 },
   },
   {
     id: 'safe',
     name: 'Lo más seguro',
     description: 'Lo que menos sube y baja y menos ha caído en los peores momentos.',
-    weights: { volatility_3y: 35, max_drawdown_5y: 30, sharpe_3y: 15, health: 10, ter: 10 },
+    weights: { volatility_3y: 30, max_drawdown_5y: 25, sharpe_3y: 15, health: 10, thesis_score: 10, ter: 10 },
   },
   {
     id: 'income',
     name: 'Rentas (dividendos)',
     description: 'Empresas sólidas que pagan buenos dividendos. Solo acciones.',
-    weights: { dividend_yield: 45, health: 25, volatility_3y: 15, quality: 15 },
+    weights: { dividend_yield: 40, health: 15, thesis_score: 15, volatility_3y: 15, quality: 15 },
     kinds: ['stock'],
   },
 ]
