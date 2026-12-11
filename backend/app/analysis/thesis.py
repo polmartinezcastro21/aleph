@@ -22,6 +22,8 @@ puede salir bien, pero lo que se compra es una promesa, no un negocio probado.
 
 from dataclasses import dataclass
 
+from app.analysis.insights import FINANCIAL_SECTORS
+
 OK, WARN, BAD, NA = "ok", "warn", "bad", "na"
 
 
@@ -46,10 +48,20 @@ def questions(a, sector_medians: dict[str, float]) -> list[Question]:
     m = a.metrics
     f = a.financials
     out: list[Question] = []
+    # En bancos y aseguradoras la «caja libre» la mueven depósitos y préstamos: no dice nada
+    # (lección de Santander, dic-2026). Esas dos preguntas no cuentan.
+    sector = a.profile.sector if getattr(a, "profile", None) else None
+    financial = sector in FINANCIAL_SECTORS
 
     # 1. Caja libre
     fcf = [v for _, v in f.series("free_cash_flow")[-3:]]
-    if len(fcf) >= 2:
+    if financial:
+        out.append(Question("cash", "¿Genera dinero de verdad?", NA,
+                            "En bancos y aseguradoras la caja libre no sirve para medirlo.",
+                            "Sus flujos de caja los mueven los depósitos y los préstamos, no el negocio."))
+        out.append(Question("conversion", "¿El beneficio se convierte en caja?", NA,
+                            "No aplica a bancos ni aseguradoras.", ""))
+    elif len(fcf) >= 2:
         neg = sum(v < 0 for v in fcf)
         status = OK if neg == 0 else WARN if neg < len(fcf) else BAD
         answer = (
@@ -61,14 +73,17 @@ def questions(a, sector_medians: dict[str, float]) -> list[Question]:
         )
     else:
         status, answer = NA, "No hay años suficientes de cuentas."
-    out.append(Question("cash", "¿Genera dinero de verdad?", status, answer,
-                        "Una empresa que quema caja necesita pedir dinero (deuda o acciones nuevas) "
-                        "para seguir; eso lo acaba pagando el accionista."))  # fmt: skip
+    if not financial:
+        out.append(Question("cash", "¿Genera dinero de verdad?", status, answer,
+                            "Una empresa que quema caja necesita pedir dinero (deuda o acciones nuevas) "
+                            "para seguir; eso lo acaba pagando el accionista."))  # fmt: skip
 
     # 2. Beneficio que se convierte en caja
     conv = m.get("fcf_to_net_income")
     ni = f.latest("net_income")
-    if conv is None or not ni or ni <= 0:
+    if financial:
+        pass
+    elif conv is None or not ni or ni <= 0:
         out.append(Question("conversion", "¿El beneficio se convierte en caja?", NA,
                             "No tiene beneficio positivo con el que comparar.",
                             "El beneficio contable se puede «maquillar»; la caja, mucho menos."))  # fmt: skip
@@ -142,9 +157,16 @@ def questions(a, sector_medians: dict[str, float]) -> list[Question]:
         out.append(Question("beneish", "¿Hay señales de maquillaje contable?", NA, "No se puede calcular.", ""))
     else:
         status = BAD if b.zone == "posible manipulación" else OK
+        # La fórmula de Beneish confunde crecer muy deprisa con maquillar (lección de Nvidia):
+        # con las ventas creciendo más del 50 % en un año, la señal solo pide revisar.
+        fast = (m.get("revenue_growth") or 0) > 0.5
+        if status == BAD and fast:
+            status = WARN
         out.append(Question("beneish", "¿Hay señales de maquillaje contable?", status,
                             f"Beneish M = {_fmt(b.score, 2)}: "
-                            + ("hay señales que conviene revisar." if status == BAD else "sin señales."),
+                            + ("hay señales, pero sus ventas crecen tan rápido que la fórmula puede confundirlo."
+                               if status == WARN else
+                               "hay señales que conviene revisar." if status == BAD else "sin señales."),
                             "No es una prueba, pero obliga a mirar con lupa las cuentas antes de fiarse."))  # fmt: skip
 
     # 8. Valoración frente al sector

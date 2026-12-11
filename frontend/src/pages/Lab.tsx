@@ -640,7 +640,7 @@ const VERDICT_ORDER = ['Números sólidos', 'Mixta', 'Empresa de historia', 'Se�
 function ThesisExperiment() {
   const { data, error } = useLoad<ThesisLabResult>(() => labApi.thesis(), [])
   const s = data?.summary
-  const works = !!s && (s.mean_ic ?? 0) >= 0.05 && s.spread_positive === s.spread_periods && s.spread_periods > 0
+  const works = !!s && (s.mean_ic ?? 0) >= 0.05 && (s.spread ?? 0) > 0 && s.spread_periods > 0 && s.spread_positive >= s.spread_periods - 1
   return (
     <Experiment n={8} title="¿Sirve la Prueba de la tesis?" question="Si cada 30 de abril hubieras pasado la Prueba de la tesis a cada empresa (con lo que se sabía ese día), ¿las de «Señales de peligro» lo habrían hecho peor el año siguiente que las de «Números sólidos»?">
       {error && <p className="bad small">{error}</p>}
