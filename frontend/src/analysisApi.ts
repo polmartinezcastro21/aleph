@@ -1,6 +1,12 @@
 // Tipos y llamadas del Centro de análisis.
 
 export type MetricFormat = 'pct' | 'x' | 'num' | 'eur'
+export type ThesisStatus = 'ok' | 'warn' | 'bad' | 'na'
+export type Thesis = {
+  verdict: { label: string; tone: 'good' | 'warn' | 'bad'; text: string; ok: number; warn: number; bad: number }
+  questions: { key: string; question: string; status: ThesisStatus; answer: string; why: string }[]
+}
+
 export type MetricDef = { label: string; format: MetricFormat; better: 'high' | 'low' | null; help: string }
 export type FactorKey = 'value' | 'quality' | 'growth' | 'solvency' | 'momentum' | 'stability'
 export type Definitions = {
@@ -99,6 +105,7 @@ export type Peer = {
 
 export type CompanyDetail = ScreenerRow & {
   insights: CompanyInsights
+  thesis?: Thesis
   peers: Peer[]
   profile: {
     industry: string | null

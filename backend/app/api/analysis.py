@@ -5,7 +5,7 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException
 
-from app.analysis import insights, service
+from app.analysis import insights, service, thesis
 from app.analysis.definitions import METRICS, STATEMENT_ROWS
 from app.analysis.factors import FACTOR_LABELS, FACTORS
 from app.analysis.metrics import ScoreResult
@@ -136,6 +136,15 @@ def _insights_out(ins: insights.Insights) -> dict:
     }
 
 
+def _thesis_out(a, sector_median: dict) -> dict:
+    qs = thesis.questions(a, {k: v for k, v in sector_median.items() if v is not None})
+    v = thesis.verdict(qs, a.metrics.get("return_12m"))
+    return {
+        "verdict": v.__dict__,
+        "questions": [q.__dict__ for q in qs],
+    }
+
+
 PEER_METRICS = ["pe", "ev_to_ebitda", "roic", "net_margin", "revenue_growth",
                 "dividend_yield", "net_debt_to_ebitda", "market_cap"]  # fmt: skip
 
@@ -189,6 +198,7 @@ def company(instrument_id: int, session: SessionDep, universe: str = "es") -> di
         "sector_median": sector_median,
         "sector_peers": len(peers),
         "insights": _insights_out(all_ins[instrument_id]),
+        "thesis": _thesis_out(a, sector_median),
         "peers": [
             {
                 "id": x.instrument.id,

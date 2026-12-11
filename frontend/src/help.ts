@@ -313,6 +313,16 @@ const HELP_DATA = {
     what: 'Noticias de los últimos 3 meses sobre la empresa, con el tono (buena o mala) que les da la IA.',
   },
 
+  thesis: {
+    title: 'Prueba de la tesis',
+    what: 'Cuando se dice que una empresa «es buena», diez preguntas para comprobar si sus números lo respaldan: si genera dinero de verdad, quién paga su crecimiento, su deuda, su liquidez, el riesgo de quiebra, posibles maquillajes contables, si el precio ya descuenta un futuro perfecto, si los ratios son fiables y si hay analistas que la sigan.',
+    how: 'El veredicto resume las respuestas: «Números sólidos», «Mixta», «Empresa de historia» (la cotización va muy por delante de los números: compras una promesa) o «Señales de peligro» (fallan varias cosas importantes a la vez). No dice si comprar o no: dice qué preguntas hacerse antes.',
+    points: [
+      'Nació de analizar Amper y Nextil, dos empresas de las que se decía que eran buenas inversiones.',
+      'Una empresa puede subir en bolsa aunque falle la prueba (y al revés): mide los números, no el futuro.',
+    ],
+  },
+
   // ---------- Fondos ----------
   funds_table: {
     title: 'Tabla de fondos',
@@ -466,6 +476,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   sale_simulator: 'Impuestos → Simulador de venta',
   prior_losses: 'Impuestos → Pérdidas de años anteriores',
   conclusions: 'Empresas → abre una empresa → Conclusiones',
+  thesis: 'Empresas → abre una empresa → Prueba de la tesis (debajo de Conclusiones)',
   fair_value: 'Empresas → columna Valor justo; y en la ficha → Conclusiones',
   health: 'Empresas → columna Salud; y en la ficha → Conclusiones',
   snowflake: 'Empresas → ficha → Conclusiones (el dibujo de cinco puntas)',
@@ -497,7 +508,7 @@ export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },
   { title: 'Impuestos', topics: ['tax_summary', 'sales', 'dividends', 'transfers', 'if_sold', 'sale_simulator', 'prior_losses'] },
-  { title: 'Empresas', topics: ['conclusions', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'accounts', 'reliability', 'company_news'] },
+  { title: 'Empresas', topics: ['conclusions', 'thesis', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'accounts', 'reliability', 'company_news'] },
   { title: 'Fondos', topics: ['funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
   { title: 'Laboratorio y alertas', topics: ['ic', 'reports'] },
 ]

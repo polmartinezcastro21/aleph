@@ -1008,3 +1008,80 @@ a.tile:hover {
   text-decoration: none;
   color: var(--text);
 }
+
+/* ---------- Prueba de la tesis ---------- */
+.thesis-verdict {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--hover);
+}
+
+.thesis-verdict b {
+  font-size: 1.1rem;
+}
+
+.thesis-verdict.good b { color: var(--good); }
+.thesis-verdict.warn b { color: var(--warn); }
+.thesis-verdict.bad b { color: var(--bad); }
+
+.thesis-list {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thesis-row {
+  display: grid;
+  grid-template-columns: 28px minmax(200px, 0.9fr) 1.4fr;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  border-radius: 8px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.thesis-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--on-accent);
+  background: var(--muted);
+}
+
+.thesis-icon.ok { background: var(--good); }
+.thesis-icon.warn { background: var(--warn); }
+.thesis-icon.bad { background: var(--bad); }
+
+.thesis-question {
+  font-weight: 600;
+}
+
+.thesis-why {
+  margin: 0 0 6px 48px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--hover);
+  border-radius: 0 8px 8px 0;
+}
+
+@media (max-width: 700px) {
+  .thesis-row {
+    grid-template-columns: 28px 1fr;
+  }
+
+  .thesis-answer {
+    grid-column: 2;
+  }
+}

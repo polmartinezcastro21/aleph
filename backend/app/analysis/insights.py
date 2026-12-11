@@ -384,5 +384,14 @@ def analyze(a, medians: dict[str, float]) -> Insights:
     fv = fair_value(a, medians)
     items = checks(a, medians, fv)
     score, label = health_score(items)
+    # Lección de Nextil (dic-2026): con riesgo de quiebra (Altman) o patrimonio negativo, la
+    # nota no puede pasar de «Débil» aunque otras comprobaciones salgan bien.
+    fin = getattr(a, "financials", None)
+    equity = fin.latest("equity") if fin else None
+    altman = getattr(a, "altman", None)
+    at_risk = bool(altman and (altman.zone or "").startswith("riesgo"))
+    distressed = at_risk or (equity is not None and equity <= 0)
+    if score is not None and distressed and score > 2:
+        score, label = 2, HEALTH_LABELS[2]
     good, bad = highlights(items)
     return Insights(fv, score, label, snowflake(items), good, bad, items)
