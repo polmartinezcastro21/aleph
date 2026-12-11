@@ -100,7 +100,7 @@ const HELP_DATA = {
   },
   comparator: {
     title: 'Comparador',
-    what: 'Pon de 2 a 4 inversiones una al lado de otra: sus cifras, cuál gana en cada una, para qué tipo de inversor es mejor cada una y cuánto habrían hecho 100 €.',
+    what: 'Pon de 2 a 4 inversiones (acciones, ETFs o fondos) una al lado de otra: sus cifras, cuál gana en cada una, para qué tipo de inversor es mejor cada una y cuánto habrían hecho 100 €. Búscalas en el Comparador o márcalas con la casilla «Comparar» en Rankings y en Fondos.',
     how: 'La flecha ↑ indica que en esa cifra más es mejor; la ↓, que menos es mejor. En verde, la mejor de cada fila.',
   },
 
@@ -435,7 +435,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   tax: 'Menú → Impuestos',
   analysis: 'Menú → Empresas',
   rankings: 'Menú → Rankings',
-  comparator: 'Rankings → marca de 2 a 4 inversiones → Comparador (abajo)',
+  comparator: 'Menú → Comparador (o marca la casilla «Comparar» en Rankings o en Fondos)',
   funds: 'Menú → Fondos',
   market: 'Menú → Precios',
   news: 'Menú → Noticias',

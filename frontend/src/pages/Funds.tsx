@@ -1,3 +1,4 @@
+import { CompareBar } from './Rankings'
 import { RiskBadge } from '../components/RiskBadge'
 import { useEffect, useMemo, useState } from 'react'
 import { formatMetric } from '../analysisApi'
@@ -93,7 +94,10 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
               <table>
                 <thead>
                   <tr>
-                    <th />
+                    <th className="compare-col">
+                      Comparar
+                      <Help title="Comparar" text="Marca de 2 a 4 fondos o ETFs y pulsa «Comparar» en la barra de abajo. Debajo de la tabla también verás su correlación." />
+                    </th>
                     <th>Nombre</th>
                     <th className="num">Comisión<Help topic="ter" /></th>
                     <th className="num">1 año</th>
@@ -111,8 +115,9 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
                     const m = r.metrics
                     return (
                       <tr key={r.id} className="static">
-                        <td>
+                        <td className="compare-col">
                           <input
+                            title="Marcar para comparar"
                             type="checkbox"
                             aria-label={`Comparar ${r.name}`}
                             checked={selected.includes(r.id)}
@@ -166,7 +171,12 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
         <section className="card">
           <div className="card-head">
             <h2>Comparar ({selected.length})</h2>
-            <button className="link" onClick={() => setSelected([])}>Quitar todos</button>
+            <div className="inline-edit">
+              {selected.length >= 2 && (
+                <a className="button-link" href={`#compare?ids=${selected.slice(0, 4).join(',')}`}>Abrir en el Comparador →</a>
+              )}
+              <button className="link" onClick={() => setSelected([])}>Quitar todos</button>
+            </div>
           </div>
           {selected.length < 2 ? (
             <p className="muted">Marca al menos dos para compararlos.</p>
@@ -176,6 +186,9 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
             <p className="muted">Calculando…</p>
           )}
         </section>
+      )}
+      {selected.length > 0 && (
+        <CompareBar ids={selected.slice(0, 4)} names={selected.slice(0, 4).map((id) => names.get(id) ?? '')} onClear={() => setSelected([])} />
       )}
     </div>
   )

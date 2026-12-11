@@ -16,20 +16,23 @@ import {
   type Weights,
 } from '../rankingsApi'
 
-const TABS: { id: 'all' | AssetKind; label: string }[] = [
-  { id: 'all', label: 'Todo' },
-  { id: 'stock', label: 'Acciones' },
-  { id: 'etf', label: 'ETFs' },
-  { id: 'fund', label: 'Fondos' },
+type Tab = 'all' | 'stock' | 'collective' | 'etf' | 'fund'
+const TABS: { id: Tab; label: string; kinds: AssetKind[] }[] = [
+  { id: 'stock', label: 'Acciones', kinds: ['stock'] },
+  { id: 'collective', label: 'ETFs y fondos', kinds: ['etf', 'fund'] },
+  { id: 'etf', label: 'Solo ETFs', kinds: ['etf'] },
+  { id: 'fund', label: 'Solo fondos', kinds: ['fund'] },
+  { id: 'all', label: 'Todo junto', kinds: ['stock', 'etf', 'fund'] },
 ]
 const COLORS = ['--accent', '--c5', '--c4', '--c6']
 const SHOW = 50
 
 /** Rankings de inversiones según lo que busques, y comparador de 2 a 4. */
 export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => void }) {
+  // (el comparador vive en su propia página: #compare)
   const [assets, setAssets] = useState<Asset[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<'all' | AssetKind>('all')
+  const [tab, setTab] = useState<Tab>('stock')
   const [profile, setProfile] = useState('balanced')
   const [custom, setCustom] = useState<Weights>(PROFILES[1].weights)
   const [hideWeak, setHideWeak] = useState(true)
@@ -40,14 +43,14 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
     rankingsApi.assets().then(setAssets).catch((e) => setError((e as Error).message))
   }, [])
 
-  const kinds: AssetKind[] = tab === 'all' ? ['stock', 'etf', 'fund'] : [tab]
+  const kinds: AssetKind[] = TABS.find((t) => t.id === tab)!.kinds
   const prof = PROFILES.find((p) => p.id === profile)
   // En «Todo» solo cuentan los criterios que tienen todas (los del precio), para comparar igual.
   const usable = (c: Criterion) => (tab === 'all' ? !c.kinds : kinds.some((k) => applies(c, k)))
   const weights: Weights = Object.fromEntries(
     Object.entries(profile === 'custom' ? custom : (prof?.weights ?? {})).filter(([k]) => usable(CRITERION[k as keyof typeof CRITERION])),
   )
-  const profileAllowed = (p: (typeof PROFILES)[number]) => !p.kinds || (tab !== 'all' && p.kinds.includes(tab as AssetKind))
+  const profileAllowed = (p: (typeof PROFILES)[number]) => !p.kinds || kinds.every((k) => p.kinds!.includes(k))
 
   // Unas 350 inversiones: se ordena al momento en cada cambio, sin necesidad de memorizar.
   const ranked = (() => {
@@ -69,7 +72,6 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
   const cols = CRITERIA.filter((c) => (weights[c.key] ?? 0) > 0)
   const toggle = (id: number) =>
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 4 ? p : [...p, id]))
-  const pickedAssets = picked.map((id) => assets.find((a) => a.id === id)).filter((a): a is Asset => !!a)
 
   return (
     <div className="stack">
@@ -79,7 +81,7 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
             <h2>Rankings <Help topic="rankings" /></h2>
             <p className="muted small">
               Ordena acciones, ETFs y fondos según lo que busques. Cada inversión recibe una nota de 0 a 100 según su
-              posición frente a las demás en cada criterio. Marca de 2 a 4 para compararlas abajo.
+              posición frente a las demás en cada criterio. Marca la casilla ☐ de 2 a 4 para compararlas en el Comparador.
             </p>
           </div>
           <div className="segmented">
@@ -88,7 +90,7 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
                 setTab(t.id)
                 if (PROFILES.find((p) => p.id === profile)?.kinds && t.id !== 'stock') setProfile('balanced')
               }}>
-                {t.label}
+                {t.label} <span className="muted small">{assets.filter((a) => t.kinds.includes(a.kind)).length}</span>
               </button>
             ))}
           </div>
@@ -140,6 +142,10 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
           <table>
             <thead>
               <tr>
+                <th className="compare-col">
+                  Comparar
+                  <Help title="Comparar" text="Marca de 2 a 4 inversiones y pulsa «Comparar» en la barra de abajo: las verás una al lado de otra en el Comparador." />
+                </th>
                 <th className="num">#</th>
                 <th>Inversión</th>
                 <th className="num">Nota</th>
@@ -149,12 +155,15 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
                     <Help title={c.label} text={c.plain} direction={c.better} metric={c.key} />
                   </th>
                 ))}
-                <th>Comparar</th>
               </tr>
             </thead>
             <tbody>
               {visible.map(({ a, s, rank }) => (
                 <tr key={a.id} className={picked.includes(a.id) ? 'selected' : ''} onClick={() => onOpen(a.kind, a.id)}>
+                  <td className="compare-col" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" checked={picked.includes(a.id)} disabled={!picked.includes(a.id) && picked.length >= 4}
+                      onChange={() => toggle(a.id)} aria-label={`Comparar ${a.name}`} title="Marcar para comparar" />
+                  </td>
                   <td className="num muted">{rank}</td>
                   <td>
                     <span className="company-name">{a.name}</span>{' '}
@@ -167,10 +176,6 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
                   {cols.map((c) => (
                     <td key={c.key} className="num">{formatStat(c, a.stats[c.key])}</td>
                   ))}
-                  <td onClick={(e) => e.stopPropagation()}>
-                    <input type="checkbox" checked={picked.includes(a.id)} disabled={!picked.includes(a.id) && picked.length >= 4}
-                      onChange={() => toggle(a.id)} aria-label={`Comparar ${a.name}`} />
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -183,15 +188,19 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
         </p>
       </section>
 
-      {pickedAssets.length >= 1 && (
-        <Comparator assets={pickedAssets} onRemove={(id) => setPicked(picked.filter((x) => x !== id))} />
+      {picked.length > 0 && (
+        <CompareBar
+          names={picked.map((id) => assets.find((a) => a.id === id)?.name ?? '')}
+          ids={picked}
+          onClear={() => setPicked([])}
+        />
       )}
     </div>
   )
 }
 
 /** Comparador: las cifras una al lado de otra, la mejor en cada una y para quién es mejor cada inversión. */
-function Comparator({ assets, onRemove }: { assets: Asset[]; onRemove: (id: number) => void }) {
+export function Comparator({ assets, onRemove }: { assets: Asset[]; onRemove: (id: number) => void }) {
   const [years, setYears] = useState(3)
   const [history, setHistory] = useState<Record<string, { time: string; value: number }[]> | null>(null)
   const ids = assets.map((a) => a.id).join(',')
@@ -229,7 +238,7 @@ function Comparator({ assets, onRemove }: { assets: Asset[]; onRemove: (id: numb
       <div className="card-head">
         <div>
           <h2>Comparador <Help topic="comparator" /></h2>
-          <p className="muted small">Marca hasta 4 inversiones en el ranking. En verde, la mejor en cada cifra.</p>
+          <p className="muted small">En verde, la mejor en cada cifra. La flecha ↑ o ↓ dice si en esa cifra más es mejor o peor.</p>
         </div>
       </div>
 
@@ -305,5 +314,21 @@ function Comparator({ assets, onRemove }: { assets: Asset[]; onRemove: (id: numb
       {history ? <LineChart series={series} height={280} /> : <p className="muted small">Cargando…</p>}
       <p className="muted small">Con los dividendos reinvertidos cuando la fuente los da (precio ajustado).</p>
     </section>
+  )
+}
+
+/** Barra fija abajo cuando hay inversiones marcadas: lleva al Comparador con ellas. */
+export function CompareBar({ names, ids, onClear }: { names: string[]; ids: number[]; onClear: () => void }) {
+  return (
+    <div className="compare-bar" role="region" aria-label="Inversiones marcadas para comparar">
+      <span className="small">
+        <b>{ids.length}</b> marcada{ids.length === 1 ? '' : 's'}: <span className="muted">{names.join(' · ')}</span>
+        {ids.length === 1 && <span className="muted"> — marca al menos otra</span>}
+      </span>
+      <button className="link small muted" onClick={onClear}>Quitar</button>
+      <a className={`button-link primary ${ids.length < 2 ? 'disabled' : ''}`} href={ids.length >= 2 ? `#compare?ids=${ids.join(',')}` : undefined}>
+        Comparar →
+      </a>
+    </div>
   )
 }

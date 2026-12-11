@@ -5,6 +5,7 @@ import { Settings } from './components/Settings'
 import { Guide } from './components/Help'
 import { GuidePage } from './pages/GuidePage'
 import { Rankings } from './pages/Rankings'
+import { ComparePage } from './pages/ComparePage'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -38,6 +39,7 @@ const GROUPS = [
     title: 'Mercado',
     pages: {
       rankings: 'Rankings',
+      compare: 'Comparador',
       analysis: 'Empresas',
       funds: 'Fondos',
       market: 'Precios',
@@ -189,13 +191,15 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
       <Settings className="settings-desktop" />
 
       <main className="app">
-        {backendOk !== false && route.page !== 'guide' && route.page !== 'home' && <Guide key={route.page} topic={route.page} />}
+        {backendOk !== false && route.page !== 'guide' && route.page !== 'home' && <Guide key={route.page} topic={route.page === 'compare' ? 'comparator' : route.page} />}
         {backendOk === false ? (
           <p className="banner bad">
             No se puede conectar con el backend. ¿Está arrancado? (scripts\iniciar.ps1)
           </p>
         ) : route.page === 'guide' ? (
           <GuidePage />
+        ) : route.page === 'compare' ? (
+          <ComparePage />
         ) : route.page === 'rankings' ? (
           <Rankings onOpen={(kind, id) => go(kind === 'stock' ? 'analysis' : 'funds', id)} />
         ) : route.page === 'home' ? (
