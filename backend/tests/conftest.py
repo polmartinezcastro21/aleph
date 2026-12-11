@@ -7,6 +7,7 @@ settings.database_url = TEST_DATABASE_URL
 # El Excel de los tests va a una carpeta temporal, nunca al de Documentos.
 import tempfile  # noqa: E402
 
+settings.live_update_minutes = 0  # en los tests no se buscan noticias de verdad
 settings.excel_path = str(__import__("pathlib").Path(tempfile.gettempdir()) / "cartera-tests.xlsx")
 
 import pytest  # noqa: E402

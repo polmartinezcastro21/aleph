@@ -812,3 +812,110 @@ a.tile:hover {
     grid-template-rows: auto 1fr;
   }
 }
+
+/* ---------- Inicio compacto: cabe entero en la pantalla ---------- */
+.home {
+  gap: 14px;
+}
+
+.home-hero {
+  min-height: 0;
+  padding: 18px 28px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.home-hero h1 {
+  font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+}
+
+.home-hero .hero-number {
+  font-size: clamp(2.1rem, 3.8vw, 3.1rem);
+}
+
+.hero-side {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.hero-art {
+  max-height: 110px;
+}
+
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent);
+}
+
+.tiles {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tile-art {
+  height: 96px;
+  padding: 10px 12px 2px;
+}
+
+.tile-art .illustration {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+}
+
+.tile-body {
+  gap: 3px;
+  padding: 10px 14px 14px;
+}
+
+.tile-body h2 {
+  font-size: 1.02rem;
+}
+
+.tile-figure,
+.tile-cta {
+  font-size: 0.88rem;
+}
+
+.tile-figure .clip {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+
+.tile .goal-bar {
+  margin: 2px 0;
+}
+
+@media (max-width: 1200px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero-side {
+    justify-items: start;
+  }
+}

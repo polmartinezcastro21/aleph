@@ -1,5 +1,6 @@
 """Punto de entrada de la API."""
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
@@ -9,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app import live
 from app.api import (
     alerts,
     analysis,
@@ -33,7 +35,14 @@ from app.api.deps import get_current_user
 from app.config import settings
 from app.db import get_session
 
-app = FastAPI(title="Aleph API", version="2.4.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    live.start()  # noticias y datos al día mientras la app está abierta
+    yield
+
+
+app = FastAPI(title="Aleph API", version="2.6.0", lifespan=lifespan)
 
 # Permite que el frontend (otro puerto) llame a la API, con cookies.
 app.add_middleware(
@@ -54,6 +63,21 @@ ROUTERS = (
 )  # fmt: skip
 for module in ROUTERS:
     app.include_router(module.router, dependencies=protected)
+
+
+@app.get("/api/live", dependencies=protected)
+def live_status() -> dict:
+    """Cuándo fue la última revisión de noticias y qué se puso al día."""
+    s = live.status
+    return {
+        "enabled": settings.live_update_minutes > 0 and not settings.demo_mode,
+        "running": s.running,
+        "last_run": s.last_run,
+        "next_run": s.next_run,
+        "checked": s.checked,
+        "new_news": s.new_news,
+        "refreshed": s.refreshed,
+    }
 
 
 @app.get("/api/health")

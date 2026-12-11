@@ -55,6 +55,7 @@ export function Home({ name }: { name: string }) {
   const [spending, setSpending] = useState<ExpensesSummary | null>(null)
   const [alerts, setAlerts] = useState<AlertItem[]>([])
   const [assets, setAssets] = useState<Asset[] | null>(null)
+  const [live, setLive] = useState<{ enabled: boolean; last_run: string | null; new_news: number; refreshed: string[] } | null>(null)
   const [excel, setExcel] = useState<{ enabled: boolean; path?: string; updated_at?: string | null } | null>(null)
 
   useEffect(() => {
@@ -79,6 +80,10 @@ export function Home({ name }: { name: string }) {
       .then((a) => setAlerts(a.filter((x) => !x.read)))
       .catch(() => setAlerts([]))
     rankingsApi.assets().then(setAssets).catch(() => setAssets([]))
+    fetch('/api/live')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setLive)
+      .catch(() => setLive(null))
   }, [])
 
   const total = holdings?.reduce((s, h) => s + h.summary.value, 0) ?? 0
@@ -130,10 +135,19 @@ export function Home({ name }: { name: string }) {
             </>
           )}
         </div>
-        <HeroArt />
+        <div className="hero-side">
+          <HeroArt />
+          {live?.enabled && (
+            <p className="live-badge" title="Mientras Aleph está abierta, busca noticias cada hora y pone al día los datos de las empresas que salen en ellas.">
+              <span className="live-dot" />
+              {live.last_run
+                ? `Al día · revisado a las ${new Date(live.last_run).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}${live.new_news ? ` · ${live.new_news} noticias nuevas` : ''}`
+                : 'Buscando noticias en segundo plano…'}
+            </p>
+          )}
+        </div>
       </section>
 
-      <h2 className="home-section-title">Mi dinero</h2>
       <div className="tiles">
         <Tile href="#portfolios" title="Carteras" topic="portfolios" art={<PortfoliosArt />}>
           {holdings && holdings.length > 0 ? (
@@ -171,10 +185,17 @@ export function Home({ name }: { name: string }) {
         <Tile href="#tax" title={`Impuestos ${NOW.getFullYear()}`} topic="tax" art={<TaxArt />}>
           <p className="tile-cta">Ver la renta de este año →</p>
         </Tile>
-      </div>
 
-      <h2 className="home-section-title">Mercado</h2>
-      <div className="tiles">
+        <Tile href="#alerts" title="Alertas" topic="alerts" art={<AlertsArt />}>
+          {alerts.length === 0 ? (
+            <p className="tile-cta">Nada nuevo</p>
+          ) : (
+            <p className="tile-figure">
+              {alerts.length} sin leer
+              <span className={`small clip ${alerts[0].severity === 'grave' ? 'bad' : 'muted'}`}>{alerts[0].title}</span>
+            </p>
+          )}
+        </Tile>
         <Tile href="#rankings" title="Rankings" topic="rankings" art={<RankingsArt />}>
           {topBalanced ? (
             <p className="tile-figure"><span className="muted small">Nº 1 equilibrado:</span> {topBalanced.name}</p>
@@ -198,26 +219,8 @@ export function Home({ name }: { name: string }) {
         <Tile href="#lab" title="Laboratorio" topic="lab" art={<LabArt />}>
           <p className="tile-figure">7 experimentos con datos reales</p>
         </Tile>
-      </div>
 
-      <h2 className="home-section-title">Avisos y archivos</h2>
-      <div className="tiles">
-        <Tile href="#alerts" title="Alertas" topic="alerts" art={<AlertsArt />} wide>
-          {alerts.length === 0 ? (
-            <p className="tile-cta">Nada nuevo</p>
-          ) : (
-            <ul className="home-list">
-              {alerts.slice(0, 3).map((a) => (
-                <li key={a.id}>
-                  <span className={a.severity === 'grave' ? 'bad' : a.severity === 'aviso' ? 'warn' : ''}>{a.title}</span>
-                  <span className="muted small"> · {formatDate(a.created_at)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Tile>
-
-        <Tile title="Excel" topic="excel" art={<ExcelArt />} wide>
+        <Tile title="Excel" topic="excel" art={<ExcelArt />}>
           {excel?.enabled && excel.updated_at && <p className="muted small">Actualizado el {formatDate(excel.updated_at)}</p>}
           <a className="button-link" href="/api/export/excel" download>Descargar Excel</a>
         </Tile>
