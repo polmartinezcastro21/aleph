@@ -513,3 +513,124 @@ textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
+
+/* ---------- Rankings y comparador ---------- */
+.profiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.profile {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+}
+
+.profile.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.weights {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 6px 20px;
+  margin-bottom: 12px;
+}
+
+.weight-row {
+  display: grid;
+  grid-template-columns: 1fr 110px 28px;
+  align-items: center;
+  gap: 8px;
+}
+
+.kind-badge {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.kind-badge.etf {
+  background: color-mix(in srgb, var(--c5) 18%, transparent);
+  color: var(--c5);
+}
+
+.kind-badge.fund {
+  background: color-mix(in srgb, var(--c4) 18%, transparent);
+  color: var(--c4);
+}
+
+.score-bar {
+  display: inline-block;
+  width: 60px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+.score-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.verdicts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.verdict {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.compare-table td.best {
+  color: var(--good);
+  font-weight: 700;
+}
+
+.compare-why {
+  margin: 12px 0;
+}
+
+.help-simple {
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.help-dir {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  background: var(--hover);
+}
+
+.help-dir.high b {
+  color: var(--good);
+}
+
+.help-dir.low b {
+  color: var(--c5);
+}
+
+.help-example {
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+}

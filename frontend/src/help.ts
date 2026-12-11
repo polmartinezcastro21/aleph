@@ -87,6 +87,23 @@ const HELP_DATA = {
     how: 'Una alerta es para que mires algo, no una orden de compra o venta.',
   },
 
+  rankings: {
+    title: 'Rankings',
+    what: 'Ordena acciones, ETFs y fondos según lo que busques: crecer, equilibrio, seguridad o dividendos. También puedes elegir tú cuánto pesa cada cosa.',
+    how: 'Cada inversión recibe una nota de 0 a 100: es su posición media frente a las demás en los criterios elegidos (100 = la primera en todo). Ordena el pasado según tus prioridades; no predice el futuro.',
+    points: [
+      'Máximo crecimiento: lo que más ha subido. Más ganancia posible, más sustos.',
+      'Equilibrado: lo que mejor paga el riesgo que corre (Sharpe).',
+      'Lo más seguro: lo que menos se mueve y menos ha caído.',
+      'Rentas: empresas sólidas con buen dividendo.',
+    ],
+  },
+  comparator: {
+    title: 'Comparador',
+    what: 'Pon de 2 a 4 inversiones una al lado de otra: sus cifras, cuál gana en cada una, para qué tipo de inversor es mejor cada una y cuánto habrían hecho 100 €.',
+    how: 'La flecha ↑ indica que en esa cifra más es mejor; la ↓, que menos es mejor. En verde, la mejor de cada fila.',
+  },
+
   // ---------- Carteras ----------
   evolution: {
     title: 'Evolución',
@@ -417,6 +434,8 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   expenses: 'Menú → Gastos',
   tax: 'Menú → Impuestos',
   analysis: 'Menú → Empresas',
+  rankings: 'Menú → Rankings',
+  comparator: 'Rankings → marca de 2 a 4 inversiones → Comparador (abajo)',
   funds: 'Menú → Fondos',
   market: 'Menú → Precios',
   news: 'Menú → Noticias',
@@ -473,7 +492,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
 }
 
 export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
-  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'planning', 'expenses', 'tax', 'analysis', 'funds', 'market', 'news', 'lab', 'alerts'] },
+  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'planning', 'expenses', 'tax', 'rankings', 'comparator', 'analysis', 'funds', 'market', 'news', 'lab', 'alerts'] },
   { title: 'Carteras', topics: ['evolution', 'operations', 'positions', 'twr', 'xirr', 'volatility', 'risk_class', 'model_portfolios'] },
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },

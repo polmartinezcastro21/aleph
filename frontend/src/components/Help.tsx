@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { DIRECTION_LABEL, ESSENTIALS, METRIC_ESSENTIALS, type Direction } from '../essentials'
 import { HELP, type HelpTopic } from '../help'
 
 type Props = {
@@ -13,10 +14,14 @@ type Props = {
   reading?: string | null
   /** Entrada de la guía a la que lleva «Ver en la guía» (por defecto, el tema). */
   guide?: string
+  /** Métrica de empresa (para su explicación sencilla y su ejemplo). */
+  metric?: string
+  /** Si más es mejor, cuando no viene del tema o la métrica. */
+  direction?: Direction
 }
 
 /** Botón «?» que abre una explicación: qué es, cómo se lee y qué significa tu número. */
-export function Help({ topic, title, text, value, reading, guide }: Props) {
+export function Help({ topic, title, text, value, reading, guide, metric, direction }: Props) {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const open = pos !== null
   const setOpen = (v: boolean) => {
@@ -50,6 +55,8 @@ export function Help({ topic, title, text, value, reading, guide }: Props) {
   }, [open])
 
   const heading = title ?? entry?.title ?? ''
+  const ess = (topic && ESSENTIALS[topic]) || (metric && METRIC_ESSENTIALS[metric]) || undefined
+  const better = ess?.better ?? direction
   const yours = reading ?? (entry?.read && value !== undefined && value !== null ? entry.read(value) : null)
 
   return (
@@ -69,7 +76,20 @@ export function Help({ topic, title, text, value, reading, guide }: Props) {
       {open && (
         <span className="help-pop" role="dialog" aria-label={heading} style={pos} onClick={(e) => e.stopPropagation()}>
           <b className="help-title">{heading}</b>
-          {(text ?? entry?.what) && <span className="help-text">{text ?? entry?.what}</span>}
+          {ess && <span className="help-simple">{ess.simple}</span>}
+          {better && (
+            <span className={`help-dir ${better}`}>
+              <b>{DIRECTION_LABEL[better]}</b>
+              {ess?.betterNote && <span> · {ess.betterNote}</span>}
+            </span>
+          )}
+          {ess?.example && (
+            <span className="help-example">
+              <b>Ejemplo: </b>
+              {ess.example}
+            </span>
+          )}
+          {(text ?? entry?.what) && <span className="help-text muted">{text ?? entry?.what}</span>}
           {entry?.how && (
             <span className="help-text">
               <b>Cómo leerlo: </b>

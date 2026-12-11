@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { analysisApi, type Definitions } from '../analysisApi'
+import { DIRECTION_LABEL, ESSENTIALS, METRIC_ESSENTIALS } from '../essentials'
 import { GUIDE_GROUPS, HELP, WHERE, type HelpTopic } from '../help'
 
 type Item = { id: string; title: string; what: string; how?: string; points?: string[]; where?: string }
@@ -36,7 +37,6 @@ export function GuidePage() {
           id: `m-${key}`,
           title: m.label,
           what: m.help,
-          how: m.better === 'high' ? 'Cuanto más alto, mejor.' : m.better === 'low' ? 'Cuanto más bajo, mejor.' : undefined,
           where: 'Empresas → abre una empresa → Métricas (y columnas del buscador)',
         })),
       })
@@ -91,7 +91,22 @@ export function GuidePage() {
             {g.items.map((i) => (
               <article key={i.id} id={`guia-${i.id}`} className={`guide-item ${focus === i.id ? 'focus' : ''}`}>
                 <h3>{i.title}</h3>
-                <p>{i.what}</p>
+                {(() => {
+                  const e = i.id.startsWith('m-') ? METRIC_ESSENTIALS[i.id.slice(2)] : ESSENTIALS[i.id]
+                  return e ? (
+                    <>
+                      <p className="help-simple">{e.simple}</p>
+                      {e.better && (
+                        <p className={`help-dir ${e.better}`}>
+                          <b>{DIRECTION_LABEL[e.better]}</b>
+                          {e.betterNote && <span> · {e.betterNote}</span>}
+                        </p>
+                      )}
+                      {e.example && <p className="help-example"><b>Ejemplo: </b>{e.example}</p>}
+                    </>
+                  ) : null
+                })()}
+                <p className={i.id.startsWith('m-') || ESSENTIALS[i.id] ? 'muted' : ''}>{i.what}</p>
                 {i.how && (
                   <p>
                     <b>Cómo leerlo: </b>

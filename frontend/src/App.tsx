@@ -4,6 +4,7 @@ import './themes.css'
 import { Settings } from './components/Settings'
 import { Guide } from './components/Help'
 import { GuidePage } from './pages/GuidePage'
+import { Rankings } from './pages/Rankings'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -36,6 +37,7 @@ const GROUPS = [
   {
     title: 'Mercado',
     pages: {
+      rankings: 'Rankings',
       analysis: 'Empresas',
       funds: 'Fondos',
       market: 'Precios',
@@ -194,6 +196,8 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           </p>
         ) : route.page === 'guide' ? (
           <GuidePage />
+        ) : route.page === 'rankings' ? (
+          <Rankings onOpen={(kind, id) => go(kind === 'stock' ? 'analysis' : 'funds', id)} />
         ) : route.page === 'home' ? (
           <Home name={user.name} />
         ) : route.page === 'analysis' ? (
