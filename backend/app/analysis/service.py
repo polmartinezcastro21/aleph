@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.analysis.banks import bank_metrics, is_bank
 from app.analysis.factors import FACTORS, FactorScore, factor_scores
 from app.analysis.financials import CONCEPTS, ESEF_CONCEPTS, Financials
 from app.analysis.history import compare_with_history, valuation_by_year
@@ -305,6 +306,8 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
 
         inst_prices = prices.get(inst.id, [])
         metrics = fundamental_metrics(f_eur, m) | price_metrics(inst_prices, today)
+        if is_bank(prof.industry if prof else None):
+            metrics |= bank_metrics(f_eur, m.market_cap)
         pio, alt = piotroski(f_eur), altman_z(f_eur, m.market_cap, sector)
         metrics["piotroski"] = pio.score
         metrics["altman_z"] = alt.score

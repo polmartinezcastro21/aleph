@@ -46,6 +46,12 @@ CONCEPTS: dict[str, tuple[str, ...]] = {
     "total_equity_with_minorities": ("Total Equity Gross Minority Interest",),
     # Caja en sentido estricto (sin inversiones a corto plazo), para comparar entre fuentes.
     "cash_strict": ("Cash And Cash Equivalents",),
+    # Bancos
+    "net_interest_income": ("Net Interest Income",),
+    "tangible_book": ("Tangible Book Value", "Net Tangible Assets"),
+    "net_loans": ("Net Loan",),
+    "buybacks": ("Repurchase Of Capital Stock",),
+    "operating_expense": ("Operating Expense",),
 }
 
 

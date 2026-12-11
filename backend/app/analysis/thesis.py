@@ -44,6 +44,30 @@ def _fmt(v: float, d: int = 1) -> str:
     return f"{v:.{d}f}".replace(".", ",")
 
 
+def bank_questions(m: dict) -> list[Question]:
+    """En bancos, las preguntas de la caja se cambian por las propias de un banco."""
+    out = []
+    rote, eff, cap = m.get("rote"), m.get("cost_to_income"), m.get("tangible_equity_ratio")
+    if rote is not None:
+        status = OK if rote >= 0.12 else WARN if rote >= 0.08 else BAD
+        out.append(Question("bank_rote", "¿Es un banco rentable?", status,
+                            f"ROTE del {_pct(rote)}: gana {_fmt(rote * 100, 0)} € por cada 100 € de patrimonio tangible.",
+                            "Un banco que no supera el 8-10 % de ROTE no cubre lo que le cuesta su capital: "
+                            "crece, pero sin crear valor para el accionista."))
+    if eff is not None:
+        status = OK if eff <= 0.5 else WARN if eff <= 0.6 else BAD
+        out.append(Question("bank_efficiency", "¿Es eficiente?", status,
+                            f"De cada euro que ingresa, {_fmt(eff * 100, 0)} céntimos se van en gastos.",
+                            "Un banco caro de llevar gana menos en los años buenos y sufre más en los malos."))
+    if cap is not None:
+        status = OK if cap >= 0.05 else WARN if cap >= 0.035 else BAD
+        out.append(Question("bank_capital", "¿Tiene colchón de capital?", status,
+                            f"Su patrimonio tangible es el {_fmt(cap * 100)} % de sus activos.",
+                            "Es lo que pueden perder sus préstamos antes de comerse el capital. Es una "
+                            "aproximación: el dato oficial (CET1) no está en la fuente gratuita."))
+    return out
+
+
 def questions(a, sector_medians: dict[str, float]) -> list[Question]:
     m = a.metrics
     f = a.financials
@@ -61,6 +85,7 @@ def questions(a, sector_medians: dict[str, float]) -> list[Question]:
                             "Sus flujos de caja los mueven los depósitos y los préstamos, no el negocio."))
         out.append(Question("conversion", "¿El beneficio se convierte en caja?", NA,
                             "No aplica a bancos ni aseguradoras.", ""))
+        out += bank_questions(m)
     elif len(fcf) >= 2:
         neg = sum(v < 0 for v in fcf)
         status = OK if neg == 0 else WARN if neg < len(fcf) else BAD

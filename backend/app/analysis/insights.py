@@ -1,3 +1,4 @@
+# ruff: noqa: E501 - frases largas en español, más claras en una línea
 """Conclusiones de una empresa: valor justo, nota de salud, copo de nieve, puntos fuertes y
 débiles en frases y comparativa con sus rivales.
 
@@ -311,6 +312,23 @@ def checks(a, medians: dict[str, float], fv: FairValue) -> list[Check]:
           "Su dividendo es sostenible con su beneficio.",
           "Reparte casi todo o más de lo que gana."),
     ]  # fmt: skip
+    # Bancos: su salud se mide con rentabilidad, eficiencia y colchón de capital (no con deuda
+    # neta ni caja libre, que en un banco no significan lo mismo).
+    if m.get("rote") is not None or m.get("cost_to_income") is not None:
+        out += [
+            C("bank_rote", "health", _cmp(m.get("rote"), ">", 0.10),
+              "ROTE superior al 10 %", "Es un banco muy rentable (ROTE alto).",
+              "Su rentabilidad como banco es baja (ROTE).", 2),
+            C("bank_efficiency", "health", _cmp(m.get("cost_to_income"), "<", 0.55),
+              "Eficiencia mejor del 55 %", "Es un banco eficiente: gasta poco por cada euro que ingresa.",
+              "Es un banco caro de llevar (eficiencia alta).", 2),
+            C("bank_capital", "health", _cmp(m.get("tangible_equity_ratio"), ">", 0.045),
+              "Colchón de capital suficiente", "Tiene un buen colchón de capital.",
+              "Su colchón de capital es justo.", 2),
+            C("bank_nii", "future", _cmp(m.get("nii_growth"), ">", 0),
+              "Gana más prestando que hace un año", "Su margen de intereses crece.",
+              "Su margen de intereses baja."),
+        ]  # fmt: skip
     return out
 
 

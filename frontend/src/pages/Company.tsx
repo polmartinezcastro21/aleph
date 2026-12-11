@@ -24,6 +24,7 @@ import { Help } from '../components/Help'
 import { readMetric } from '../help'
 
 const GROUPS: { title: string; metrics: string[] }[] = [
+  { title: 'Banco', metrics: ['rote', 'cost_to_income', 'tangible_equity_ratio', 'net_interest_margin', 'nii_growth', 'bank_roa', 'loans_to_assets', 'price_to_tangible_book', 'shareholder_yield'] },
   { title: 'Valoración', metrics: ['pe', 'ev_to_ebitda', 'price_to_book', 'price_to_sales', 'fcf_yield', 'dividend_yield'] },
   { title: 'Rentabilidad del negocio', metrics: ['roic', 'roe', 'roa', 'gross_margin', 'operating_margin', 'net_margin'] },
   { title: 'Crecimiento', metrics: ['revenue_cagr', 'revenue_growth', 'net_income_growth', 'share_dilution'] },
@@ -147,7 +148,7 @@ export function Company({
           mediana de las {c.sector_peers} empresas de su sector.
         </p>
         <div className="metric-groups">
-          {GROUPS.map((g) => (
+          {GROUPS.filter((g) => g.metrics.some((k) => c.metrics[k] !== null && c.metrics[k] !== undefined)).map((g) => (
             <div key={g.title}>
               <h3>{g.title}</h3>
               <table className="metric-table">

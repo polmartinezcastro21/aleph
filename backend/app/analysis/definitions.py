@@ -197,6 +197,61 @@ METRICS: dict[str, dict] = {
         "better": "high",
         "help": "Dinero que genera el negocio tras invertir en mantenerlo y hacerlo crecer.",
     },
+    # ---- Bancos ----
+    "rote": {
+        "label": "ROTE",
+        "format": "pct",
+        "better": "high",
+        "help": "Beneficio sobre el patrimonio tangible (sin fondos de comercio): la cifra estrella para comparar bancos. Más del 12 % es muy bueno; por debajo del 8 %, flojo.",
+    },
+    "bank_roa": {
+        "label": "ROA bancario",
+        "format": "pct",
+        "better": "high",
+        "help": "Beneficio sobre todo lo que tiene el banco. En banca, un 1 % ya es bueno (manejan muchísimo dinero ajeno).",
+    },
+    "net_interest_margin": {
+        "label": "Margen de intereses",
+        "format": "pct",
+        "better": "high",
+        "help": "Lo que gana prestando (intereses cobrados menos pagados) sobre sus activos. Sube cuando suben los tipos de interés.",
+    },
+    "cost_to_income": {
+        "label": "Eficiencia (gastos / ingresos)",
+        "format": "pct",
+        "better": "low",
+        "help": "De cada euro que ingresa, cuánto se va en gastos de funcionamiento. Por debajo del 45 % es muy eficiente; por encima del 60 %, caro de llevar.",
+    },
+    "tangible_equity_ratio": {
+        "label": "Colchón de capital",
+        "format": "pct",
+        "better": "high",
+        "help": "Patrimonio tangible sobre activos: cuánto pueden perder sus préstamos antes de comerse el capital. Aproxima la ratio de apalancamiento que piden los supervisores (mínimo 3 %).",
+    },
+    "loans_to_assets": {
+        "label": "Préstamos / activos",
+        "format": "pct",
+        "better": None,
+        "help": "Qué parte de su balance está prestada a clientes. Más préstamos = más negocio bancario clásico, pero también más riesgo de impagos.",
+    },
+    "price_to_tangible_book": {
+        "label": "Precio / valor tangible",
+        "format": "x",
+        "better": "low",
+        "help": "Lo que pagas por cada euro de patrimonio tangible. Un banco con ROTE alto merece cotizar por encima de 1.",
+    },
+    "shareholder_yield": {
+        "label": "Retribución al accionista",
+        "format": "pct",
+        "better": "high",
+        "help": "Dividendos más recompras de acciones del último año, sobre lo que vale el banco: lo que devuelve a sus dueños.",
+    },
+    "nii_growth": {
+        "label": "Crecimiento del margen de intereses",
+        "format": "pct",
+        "better": "high",
+        "help": "Cuánto ha crecido lo que gana prestando respecto al año anterior.",
+    },
     "years_of_data": {
         "label": "Años de cuentas",
         "format": "num",
