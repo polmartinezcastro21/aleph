@@ -9,12 +9,14 @@ export function Login({
   setup,
   registrationOpen = false,
   demo = false,
+  guest = false,
   googleClientId = null,
   onDone,
 }: {
   setup: boolean
   registrationOpen?: boolean
   demo?: boolean
+  guest?: boolean
   googleClientId?: string | null
   onDone: (u: AuthUser) => void
 }) {
@@ -62,21 +64,9 @@ export function Login({
         {demo && (
           <div className="demo-box">
             <p className="small">
-              Esto es una <b>demo</b> con datos inventados: una app personal para seguir inversiones, analizar el
-              mercado, calcular impuestos y controlar gastos.
+              Esto es una <b>demo</b>: una app personal para seguir inversiones, analizar el mercado, calcular
+              impuestos y controlar gastos. Entra como invitado para verla con datos de ejemplo.
             </p>
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  onDone(await authApi.demo())
-                } catch (err) {
-                  setError((err as Error).message)
-                }
-              }}
-            >
-              Entrar en la demo
-            </button>
           </div>
         )}
 
@@ -136,6 +126,30 @@ export function Login({
             <p className="muted small login-or">o</p>
             <GoogleButton clientId={googleClientId} onDone={onDone} onError={setError} />
           </>
+        )}
+
+        {(guest || demo) && (
+          <div className="guest-box">
+            <p className="muted small login-or">o</p>
+            <button
+              type="button"
+              className="secondary"
+              onClick={async () => {
+                try {
+                  onDone(await authApi.guest())
+                } catch (err) {
+                  setError((err as Error).message)
+                }
+              }}
+            >
+              Entrar como invitado
+            </button>
+            <p className="muted small">
+              {demo
+                ? 'Sin cuenta. Verás la app con datos de ejemplo.'
+                : 'Sin cuenta ni contraseña. El invitado tiene sus propios datos, separados de los de tu cuenta.'}
+            </p>
+          </div>
         )}
       </form>
     </div>

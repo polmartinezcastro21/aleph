@@ -129,3 +129,22 @@ def test_entrar_con_google(client, session, monkeypatch):
     # Ya configurada: no se puede volver a "reclamar" la cuenta con la pantalla inicial.
     assert client.get("/api/auth/status").json()["setup_required"] is False
     assert client.get("/api/portfolios").status_code == 200
+
+
+@pytest.mark.real_auth
+def test_entrar_como_invitado_sin_cuenta(client, session):
+    session.add(User(name="Pol"))  # el dueño aún no ha creado su contraseña
+    session.flush()
+    assert client.get("/api/auth/status").json()["guest_enabled"] is True
+    r = client.post("/api/auth/guest")
+    assert r.status_code == 200 and r.json()["name"] == "Invitado"
+    assert client.get("/api/portfolios").status_code == 200  # ya está dentro
+    # Sus datos van aparte: crear la primera cuenta no se queda con el invitado.
+    client.post("/api/auth/logout")
+    body = {"name": "Pol", "email": "pol@ejemplo.com", "password": GOOD}
+    assert client.post("/api/auth/setup", json=body).json()["name"] == "Pol"
+    guest = session.query(User).filter_by(email="invitado@aleph.local").one()
+    assert guest.password_hash is None and guest.name == "Invitado"
+    # Volver a entrar como invitado usa el mismo usuario invitado.
+    client.post("/api/auth/logout")
+    assert client.post("/api/auth/guest").json()["id"] == guest.id

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function enterDemo(page: Page, hash = 'home') {
   await page.goto(`/#${hash}`)
-  await page.getByRole('button', { name: 'Entrar en la demo' }).click()
+  await page.getByRole('button', { name: 'Entrar como invitado' }).click()
   await expect(page.locator('main.app')).toBeVisible()
 }
 

@@ -5,6 +5,7 @@ export type AuthStatus = {
   setup_required: boolean
   registration_open: boolean
   demo_mode: boolean
+  guest_enabled?: boolean
   google_client_id: string | null
   user: AuthUser | null
 }
@@ -30,6 +31,7 @@ export const authApi = {
     call<AuthUser>('/api/auth/register', { name, email, password }),
   login: (email: string, password: string) => call<AuthUser>('/api/auth/login', { email, password }),
   demo: () => call<AuthUser>('/api/auth/demo', {}),
+  guest: () => call<AuthUser>('/api/auth/guest', {}),
   google: (credential: string) => call<AuthUser>('/api/auth/google', { credential }),
   logout: () => call<void>('/api/auth/logout', {}),
 }

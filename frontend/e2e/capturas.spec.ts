@@ -13,7 +13,7 @@ const SHOTS: [string, string, string][] = [
 test('capturas', async ({ page, isMobile }) => {
   test.skip(!process.env.CAPTURAS, 'solo cuando se piden')
   await page.goto('/#home')
-  await page.getByRole('button', { name: 'Entrar en la demo' }).click()
+  await page.getByRole('button', { name: 'Entrar como invitado' }).click()
   for (const [hash, name, ready] of SHOTS) {
     await page.goto(`/#${hash}`)
     await page.getByText(ready).first().waitFor({ timeout: 30_000 })

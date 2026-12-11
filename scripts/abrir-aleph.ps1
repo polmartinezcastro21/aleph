@@ -1,47 +1,67 @@
-﻿# Abre Aleph: arranca lo que falte (base de datos, backend y web) y lo abre en el navegador.
-# Si ya está en marcha, solo abre el navegador. Es lo que ejecuta el acceso directo del escritorio.
+﻿# Abre Aleph en Google Chrome, sin ventanas: arranca lo que falte en segundo plano.
+# - La base de datos y un único servidor (la API, que además sirve la web ya compilada).
+# - Si has cambiado el código de la web, la vuelve a compilar antes.
+# Lo ejecuta el acceso directo «Aleph» del escritorio (a través de abrir-aleph.vbs, que lo oculta).
 $raiz = Split-Path $PSScriptRoot -Parent
 $herramientas = "$env:USERPROFILE\herramientas"
 $pgdata = "$herramientas\pgdata"
 $env:Path = "$env:Path;$herramientas\node;$herramientas\postgresql\bin"
-$web = "http://localhost:5173"
+$url = "http://localhost:8000"
+$logs = "$raiz\logs"
+New-Item -ItemType Directory -Force $logs | Out-Null
 
-function Responde($url) {
-    try { (Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200 } catch { $false }
+function Responde($u) {
+    try { (Invoke-WebRequest $u -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200 } catch { $false }
+}
+function Avisa($texto) { & "$PSScriptRoot\notificar.ps1" -Titulo "Aleph" -Texto $texto }
+function Chrome($u) {
+    $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
+                "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+                "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($chrome) { Start-Process $chrome $u } else { Start-Process $u }  # sin Chrome, el navegador de siempre
 }
 
-Write-Host "Abriendo Aleph... (tras reiniciar el PC puede tardar 1-2 minutos)" -ForegroundColor Cyan
+# ¿Ya está en marcha? Entonces solo se abre.
+if (Responde $url) { Chrome $url; exit }
+# Mientras Claude trabaja en el código, la web va en el puerto 5173 (el backend no la sirve).
+if ((Responde "$url/api/health") -and (Responde "http://localhost:5173")) { Chrome "http://localhost:5173"; exit }
+
+Avisa "Abriendo Aleph… (tras reiniciar el PC tarda un minuto o dos)"
 
 # 1. Base de datos
 & pg_ctl -D $pgdata status *> $null
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "  Arrancando la base de datos"
     & pg_ctl -D $pgdata -l "$pgdata\postgres.log" -o "-p 5432 -c listen_addresses=localhost" -w start | Out-Null
 }
 
-# 2. Backend (la API). Ventana minimizada: si la cierras, Aleph deja de funcionar.
-if (-not (Responde "http://localhost:8000/api/health")) {
-    Write-Host "  Arrancando el backend"
-    Start-Process powershell -WindowStyle Minimized -ArgumentList "-NoExit", "-Command",
-        "`$host.UI.RawUI.WindowTitle = 'Aleph - backend (no cerrar)'; cd '$raiz\backend'; uv run alembic upgrade head; uv run uvicorn app.main:app --reload --port 8000"
+# 2. La web compilada: se rehace solo si el código es más nuevo que la última compilación.
+$dist = "$raiz\frontend\dist\index.html"
+$ultimoCambio = Get-ChildItem "$raiz\frontend\src", "$raiz\frontend\index.html", "$raiz\frontend\public" -Recurse -File |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not (Test-Path $dist) -or $ultimoCambio.LastWriteTime -gt (Get-Item $dist).LastWriteTime) {
+    Push-Location "$raiz\frontend"
+    & npm run build *> "$logs\aleph-web-build.log"
+    Pop-Location
 }
 
-# 3. Web
-if (-not (Responde $web)) {
-    Write-Host "  Arrancando la web"
-    Start-Process powershell -WindowStyle Minimized -ArgumentList "-NoExit", "-Command",
-        "`$host.UI.RawUI.WindowTitle = 'Aleph - web (no cerrar)'; `$env:Path += ';$herramientas\node'; cd '$raiz\frontend'; npm run dev"
+# 3. El servidor, oculto. Su registro queda en logs\aleph.log.
+if (-not (Responde "$url/api/health")) {
+    $env:STATIC_DIR = "$raiz\frontend\dist"
+    $env:FRONTEND_ORIGIN = $url
+    Push-Location "$raiz\backend"
+    & uv run alembic upgrade head *> "$logs\aleph-migraciones.log"
+    Start-Process uv -ArgumentList "run", "uvicorn", "app.main:app", "--port", "8000" -WindowStyle Hidden `
+        -RedirectStandardOutput "$logs\aleph.log" -RedirectStandardError "$logs\aleph-errores.log"
+    Pop-Location
 }
 
-# 4. Esperar a que respondan los dos (como mucho 4 minutos: tras reiniciar el PC la primera vez tarda más) y abrir el navegador.
-$limite = (Get-Date).AddSeconds(240)
-while (-not ((Responde "http://localhost:8000/api/health") -and (Responde $web))) {
+# 4. Esperar a que responda (como mucho 4 minutos) y abrir Chrome.
+$limite = (Get-Date).AddMinutes(4)
+while (-not (Responde $url)) {
     if ((Get-Date) -gt $limite) {
-        Write-Host "Aleph tarda más de lo normal. Mira las ventanas minimizadas 'Aleph - ...' por si hay un error." -ForegroundColor Yellow
-        Read-Host "Pulsa Enter para cerrar"
+        Avisa "Aleph no ha podido arrancar. Mira logs\aleph-errores.log"
         exit 1
     }
     Start-Sleep -Seconds 2
 }
-Start-Process $web
-Write-Host "Listo." -ForegroundColor Green
+Chrome $url

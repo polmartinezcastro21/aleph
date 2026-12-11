@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:5173"
     # ¿Se pueden crear cuentas nuevas? En local, con una sola persona, no hace falta.
     allow_registration: bool = False
+    # Entrar como invitado, sin cuenta: datos propios y separados de los tuyos.
+    allow_guest: bool = True
     # Cookies solo por HTTPS: activarlo si la app se publica en internet.
     secure_cookies: bool = False
     # Demo pública: se entra con un botón (sin contraseña) a un usuario con datos inventados.

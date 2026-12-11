@@ -42,6 +42,7 @@ def _user_out(user: User) -> dict:
 
 
 DEMO_EMAIL = "demo@cartera.local"
+GUEST_EMAIL = "invitado@aleph.local"
 
 
 def _setup_required(session) -> bool:
@@ -60,6 +61,7 @@ def status(session: SessionDep, cartera_session: Annotated[str | None, Cookie()]
         "setup_required": _setup_required(session),
         "registration_open": settings.allow_registration and not settings.demo_mode,
         "demo_mode": settings.demo_mode,
+        "guest_enabled": settings.allow_guest or settings.demo_mode,
         "google_client_id": None if settings.demo_mode else settings.google_client_id,
         "user": _user_out(user) if user else None,
     }
@@ -81,6 +83,23 @@ def demo(response: Response, session: SessionDep) -> dict:
     user = session.scalar(select(User).where(User.email == DEMO_EMAIL))
     if user is None:
         raise HTTPException(503, "La demo aún no tiene datos (python -m app.cli demo)")
+    _set_cookie(response, auth.create_session(session, user))
+    return _user_out(user)
+
+
+@router.post("/guest")
+def guest(response: Response, session: SessionDep) -> dict:
+    """Entrar como invitado, sin cuenta. Tiene sus propios datos, separados de los de las cuentas.
+    En la demo publicada, el invitado ve los datos de ejemplo."""
+    if settings.demo_mode:
+        return demo(response, session)
+    if not settings.allow_guest:
+        raise HTTPException(403, "La entrada como invitado está desactivada")
+    user = session.scalar(select(User).where(User.email == GUEST_EMAIL))
+    if user is None:
+        user = User(name="Invitado", email=GUEST_EMAIL)
+        session.add(user)
+        session.commit()
     _set_cookie(response, auth.create_session(session, user))
     return _user_out(user)
 
@@ -145,7 +164,9 @@ def _create_account(body: SetupIn, response: Response, session, reuse_first: boo
     email = body.email.strip().lower()
     if session.scalar(select(User).where(func.lower(User.email) == email)):
         raise HTTPException(409, "Ya hay una cuenta con ese correo")
-    user = session.scalar(select(User).order_by(User.id).limit(1)) if reuse_first else None
+    # La primera cuenta se queda con el primer usuario (y sus carteras), nunca con el invitado.
+    first = select(User).where(User.email.is_distinct_from(GUEST_EMAIL)).order_by(User.id).limit(1)
+    user = session.scalar(first) if reuse_first else None
     if user is None:
         user = User(name=body.name)
         session.add(user)
