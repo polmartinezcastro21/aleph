@@ -189,7 +189,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
       <Settings className="settings-desktop" />
 
       <main className="app">
-        {backendOk !== false && route.page !== 'guide' && <Guide key={route.page} topic={route.page} />}
+        {backendOk !== false && route.page !== 'guide' && route.page !== 'home' && <Guide key={route.page} topic={route.page} />}
         {backendOk === false ? (
           <p className="banner bad">
             No se puede conectar con el backend. ¿Está arrancado? (scripts\iniciar.ps1)

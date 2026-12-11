@@ -1,11 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { alertsApi, type AlertItem } from '../alertsApi'
 import { api, type Portfolio, type Summary } from '../api'
+import { Help } from '../components/Help'
+import {
+  AlertsArt,
+  CompaniesArt,
+  ExcelArt,
+  ExpensesArt,
+  FundsArt,
+  GoalsArt,
+  HeroArt,
+  LabArt,
+  PortfoliosArt,
+  RankingsArt,
+  TaxArt,
+} from '../components/Illustrations'
 import { RiskBadge } from '../components/RiskBadge'
 import { expensesApi, type ExpensesSummary } from '../expensesApi'
+import type { HelpTopic } from '../help'
 import { formatDate, formatMoney, formatPercent } from '../format'
 import { goalsApi, type Goal } from '../planningApi'
-import { Help } from '../components/Help'
+import { PROFILES, rankingsApi, score, type Asset } from '../rankingsApi'
 
 const eur = formatMoney
 const sign = (n: number) => (n > 0 ? 'good' : n < 0 ? 'bad' : '')
@@ -16,12 +31,30 @@ const HOUR = NOW.getHours()
 
 type Holding = { portfolio: Portfolio; summary: Summary }
 
-/** Inicio: lo importante de un vistazo, con enlaces a cada sección. */
+/** Una tarjeta de apartado: dibujo, título con su «?» y lo que hay ahora (sin definiciones). */
+function Tile(props: { href?: string; title: string; topic: HelpTopic; art: ReactNode; children: ReactNode; wide?: boolean }) {
+  const body = (
+    <>
+      <div className="tile-art">{props.art}</div>
+      <div className="tile-body">
+        <h2>
+          {props.title} <Help topic={props.topic} />
+        </h2>
+        {props.children}
+      </div>
+    </>
+  )
+  const cls = `tile ${props.wide ? 'wide' : ''}`
+  return props.href ? <a className={cls} href={props.href}>{body}</a> : <div className={cls}>{body}</div>
+}
+
+/** Inicio: lo importante de un vistazo y la puerta a cada apartado. */
 export function Home({ name }: { name: string }) {
   const [holdings, setHoldings] = useState<Holding[] | null>(null)
   const [goals, setGoals] = useState<Goal[]>([])
   const [spending, setSpending] = useState<ExpensesSummary | null>(null)
   const [alerts, setAlerts] = useState<AlertItem[]>([])
+  const [assets, setAssets] = useState<Asset[] | null>(null)
   const [excel, setExcel] = useState<{ enabled: boolean; path?: string; updated_at?: string | null } | null>(null)
 
   useEffect(() => {
@@ -43,8 +76,9 @@ export function Home({ name }: { name: string }) {
       .catch(() => setExcel(null))
     alertsApi
       .list()
-      .then((a) => setAlerts(a.filter((x) => !x.read).slice(0, 4)))
+      .then((a) => setAlerts(a.filter((x) => !x.read)))
       .catch(() => setAlerts([]))
+    rankingsApi.assets().then(setAssets).catch(() => setAssets([]))
   }, [])
 
   const total = holdings?.reduce((s, h) => s + h.summary.value, 0) ?? 0
@@ -53,89 +87,127 @@ export function Home({ name }: { name: string }) {
   const main = holdings?.slice().sort((a, b) => b.summary.value - a.summary.value)[0]
   const hello = HOUR < 14 ? 'Buenos días' : HOUR < 21 ? 'Buenas tardes' : 'Buenas noches'
 
+  const stocks = assets?.filter((a) => a.kind === 'stock' && a.data_quality !== 'baja') ?? []
+  const funds = assets?.filter((a) => a.kind !== 'stock') ?? []
+  const topOf = (pool: Asset[], id: string) => {
+    const s = score(pool, PROFILES.find((p) => p.id === id)!.weights)
+    const best = [...s.entries()].sort((x, y) => y[1].score - x[1].score)[0]
+    return pool.find((a) => a.id === best?.[0])
+  }
+  const topBalanced = assets?.length ? topOf(assets.filter((a) => a.data_quality !== 'baja'), 'balanced') : undefined
+  const topFund = funds.length ? topOf(funds, 'balanced') : undefined
+  const goal = goals[0]
+
   return (
-    <div className="stack home">
+    <div className="home">
       <section className="home-hero">
-        <p className="muted">{hello}, {name.split(' ')[0]}</p>
-        {holdings === null ? (
-          <p className="muted">Cargando…</p>
-        ) : holdings.length === 0 ? (
-          <>
-            <h1>Empieza por tu cartera</h1>
-            <p className="muted">
-              Apunta tus compras o importa el extracto de MyInvestor y aquí verás cuánto tienes y cómo va.
-            </p>
-            <a className="button-link" href="#portfolios">Ir a Carteras</a>
-          </>
-        ) : (
-          <>
-            <p className="muted small">Tienes invertido</p>
-            <h1 className="hero-number">{eur(total)}</h1>
-            <p>
-              <span className={sign(gain)}>{gain >= 0 ? '+' : ''}{eur(gain)}</span>
-              <span className="muted"> sobre {eur(invested)} aportados</span>
-              {main?.summary.twr_annual !== null && main?.summary.twr_annual !== undefined && (
-                <span className="muted"> · {formatPercent(main.summary.twr_annual)} al año</span>
-              )}
-            </p>
-            {main?.summary.risk && (
-              <p className="small muted">
-                Riesgo de {main.portfolio.name}: <RiskBadge vol={main.summary.risk.volatility} /> {main.summary.risk.word}
-              </p>
-            )}
-          </>
-        )}
-      </section>
-
-      <div className="home-grid">
-        <a className="home-card" href="#planning">
-          <h2>Objetivos <Help topic="goals" /></h2>
-          {goals.length === 0 ? (
-            <p className="muted small">Ponte una meta de ahorro y mira si vas a buen ritmo.</p>
-          ) : (
-            goals.slice(0, 3).map((g) => (
-              <div key={g.id} className="home-goal">
-                <div className="home-goal-row">
-                  <span>{g.name}</span>
-                  <span className={g.reached || g.on_track ? 'good small' : 'warn small'}>
-                    {g.reached ? 'conseguido' : g.on_track ? 'vas bien' : 'te quedas corto'}
-                  </span>
-                </div>
-                <div className="goal-bar"><span style={{ width: `${g.progress * 100}%` }} /></div>
-                <span className="muted small">{Math.round(g.progress * 100)} % de {eur(g.target_amount)}</span>
-              </div>
-            ))
-          )}
-        </a>
-
-        <a className="home-card" href="#expenses">
-          <h2>Este mes <Help topic="spending_month" /></h2>
-          {!spending || spending.total_movements === 0 ? (
-            <p className="muted small">Importa el extracto del banco para ver en qué se va el dinero.</p>
+        <div className="hero-text">
+          <p className="hero-hello">{hello}, {name.split(' ')[0]}</p>
+          {holdings === null ? (
+            <p className="muted">Cargando…</p>
+          ) : holdings.length === 0 ? (
+            <>
+              <h1>Empieza por tu cartera</h1>
+              <p className="muted">Apunta tus compras o importa el extracto de MyInvestor y aquí verás cuánto tienes.</p>
+              <a className="button-link primary" href="#portfolios">Crear mi cartera</a>
+            </>
           ) : (
             <>
-              <p className="home-figure">{eur(spending.current.expenses)}</p>
-              <p className="muted small">
-                gastado · ingresos {eur(spending.current.income)}
-                {spending.savings_capacity !== null && <> · ahorras de media {eur(spending.savings_capacity)}/mes</>}
+              <p className="muted small">Tienes invertido</p>
+              <h1 className="hero-number">{eur(total)}</h1>
+              <p className="hero-sub">
+                <span className={sign(gain)}>{gain >= 0 ? '+' : ''}{eur(gain)}</span>
+                <span className="muted"> sobre {eur(invested)} aportados</span>
+                {main?.summary.twr_annual !== null && main?.summary.twr_annual !== undefined && (
+                  <span className="muted"> · {formatPercent(main.summary.twr_annual)} al año</span>
+                )}
               </p>
-              {spending.categories
-                .filter((c) => c.kind === 'expense' && c.budget && c.amount > c.budget)
-                .slice(0, 2)
-                .map((c) => (
-                  <p key={c.name} className="warn small">Te has pasado en {c.name}</p>
-                ))}
+              {main?.summary.risk && (
+                <p className="small muted">
+                  Riesgo de {main.portfolio.name}: <RiskBadge vol={main.summary.risk.volatility} /> {main.summary.risk.word}
+                </p>
+              )}
             </>
           )}
-        </a>
+        </div>
+        <HeroArt />
+      </section>
 
-        <a className="home-card" href="#alerts">
-          <h2>Alertas <Help topic="alerts" /></h2>
+      <h2 className="home-section-title">Mi dinero</h2>
+      <div className="tiles">
+        <Tile href="#portfolios" title="Carteras" topic="portfolios" art={<PortfoliosArt />}>
+          {holdings && holdings.length > 0 ? (
+            <p className="tile-figure">{holdings.length} {holdings.length === 1 ? 'cartera' : 'carteras'} · <span className={sign(gain)}>{gain >= 0 ? '+' : ''}{eur(gain)}</span></p>
+          ) : (
+            <p className="tile-cta">Crea tu primera cartera →</p>
+          )}
+        </Tile>
+
+        <Tile href="#planning" title="Objetivos" topic="goals" art={<GoalsArt />}>
+          {goal ? (
+            <>
+              <p className="tile-figure">{goal.name} · {Math.round(goal.progress * 100)} %</p>
+              <div className="goal-bar"><span style={{ width: `${goal.progress * 100}%` }} /></div>
+              <p className={`small ${goal.reached || goal.on_track ? 'good' : 'warn'}`}>
+                {goal.reached ? 'Conseguido' : goal.on_track ? 'Vas a buen ritmo' : 'Vas por detrás'}
+              </p>
+            </>
+          ) : (
+            <p className="tile-cta">Ponte una meta →</p>
+          )}
+        </Tile>
+
+        <Tile href="#expenses" title="Gastos" topic="expenses" art={<ExpensesArt />}>
+          {spending && spending.total_movements > 0 ? (
+            <>
+              <p className="tile-figure">{eur(spending.current.expenses)} este mes</p>
+              {spending.savings_capacity !== null && <p className="muted small">Ahorras de media {eur(spending.savings_capacity)}/mes</p>}
+            </>
+          ) : (
+            <p className="tile-cta">Conecta o importa tu banco →</p>
+          )}
+        </Tile>
+
+        <Tile href="#tax" title={`Impuestos ${NOW.getFullYear()}`} topic="tax" art={<TaxArt />}>
+          <p className="tile-cta">Ver la renta de este año →</p>
+        </Tile>
+      </div>
+
+      <h2 className="home-section-title">Mercado</h2>
+      <div className="tiles">
+        <Tile href="#rankings" title="Rankings" topic="rankings" art={<RankingsArt />}>
+          {topBalanced ? (
+            <p className="tile-figure"><span className="muted small">Nº 1 equilibrado:</span> {topBalanced.name}</p>
+          ) : (
+            <p className="tile-cta">Ver los rankings →</p>
+          )}
+        </Tile>
+
+        <Tile href="#analysis" title="Empresas" topic="analysis" art={<CompaniesArt />}>
+          <p className="tile-figure">{stocks.length ? `${stocks.length} empresas analizadas` : 'Buscar empresas →'}</p>
+        </Tile>
+
+        <Tile href="#funds" title="Fondos" topic="funds" art={<FundsArt />}>
+          {topFund ? (
+            <p className="tile-figure"><span className="muted small">{funds.length} fondos y ETFs · mejor equilibrio:</span> {topFund.name}</p>
+          ) : (
+            <p className="tile-cta">Comparar fondos →</p>
+          )}
+        </Tile>
+
+        <Tile href="#lab" title="Laboratorio" topic="lab" art={<LabArt />}>
+          <p className="tile-figure">7 experimentos con datos reales</p>
+        </Tile>
+      </div>
+
+      <h2 className="home-section-title">Avisos y archivos</h2>
+      <div className="tiles">
+        <Tile href="#alerts" title="Alertas" topic="alerts" art={<AlertsArt />} wide>
           {alerts.length === 0 ? (
-            <p className="muted small">Nada nuevo. Sigue (☆) empresas y fondos para recibir avisos.</p>
+            <p className="tile-cta">Nada nuevo</p>
           ) : (
             <ul className="home-list">
-              {alerts.map((a) => (
+              {alerts.slice(0, 3).map((a) => (
                 <li key={a.id}>
                   <span className={a.severity === 'grave' ? 'bad' : a.severity === 'aviso' ? 'warn' : ''}>{a.title}</span>
                   <span className="muted small"> · {formatDate(a.created_at)}</span>
@@ -143,27 +215,12 @@ export function Home({ name }: { name: string }) {
               ))}
             </ul>
           )}
-        </a>
+        </Tile>
 
-        <div className="home-card">
-          <h2>Excel <Help topic="excel" /></h2>
-          <p className="muted small">
-            Todo en una hoja de cálculo: cuánto tienes, cómo avanza mes a mes, operaciones, impuestos y gastos.
-            {excel?.enabled && ' Se actualiza solo después de cada cambio y cada tarde.'}
-          </p>
-          {excel?.enabled && excel.path && (
-            <p className="small">
-              Tu archivo: <code>{excel.path}</code>
-              {excel.updated_at && <span className="muted"> · actualizado el {formatDate(excel.updated_at)}</span>}
-            </p>
-          )}
+        <Tile title="Excel" topic="excel" art={<ExcelArt />} wide>
+          {excel?.enabled && excel.updated_at && <p className="muted small">Actualizado el {formatDate(excel.updated_at)}</p>}
           <a className="button-link" href="/api/export/excel" download>Descargar Excel</a>
-        </div>
-
-        <a className="home-card" href="#tax">
-          <h2>Impuestos {NOW.getFullYear()} <Help topic="tax" /></h2>
-          <p className="muted small">Ventas, dividendos y cuánto pagarías. Simula una venta antes de hacerla.</p>
-        </a>
+        </Tile>
       </div>
     </div>
   )
