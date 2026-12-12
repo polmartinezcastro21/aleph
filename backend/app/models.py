@@ -465,6 +465,25 @@ class MacroObservation(Base):
     value: Mapped[Decimal] = mapped_column(Numeric(20, 6))
 
 
+class SavedScreen(Base):
+    """Un filtro guardado del buscador de empresas (y si avisa cuando entra una empresa nueva).
+
+    rules: [{"field": "metrics.pe", "op": "lte", "value": 15}, ...] (ver app/screens.py).
+    matches: las empresas que lo cumplían la última vez (None = aún no se ha revisado).
+    """
+
+    __tablename__ = "saved_screens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    universe: Mapped[str] = mapped_column(String(10))
+    rules: Mapped[list] = mapped_column(JSONB)
+    alert: Mapped[bool] = mapped_column(default=True)
+    matches: Mapped[list | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class StrategyRebalance(Base):
     """Compra mensual de una estrategia en directo: qué empresas tocó comprar y a qué precio.
 

@@ -137,6 +137,11 @@ def collect(session: Session, user: User, today: date | None = None) -> list[rul
         for iid, n in news.items():
             drafts += rules.negative_news(iid, instruments[iid].name, n, today)
 
+    from app import screens
+
+    for screen, companies in screens.entries(session, user):
+        drafts += rules.screen_entry(screen.id, screen.name, companies, today)
+
     since = datetime.now(UTC) - timedelta(hours=24)
     total, errors = session.execute(
         select(func.count(), func.count().filter(PriceIngestion.status == "error")).where(

@@ -109,6 +109,12 @@ const HELP_DATA = {
     what: 'Las próximas presentaciones de resultados y fechas sin derecho a dividendo de las empresas que sigue Aleph, marcando las que tienes o sigues, y cuánto cobrarás en dividendos con lo que tienes hoy.',
     how: 'Los días de resultados la cotización se mueve más de lo normal. Para cobrar un dividendo hay que tener la acción antes de su «fecha sin derecho».',
   },
+  screens: {
+    title: 'Filtros avanzados y guardados',
+    what: 'Combina reglas para encontrar empresas (por ejemplo: salud al menos 4, PER como mucho 15, Prueba de la tesis no es «Señales de peligro»). Solo salen las que cumplen todas. Puedes guardar el filtro con un nombre y Aleph te avisa en Alertas cuando una empresa nueva empieza a cumplirlo.',
+    how: 'Pulsa «+ Añadir regla», elige el dato, la condición y el valor. Los porcentajes se escriben como tal (15 = 15 %). Tus filtros guardados salen en el desplegable «Mis filtros guardados»; los que avisan llevan 🔔.',
+    points: ['El aviso se revisa con las alertas (cada tarde y cada hora con Aleph abierta). La primera vez solo apunta las que ya cumplen: avisa de las que entran después.'],
+  },
   heatmap: {
     title: 'Mapa del mercado',
     what: 'Todas las empresas de un mercado de un vistazo: cada rectángulo es una empresa, más grande cuanto más vale en bolsa, agrupadas por sector. Verde si ha subido en el periodo elegido; rojo si ha bajado; más intenso cuanto más se ha movido.',
@@ -536,6 +542,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   macro: 'Menú → Economía',
   strategies: 'Menú → Estrategias',
   heatmap: 'Menú → Mapa',
+  screens: 'Empresas → debajo de los filtros: «Filtros avanzados»',
   technical: 'Empresas → ficha → debajo del gráfico de precio (y en Precios)',
   scenarios: 'Empresas → abre una empresa → Tu escenario (debajo de Foso y estrellas)',
   xray: 'Carteras → abre una cartera → Rayos X (debajo de tus inversiones)',
@@ -609,7 +616,7 @@ export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },
   { title: 'Impuestos', topics: ['tax_summary', 'sales', 'dividends', 'transfers', 'if_sold', 'sale_simulator', 'prior_losses'] },
-  { title: 'Empresas', topics: ['add_company', 'conclusions', 'thesis', 'moat', 'scenarios', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'insiders', 'accounts', 'reliability', 'company_news', 'technical'] },
+  { title: 'Empresas', topics: ['add_company', 'screens', 'conclusions', 'thesis', 'moat', 'scenarios', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'insiders', 'accounts', 'reliability', 'company_news', 'technical'] },
   { title: 'Fondos', topics: ['funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
   { title: 'Laboratorio y alertas', topics: ['ic', 'reports'] },
 ]

@@ -237,3 +237,20 @@ def update_errors(errors: int, total: int, today: date) -> list[Draft]:
             f"sistema:{today}",
         )
     ]
+
+
+def screen_entry(
+    screen_id: int, screen_name: str, companies: list[dict], today: date
+) -> list[Draft]:
+    """Empresas que acaban de entrar en un filtro guardado."""
+    return [
+        Draft(
+            "filtro",
+            "info",
+            f"{c['name']} entra en tu filtro «{screen_name}»",
+            "Ahora cumple todas las reglas del filtro. Ábrela para ver si merece la pena.",
+            f"filtro:{screen_id}:{c['id']}:{today.isoformat()}",
+            c["id"],
+        )
+        for c in companies
+    ]

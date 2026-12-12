@@ -12,6 +12,8 @@ import {
 import { Company } from './Company'
 import { AddCompany } from '../components/AddCompany'
 import { Help } from '../components/Help'
+import { ScreenBuilder } from '../components/ScreenBuilder'
+import { passes, type Rule } from '../screens'
 
 const DEFAULT_WEIGHTS: Record<FactorKey, number> = {
   value: 1,
@@ -69,6 +71,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'score', desc: true })
   const [showWeights, setShowWeights] = useState(false)
   const [hideAlerts, setHideAlerts] = useState(false)
+  const [rules, setRules] = useState<Rule[]>([])
   const [universe, setUniverse] = useState<Universe>(loadUniverse)
 
   useEffect(() => {
@@ -108,6 +111,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
       .filter((r) => !sector || r.sector === sector)
       .filter((r) => qualityRank[r.data_quality.level] >= qualityRank[minQuality])
       .filter((r) => !hideAlerts || r.alerts.length === 0)
+      .filter((r) => rules.every((rule) => passes(r, rule)))
       .map((r) => ({ ...r, score: totalScore(r.factors, weights) }))
     const value = (r: (typeof list)[number]): number | string | null => {
       if (sort.key === 'score') return r.score
@@ -127,7 +131,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
       const cmp = typeof va === 'string' ? va.localeCompare(vb as string) : va - (vb as number)
       return sort.desc ? -cmp : cmp
     })
-  }, [rows, search, sector, minQuality, hideAlerts, weights, sort])
+  }, [rows, search, sector, minQuality, hideAlerts, rules, weights, sort])
 
   if (companyId !== null) {
     return <Company id={companyId} universe={universe} defs={defs} weights={weights} onBack={() => onOpen(null)} onOpenPeer={(id) => onOpen(id)} />
@@ -219,6 +223,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
             Ocultar empresas con alertas
           </label>
         </div>
+        {defs && <ScreenBuilder defs={defs} rows={rows} universe={universe} rules={rules} onRules={setRules} matching={visible.length} />}
 
         {error && <p className="banner bad">{error}</p>}
         {loading && <p className="muted">Analizando empresas…</p>}

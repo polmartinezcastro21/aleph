@@ -1499,3 +1499,31 @@ a.tile:hover {
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Filtros avanzados ---------- */
+.screen-builder {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--hover);
+}
+
+.screen-head,
+.screen-rule,
+.screen-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.screen-rule input[type='number'] {
+  width: 110px;
+}
+
+.screen-rule select:first-child {
+  min-width: 0;
+  max-width: 100%;
+}

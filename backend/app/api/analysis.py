@@ -212,7 +212,7 @@ def screener(session: SessionDep, universe: str = "es", refresh: bool = False) -
     if refresh:  # recalcular aunque haya resultados recientes en memoria
         service.clear_cache()
     analyses = service.analyze_universe(session, universe)
-    ins, _ = universe_insights(analyses)
+    ins, medians = universe_insights(analyses)
     shown = analyses.values()
     if universe == custom.MINE:
         mine = set(
@@ -221,10 +221,14 @@ def screener(session: SessionDep, universe: str = "es", refresh: bool = False) -
             )
         )
         shown = [a for a in shown if a.instrument.id in mine]
-    return sorted(
-        (_row(a, ins.get(a.instrument.id)) for a in shown),
-        key=lambda r: -(r["metrics"]["market_cap"] or 0),
-    )
+    rows = []
+    for a in shown:
+        sector = a.profile.sector if a.profile else None
+        v = thesis.verdict(
+            thesis.questions(a, medians.get(sector, {})), a.metrics.get("return_12m")
+        )
+        rows.append(_row(a, ins.get(a.instrument.id)) | {"thesis": v.label})
+    return sorted(rows, key=lambda r: -(r["metrics"]["market_cap"] or 0))
 
 
 @router.get("/companies/{instrument_id}")

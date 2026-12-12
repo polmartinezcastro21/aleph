@@ -28,6 +28,7 @@ export type ScreenerRow = {
   health: number | null
   stars?: number | null
   moat?: string | null
+  thesis?: string
   id: number
   ticker: string
   name: string
