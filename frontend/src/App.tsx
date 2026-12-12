@@ -6,6 +6,7 @@ import { Guide } from './components/Help'
 import { GuidePage } from './pages/GuidePage'
 import { Rankings } from './pages/Rankings'
 import { ComparePage } from './pages/ComparePage'
+import { CalendarPage } from './pages/CalendarPage'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -33,6 +34,7 @@ const GROUPS = [
       planning: 'Objetivos y plan',
       expenses: 'Gastos',
       tax: 'Impuestos',
+      calendar: 'Calendario',
     },
   },
   {
@@ -198,6 +200,8 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           </p>
         ) : route.page === 'guide' ? (
           <GuidePage />
+        ) : route.page === 'calendar' ? (
+          <CalendarPage onOpen={(id) => go('analysis', id)} />
         ) : route.page === 'compare' ? (
           <ComparePage />
         ) : route.page === 'rankings' ? (

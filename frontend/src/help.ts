@@ -104,6 +104,17 @@ const HELP_DATA = {
     how: 'La flecha ↑ indica que en esa cifra más es mejor; la ↓, que menos es mejor. En verde, la mejor de cada fila.',
   },
 
+  calendar: {
+    title: 'Calendario',
+    what: 'Las próximas presentaciones de resultados y fechas sin derecho a dividendo de las empresas que sigue Aleph, marcando las que tienes o sigues, y cuánto cobrarás en dividendos con lo que tienes hoy.',
+    how: 'Los días de resultados la cotización se mueve más de lo normal. Para cobrar un dividendo hay que tener la acción antes de su «fecha sin derecho».',
+  },
+  dividend_forecast: {
+    title: 'Dividendos previstos',
+    what: 'Cuánto cobrarías en un año con lo que tienes hoy, usando el dividendo anual que publica cada empresa.',
+    how: 'Es una estimación antes de impuestos: las empresas pueden subir, bajar o quitar el dividendo. Los fondos y ETFs de acumulación no reparten (lo reinvierten).',
+  },
+
   // ---------- Carteras ----------
   evolution: {
     title: 'Evolución',
@@ -448,6 +459,8 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   planning: 'Menú → Objetivos y plan',
   expenses: 'Menú → Gastos',
   tax: 'Menú → Impuestos',
+  calendar: 'Menú → Calendario',
+  dividend_forecast: 'Calendario → Tus dividendos previstos',
   analysis: 'Menú → Empresas',
   rankings: 'Menú → Rankings',
   comparator: 'Menú → Comparador (o marca la casilla «Comparar» en Rankings o en Fondos)',
@@ -509,7 +522,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
 }
 
 export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
-  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'planning', 'expenses', 'tax', 'rankings', 'comparator', 'analysis', 'funds', 'market', 'news', 'lab', 'alerts'] },
+  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'planning', 'expenses', 'tax', 'calendar', 'dividend_forecast', 'rankings', 'comparator', 'analysis', 'funds', 'market', 'news', 'lab', 'alerts'] },
   { title: 'Carteras', topics: ['evolution', 'operations', 'positions', 'twr', 'xirr', 'volatility', 'risk_class', 'model_portfolios'] },
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },

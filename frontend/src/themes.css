@@ -1103,3 +1103,46 @@ a.tile:hover {
   color: var(--warn);
   background: color-mix(in srgb, var(--warn) 15%, transparent);
 }
+
+/* ---------- Calendario ---------- */
+.agenda {
+  display: grid;
+  gap: 2px;
+}
+
+.agenda-day {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.agenda-day.past {
+  opacity: 0.55;
+}
+
+.agenda-date {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.agenda-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.agenda-day li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.agenda-kind {
+  font-size: 0.78rem;
+  min-width: 110px;
+}
