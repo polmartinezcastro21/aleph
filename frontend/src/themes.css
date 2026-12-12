@@ -1560,3 +1560,39 @@ a.tile:hover {
   align-items: center;
   gap: 10px;
 }
+
+/* ---------- Patrimonio ---------- */
+.wealth-bar {
+  display: flex;
+  height: 14px;
+  margin: 12px 0 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--hover);
+}
+
+.wealth-bar span.accent,
+.wealth-dot.accent { background: var(--accent); }
+.wealth-bar span.good,
+.wealth-dot.good { background: var(--good); }
+.wealth-bar span.warn,
+.wealth-dot.warn { background: var(--warn); }
+
+.wealth-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.wealth-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.wealth-form input {
+  flex: 1 1 160px;
+  min-width: 0;
+}

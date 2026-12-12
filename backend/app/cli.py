@@ -177,6 +177,15 @@ def cmd_strategies(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_wealth(_: argparse.Namespace) -> int:
+    from app import wealth
+
+    with SessionLocal() as session:
+        for user in users_for_tasks(session):
+            wealth.overview(session, user)  # guarda la foto del día
+    return 0
+
+
 def cmd_alerts(_: argparse.Namespace) -> int:
     with SessionLocal() as session:
         new = sum(generate_alerts(session, user) for user in users_for_tasks(session))
@@ -337,6 +346,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("alerts", help="Revisar y guardar alertas nuevas").set_defaults(func=cmd_alerts)
     sub.add_parser("macro", help="Actualizar el panel macro").set_defaults(func=cmd_macro)
+    sub.add_parser("wealth", help="Foto diaria del patrimonio").set_defaults(func=cmd_wealth)
     sub.add_parser("strategies", help="Compra mensual de las estrategias en directo").set_defaults(
         func=cmd_strategies
     )

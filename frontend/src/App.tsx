@@ -10,6 +10,7 @@ import { CalendarPage } from './pages/CalendarPage'
 import { MacroPage } from './pages/MacroPage'
 import { StrategiesPage } from './pages/StrategiesPage'
 import { HeatmapPage } from './pages/HeatmapPage'
+import { WealthPage } from './pages/WealthPage'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -34,6 +35,7 @@ const GROUPS = [
     pages: {
       home: 'Inicio',
       portfolios: 'Carteras',
+      wealth: 'Patrimonio',
       planning: 'Objetivos y plan',
       expenses: 'Gastos',
       tax: 'Impuestos',
@@ -206,6 +208,8 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           </p>
         ) : route.page === 'guide' ? (
           <GuidePage />
+        ) : route.page === 'wealth' ? (
+          <WealthPage onPortfolios={() => go('portfolios')} />
         ) : route.page === 'heatmap' ? (
           <HeatmapPage onOpen={(id) => go('analysis', id)} />
         ) : route.page === 'strategies' ? (

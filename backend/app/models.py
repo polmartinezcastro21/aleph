@@ -471,6 +471,39 @@ class MacroObservation(Base):
     value: Mapped[Decimal] = mapped_column(Numeric(20, 6))
 
 
+class WealthItem(Base):
+    """Algo que tienes o debes fuera de las carteras: cuentas, casa, coche, hipoteca, préstamos…
+
+    `value` siempre en positivo; si es deuda o no lo decide `kind` (ver app/wealth.KINDS).
+    """
+
+    __tablename__ = "wealth_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    name: Mapped[str] = mapped_column(String(100))
+    value: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    note: Mapped[str | None] = mapped_column(String(300))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class WealthSnapshot(Base):
+    """Foto diaria del patrimonio, para ver cómo evoluciona."""
+
+    __tablename__ = "wealth_snapshots"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    investments: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    assets: Mapped[Decimal] = mapped_column(Numeric(14, 2))  # otros bienes (cuentas incluidas)
+    debts: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+
+
 class SavedScreen(Base):
     """Un filtro guardado del buscador de empresas (y si avisa cuando entra una empresa nueva).
 

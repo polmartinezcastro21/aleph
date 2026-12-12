@@ -58,6 +58,9 @@ try {
     # 5c. Estrategias en directo: si este mes aún no han comprado, compran
     uv run python -m app.cli strategies
 
+    # 5d. Foto del patrimonio total del día
+    uv run python -m app.cli wealth
+
     # 6. Noticias: recoger titulares y analizarlos con la IA local (Ollama).
     & (Join-Path $PSScriptRoot "ollama.ps1")
     uv run python -m app.cli news es
