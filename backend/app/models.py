@@ -465,6 +465,20 @@ class MacroObservation(Base):
     value: Mapped[Decimal] = mapped_column(Numeric(20, 6))
 
 
+class StrategyRebalance(Base):
+    """Compra mensual de una estrategia en directo: qué empresas tocó comprar y a qué precio.
+
+    holdings: [{"id", "name", "ticker", "price"}] a partes iguales. Con los precios de después
+    se calcula lo que habría hecho la cartera (app/strategies.py).
+    """
+
+    __tablename__ = "strategy_rebalances"
+
+    strategy: Mapped[str] = mapped_column(String(40), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    holdings: Mapped[list] = mapped_column(JSONB)
+
+
 class FxRate(Base):
     """Tipo de cambio diario: cuántos euros vale una unidad de `currency`."""
 

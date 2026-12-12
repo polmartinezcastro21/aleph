@@ -109,6 +109,15 @@ const HELP_DATA = {
     what: 'Las próximas presentaciones de resultados y fechas sin derecho a dividendo de las empresas que sigue Aleph, marcando las que tienes o sigues, y cuánto cobrarás en dividendos con lo que tienes hoy.',
     how: 'Los días de resultados la cotización se mueve más de lo normal. Para cobrar un dividendo hay que tener la acción antes de su «fecha sin derecho».',
   },
+  strategies: {
+    title: 'Estrategias en directo',
+    what: 'Carteras ficticias que cada mes «compran» las 10 primeras empresas de una regla (las de «Números sólidos», las más baratas, las de más calidad con foso…) y se siguen con precios reales desde el día en que empezaron. Es la prueba en tiempo real de las puntuaciones de Aleph: aquí no se puede hacer trampa, porque nadie conoce el futuro.',
+    how: 'Compara cada estrategia con «Todas», la media de todas las empresas grandes. Una regla solo merece confianza si la bate de forma constante durante años; los primeros meses son puro ruido.',
+    points: [
+      'Idea de los ProPicks de InvestingPro, pero enseñando también las que no funcionan.',
+      'Solo empresas de más de 1.000 millones (las pequeñas apenas se negocian). Sin comisiones, impuestos ni efecto divisa.',
+    ],
+  },
   scenarios: {
     title: 'Tu escenario',
     what: 'Tus propios supuestos sobre una empresa y lo que saldría: cuánto crecerán sus ventas, qué margen tendrá y a qué PER cotizará dentro de 5 años. Aleph calcula el precio que tendría entonces, cuánto vale hoy y cuánto ganarías al año comprando al precio actual.',
@@ -510,6 +519,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   tax: 'Menú → Impuestos',
   calendar: 'Menú → Calendario',
   macro: 'Menú → Economía',
+  strategies: 'Menú → Estrategias',
   scenarios: 'Empresas → abre una empresa → Tu escenario (debajo de Foso y estrellas)',
   xray: 'Carteras → abre una cartera → Rayos X (debajo de tus inversiones)',
   dividend_forecast: 'Calendario → Tus dividendos previstos',
@@ -577,7 +587,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
 }
 
 export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
-  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'planning', 'expenses', 'tax', 'calendar', 'dividend_forecast', 'rankings', 'comparator', 'analysis', 'funds', 'market', 'macro', 'news', 'lab', 'alerts'] },
+  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'planning', 'expenses', 'tax', 'calendar', 'dividend_forecast', 'rankings', 'comparator', 'analysis', 'funds', 'market', 'macro', 'news', 'strategies', 'lab', 'alerts'] },
   { title: 'Carteras', topics: ['evolution', 'operations', 'positions', 'twr', 'xirr', 'volatility', 'risk_class', 'xray', 'model_portfolios'] },
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },

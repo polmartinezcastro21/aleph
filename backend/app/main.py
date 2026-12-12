@@ -32,6 +32,7 @@ from app.api import (
     rankings,
     reports,
     scenarios,
+    strategies,
     tax,
 )
 from app.api.deps import get_current_user
@@ -63,6 +64,7 @@ protected = [Depends(get_current_user)]
 ROUTERS = (
     instruments, portfolios, imports, analysis, funds, lab, news, alerts, reports, planning, tax,
     expenses, goals, assistant, exports, bank, rankings, calendar, macro, scenarios,
+    strategies,
 )  # fmt: skip
 for module in ROUTERS:
     app.include_router(module.router, dependencies=protected)

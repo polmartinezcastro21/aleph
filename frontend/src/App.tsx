@@ -8,6 +8,7 @@ import { Rankings } from './pages/Rankings'
 import { ComparePage } from './pages/ComparePage'
 import { CalendarPage } from './pages/CalendarPage'
 import { MacroPage } from './pages/MacroPage'
+import { StrategiesPage } from './pages/StrategiesPage'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -48,6 +49,7 @@ const GROUPS = [
       market: 'Precios',
       macro: 'Economía',
       news: 'Noticias',
+      strategies: 'Estrategias',
       lab: 'Laboratorio',
     },
   },
@@ -202,6 +204,8 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           </p>
         ) : route.page === 'guide' ? (
           <GuidePage />
+        ) : route.page === 'strategies' ? (
+          <StrategiesPage onOpen={(id) => go('analysis', id)} />
         ) : route.page === 'macro' ? (
           <MacroPage />
         ) : route.page === 'calendar' ? (

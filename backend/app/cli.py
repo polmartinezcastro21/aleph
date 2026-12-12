@@ -168,6 +168,15 @@ def cmd_macro(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_strategies(_: argparse.Namespace) -> int:
+    from app import strategies
+
+    with SessionLocal() as session:
+        done = strategies.rebalance_if_due(session)
+    print(f"Estrategias que han comprado este mes: {', '.join(done) or 'ninguna (ya lo hicieron)'}")
+    return 0
+
+
 def cmd_alerts(_: argparse.Namespace) -> int:
     with SessionLocal() as session:
         new = sum(generate_alerts(session, user) for user in users_for_tasks(session))
@@ -328,6 +337,9 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("alerts", help="Revisar y guardar alertas nuevas").set_defaults(func=cmd_alerts)
     sub.add_parser("macro", help="Actualizar el panel macro").set_defaults(func=cmd_macro)
+    sub.add_parser("strategies", help="Compra mensual de las estrategias en directo").set_defaults(
+        func=cmd_strategies
+    )
 
     p_rep = sub.add_parser("report", help="Generar el informe mensual en PDF")
     p_rep.add_argument("--month", help="AAAA-MM (por defecto, el mes pasado)")
