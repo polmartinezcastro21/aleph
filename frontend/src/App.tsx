@@ -9,6 +9,7 @@ import { ComparePage } from './pages/ComparePage'
 import { CalendarPage } from './pages/CalendarPage'
 import { MacroPage } from './pages/MacroPage'
 import { StrategiesPage } from './pages/StrategiesPage'
+import { HeatmapPage } from './pages/HeatmapPage'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -45,6 +46,7 @@ const GROUPS = [
       rankings: 'Rankings',
       compare: 'Comparador',
       analysis: 'Empresas',
+      heatmap: 'Mapa',
       funds: 'Fondos',
       market: 'Precios',
       macro: 'Economía',
@@ -204,6 +206,8 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           </p>
         ) : route.page === 'guide' ? (
           <GuidePage />
+        ) : route.page === 'heatmap' ? (
+          <HeatmapPage onOpen={(id) => go('analysis', id)} />
         ) : route.page === 'strategies' ? (
           <StrategiesPage onOpen={(id) => go('analysis', id)} />
         ) : route.page === 'macro' ? (

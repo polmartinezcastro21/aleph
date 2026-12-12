@@ -1426,3 +1426,76 @@ a.tile:hover {
 .tech-readings .good { color: var(--good); }
 .tech-readings .bad { color: var(--bad); }
 .tech-readings .warn { color: var(--warn); }
+
+/* ---------- Mapa del mercado ---------- */
+.heatmap-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+
+.heatmap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.heatmap-sector {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--bg, var(--surface));
+}
+
+.heatmap-sector span {
+  display: block;
+  padding: 1px 4px;
+  overflow: hidden;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.heatmap-cell {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--surface);
+  border-radius: 3px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.heatmap-cell:hover {
+  outline: 2px solid var(--accent);
+  z-index: 1;
+}
+
+.heatmap-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.heatmap-name.small {
+  font-size: 0.65rem;
+}
+
+.heatmap-pct {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}

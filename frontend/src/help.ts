@@ -109,6 +109,12 @@ const HELP_DATA = {
     what: 'Las próximas presentaciones de resultados y fechas sin derecho a dividendo de las empresas que sigue Aleph, marcando las que tienes o sigues, y cuánto cobrarás en dividendos con lo que tienes hoy.',
     how: 'Los días de resultados la cotización se mueve más de lo normal. Para cobrar un dividendo hay que tener la acción antes de su «fecha sin derecho».',
   },
+  heatmap: {
+    title: 'Mapa del mercado',
+    what: 'Todas las empresas de un mercado de un vistazo: cada rectángulo es una empresa, más grande cuanto más vale en bolsa, agrupadas por sector. Verde si ha subido en el periodo elegido; rojo si ha bajado; más intenso cuanto más se ha movido.',
+    how: 'Sirve para ver en segundos qué está pasando: si sube todo, si es cosa de un sector o de unas pocas empresas grandes. «En conjunto» es la media ponderada por tamaño (lo que haría un índice).',
+    points: ['Idea de Finviz. Pulsa cualquier empresa para abrir su ficha.'],
+  },
   technical: {
     title: 'Indicadores técnicos',
     what: 'Herramientas que miran solo el precio. La media de 200 sesiones (unos 10 meses) marca la tendencia de fondo: por encima, alcista; por debajo, bajista. La de 50 sesiones (unos 2 meses y medio), la de medio plazo. El RSI (0 a 100) mide si ha subido o bajado muy deprisa.',
@@ -529,6 +535,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   calendar: 'Menú → Calendario',
   macro: 'Menú → Economía',
   strategies: 'Menú → Estrategias',
+  heatmap: 'Menú → Mapa',
   technical: 'Empresas → ficha → debajo del gráfico de precio (y en Precios)',
   scenarios: 'Empresas → abre una empresa → Tu escenario (debajo de Foso y estrellas)',
   xray: 'Carteras → abre una cartera → Rayos X (debajo de tus inversiones)',
@@ -597,7 +604,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
 }
 
 export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
-  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'planning', 'expenses', 'tax', 'calendar', 'dividend_forecast', 'rankings', 'comparator', 'analysis', 'funds', 'market', 'macro', 'news', 'strategies', 'lab', 'alerts'] },
+  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'planning', 'expenses', 'tax', 'calendar', 'dividend_forecast', 'rankings', 'comparator', 'analysis', 'heatmap', 'funds', 'market', 'macro', 'news', 'strategies', 'lab', 'alerts'] },
   { title: 'Carteras', topics: ['evolution', 'operations', 'positions', 'twr', 'xirr', 'volatility', 'risk_class', 'xray', 'model_portfolios'] },
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },
