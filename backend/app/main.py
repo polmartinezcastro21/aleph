@@ -31,6 +31,7 @@ from app.api import (
     portfolios,
     rankings,
     reports,
+    scenarios,
     tax,
 )
 from app.api.deps import get_current_user
@@ -61,7 +62,7 @@ app.include_router(bank.public)  # vuelta desde la web del banco
 protected = [Depends(get_current_user)]
 ROUTERS = (
     instruments, portfolios, imports, analysis, funds, lab, news, alerts, reports, planning, tax,
-    expenses, goals, assistant, exports, bank, rankings, calendar, macro,
+    expenses, goals, assistant, exports, bank, rankings, calendar, macro, scenarios,
 )  # fmt: skip
 for module in ROUTERS:
     app.include_router(module.router, dependencies=protected)

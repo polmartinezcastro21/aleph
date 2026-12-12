@@ -1338,3 +1338,57 @@ a.tile:hover {
 .xray-bar span.warn {
   background: var(--warn);
 }
+
+/* ---------- Tu escenario ---------- */
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+}
+
+.scenario-inputs {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.scenario-slider {
+  display: grid;
+  gap: 4px;
+}
+
+.scenario-slider input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.scenario-result {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--hover);
+}
+
+.scenario-save {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.scenario-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.scenario-list > li {
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+.scenario-list li.good { color: var(--good); }
+.scenario-list li.bad { color: var(--bad); }

@@ -109,6 +109,15 @@ const HELP_DATA = {
     what: 'Las próximas presentaciones de resultados y fechas sin derecho a dividendo de las empresas que sigue Aleph, marcando las que tienes o sigues, y cuánto cobrarás en dividendos con lo que tienes hoy.',
     how: 'Los días de resultados la cotización se mueve más de lo normal. Para cobrar un dividendo hay que tener la acción antes de su «fecha sin derecho».',
   },
+  scenarios: {
+    title: 'Tu escenario',
+    what: 'Tus propios supuestos sobre una empresa y lo que saldría: cuánto crecerán sus ventas, qué margen tendrá y a qué PER cotizará dentro de 5 años. Aleph calcula el precio que tendría entonces, cuánto vale hoy y cuánto ganarías al año comprando al precio actual.',
+    how: 'Beneficio final = ventas finales × margen. Precio final = beneficio × PER ÷ acciones. Si ganarías más del 9 % al año, el precio es atractivo para tu escenario; si menos, el precio ya descuenta un futuro mejor que el tuyo. Empieza por los botones Pesimista, Base u Optimista (salen de sus números, del PER de su sector y de lo que esperan los analistas).',
+    points: [
+      'Guarda tus escenarios con tu tesis: cuando la empresa publique cuentas nuevas, Aleph te dirá si se está cumpliendo (ventas y margen).',
+      'Idea de las «narrativas» de Simply Wall St. Sirve para pensar, no para adivinar: lo difícil es acertar los supuestos.',
+    ],
+  },
   xray: {
     title: 'Rayos X de la cartera',
     what: 'Lo que tienes de verdad: mira dentro de cada fondo y lo suma todo. Así ves en qué empresas, sectores y zonas del mundo está tu dinero, y si dos fondos tienen casi lo mismo.',
@@ -501,6 +510,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   tax: 'Menú → Impuestos',
   calendar: 'Menú → Calendario',
   macro: 'Menú → Economía',
+  scenarios: 'Empresas → abre una empresa → Tu escenario (debajo de Foso y estrellas)',
   xray: 'Carteras → abre una cartera → Rayos X (debajo de tus inversiones)',
   dividend_forecast: 'Calendario → Tus dividendos previstos',
   analysis: 'Menú → Empresas',
@@ -572,7 +582,7 @@ export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },
   { title: 'Impuestos', topics: ['tax_summary', 'sales', 'dividends', 'transfers', 'if_sold', 'sale_simulator', 'prior_losses'] },
-  { title: 'Empresas', topics: ['add_company', 'conclusions', 'thesis', 'moat', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'insiders', 'accounts', 'reliability', 'company_news'] },
+  { title: 'Empresas', topics: ['add_company', 'conclusions', 'thesis', 'moat', 'scenarios', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'insiders', 'accounts', 'reliability', 'company_news'] },
   { title: 'Fondos', topics: ['funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
   { title: 'Laboratorio y alertas', topics: ['ic', 'reports'] },
 ]

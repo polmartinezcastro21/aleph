@@ -232,6 +232,38 @@ class WatchlistItem(Base):
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Scenario(Base):
+    """Un escenario propio («narrativa»): tus supuestos sobre una empresa y el valor que salen.
+
+    Con ventas que crecen `revenue_growth` al año durante `years` años, un margen neto final de
+    `net_margin` y un PER de salida de `exit_pe`, se calcula cuánto valdría la acción entonces y
+    cuánto vale hoy (descontando al `discount_rate`). Se guardan los datos de partida para
+    comparar después el escenario con lo que pasa de verdad.
+    """
+
+    __tablename__ = "scenarios"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    note: Mapped[str | None] = mapped_column(String(2000))  # tu tesis, en tus palabras
+    revenue_growth: Mapped[Decimal] = mapped_column(Numeric(8, 4))
+    net_margin: Mapped[Decimal] = mapped_column(Numeric(8, 4))
+    exit_pe: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    years: Mapped[int] = mapped_column(default=5)
+    discount_rate: Mapped[Decimal] = mapped_column(Numeric(6, 4))
+    # Punto de partida (en la moneda de la cotización)
+    base_price: Mapped[Decimal] = mapped_column(Numeric(20, 6))
+    base_revenue: Mapped[Decimal] = mapped_column(Numeric(24, 2))
+    base_shares: Mapped[Decimal] = mapped_column(Numeric(24, 2))
+    base_period: Mapped[date | None] = mapped_column(Date)  # último ejercicio conocido
+    currency: Mapped[str] = mapped_column(String(3))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 # ---------------------------------------------------------------------------
 # Análisis: universo de empresas y datos fundamentales
 # ---------------------------------------------------------------------------
