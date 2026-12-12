@@ -61,6 +61,7 @@ export function Market() {
       .filter((p) => from === null || p.date >= from)
       .map((p) => ({ time: p.date, value: Number(p.close) }))
   }, [prices, range])
+  const fullData = useMemo(() => prices.map((p) => ({ time: p.date, value: Number(p.close) })), [prices])
 
   const change =
     chartData.length > 1 ? chartData[chartData.length - 1].value / chartData[0].value - 1 : null
@@ -113,7 +114,7 @@ export function Market() {
               </button>
             ))}
           </div>
-          <PriceChart data={chartData} />
+          <PriceChart data={chartData} full={fullData} />
           <p className="muted small">
             Último dato: {formatDate(selected.last_date)}
             {selected.type === 'fund' && ' (los fondos publican su valor liquidativo con 1–3 días de retraso)'}

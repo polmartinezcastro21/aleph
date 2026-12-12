@@ -1392,3 +1392,37 @@ a.tile:hover {
 
 .scenario-list li.good { color: var(--good); }
 .scenario-list li.bad { color: var(--bad); }
+
+/* ---------- Indicadores técnicos ---------- */
+.chart.with-pane {
+  height: 400px;
+}
+
+.tech-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 6px;
+}
+
+.tech-dot {
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.tech-dot.warn { background: var(--warn); }
+.tech-dot.good { background: var(--good); }
+
+.tech-readings {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.tech-readings .good { color: var(--good); }
+.tech-readings .bad { color: var(--bad); }
+.tech-readings .warn { color: var(--warn); }

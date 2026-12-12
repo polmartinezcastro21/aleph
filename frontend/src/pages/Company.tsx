@@ -72,6 +72,7 @@ export function Company({
     const cut = FIVE_YEARS_AGO
     return prices.filter((p) => p.date >= cut).map((p) => ({ time: p.date, value: Number(p.close) }))
   }, [prices])
+  const fullData = useMemo(() => prices.map((p) => ({ time: p.date, value: Number(p.close) })), [prices])
 
   if (error) return <p className="banner bad">{error}</p>
   if (!c || !defs) return <p className="muted">Cargando ficha…</p>
@@ -105,7 +106,7 @@ export function Company({
         </div>
         <DataQuality c={c} />
         <Alerts alerts={c.alerts} />
-        {chartData.length > 0 && <PriceChart data={chartData} />}
+        {chartData.length > 0 && <PriceChart data={chartData} full={fullData} />}
         <p className="muted small">Precio de los últimos 5 años.</p>
       </section>
 
