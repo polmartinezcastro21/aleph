@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.analysis.banks import bank_metrics, is_bank
+from app.analysis.estimates import estimate_metrics, latest_estimates
 from app.analysis.factors import FACTORS, FactorScore, factor_scores
 from app.analysis.financials import CONCEPTS, ESEF_CONCEPTS, Financials
 from app.analysis.history import compare_with_history, valuation_by_year
@@ -30,6 +31,7 @@ from app.analysis.reliability import (
     reliability_summary,
     with_official_retained_earnings,
 )
+from app.analysis.ttm import ttm_metrics
 from app.market_data.fx import latest_rates
 from app.models import (
     CompanyProfile,
@@ -224,7 +226,11 @@ def _latest_snapshots(session: Session, ids: list[int]) -> dict[int, MarketSnaps
 
 
 def _financials(
-    session: Session, ids: list[int], source: str = "yahoo", concepts=CONCEPTS
+    session: Session,
+    ids: list[int],
+    source: str = "yahoo",
+    concepts=CONCEPTS,
+    period: PeriodType = PeriodType.ANNUAL,
 ) -> dict[int, Financials]:
     wanted = {name for names in concepts.values() for name in names}
     rows = session.execute(
@@ -236,7 +242,7 @@ def _financials(
         ).where(
             FinancialItem.instrument_id.in_(ids),
             FinancialItem.source == source,
-            FinancialItem.period_type == PeriodType.ANNUAL,
+            FinancialItem.period_type == period,
             FinancialItem.item.in_(wanted),
         )
     )
@@ -272,6 +278,8 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
     official = _financials(session, ids, source="esef", concepts=ESEF_CONCEPTS)
     prices = _prices(session, ids, today - timedelta(days=5 * 366))
     rates = latest_rates(session)
+    estimates = latest_estimates(session, ids)
+    quarterly = _financials(session, ids, period=PeriodType.QUARTERLY)
 
     result = {}
     for inst in instruments:
@@ -306,6 +314,12 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
 
         inst_prices = prices.get(inst.id, [])
         metrics = fundamental_metrics(f_eur, m) | price_metrics(inst_prices, today)
+        metrics |= estimate_metrics(estimates.get(inst.id), m.price, quote)
+        # Últimos 12 meses, en la misma moneda que el resto de cifras.
+        q = quarterly[inst.id]
+        same = not currency or currency == quote
+        rate = 1 if same else rates.get(currency, 1) / rates.get(quote, 1)
+        metrics |= ttm_metrics(q.converted(rate) if rate != 1 else q, m.market_cap, today)
         if is_bank(prof.industry if prof else None):
             metrics |= bank_metrics(f_eur, m.market_cap)
         pio, alt = piotroski(f_eur), altman_z(f_eur, m.market_cap, sector)

@@ -33,6 +33,8 @@ FACTORS: dict[str, list[tuple[str, int]]] = {
     "momentum": [("return_12m", 1), ("return_6m", 1)],
     # La caída máxima es negativa: más cerca de 0 es mejor, por eso sentido +1.
     "stability": [("volatility_1y", -1), ("max_drawdown_5y", 1)],
+    # Si los analistas suben o bajan sus previsiones de beneficio.
+    "revisions": [("eps_revision_30d", 1), ("eps_revision_90d", 1), ("revision_breadth", 1)],
 }
 
 FACTOR_LABELS = {
@@ -42,6 +44,7 @@ FACTOR_LABELS = {
     "solvency": "Solvencia (deuda bajo control)",
     "momentum": "Momento (cómo ha ido el precio)",
     "stability": "Estabilidad (poca volatilidad y caídas)",
+    "revisions": "Revisiones (los analistas suben sus previsiones)",
 }
 
 # Por debajo de este número de empresas con dato, un percentil no es fiable.

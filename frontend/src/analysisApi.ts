@@ -8,7 +8,7 @@ export type Thesis = {
 }
 
 export type MetricDef = { label: string; format: MetricFormat; better: 'high' | 'low' | null; help: string }
-export type FactorKey = 'value' | 'quality' | 'growth' | 'solvency' | 'momentum' | 'stability'
+export type FactorKey = 'value' | 'quality' | 'growth' | 'solvency' | 'momentum' | 'stability' | 'revisions'
 export type Definitions = {
   metrics: Record<string, MetricDef>
   factors: Record<FactorKey, { label: string; metrics: string[] }>
@@ -106,6 +106,24 @@ export type Peer = {
 export type CompanyDetail = ScreenerRow & {
   insights: CompanyInsights
   thesis?: Thesis
+  estimates?: {
+    period: string
+    label: string
+    date: string
+    currency: string | null
+    analysts: number | null
+    eps: number | null
+    eps_low: number | null
+    eps_high: number | null
+    eps_growth: number | null
+    revenue: number | null
+    revenue_growth: number | null
+    eps_30d: number | null
+    eps_90d: number | null
+    up_30d: number | null
+    down_30d: number | null
+  }[]
+  calendar?: { next_earnings: string | null; ex_dividend_date: string | null }
   peers: Peer[]
   profile: {
     industry: string | null
@@ -172,7 +190,7 @@ export const analysisApi = {
     get<CompanyDetail>(`/api/analysis/companies/${id}?universe=${universe}`),
 }
 
-export const FACTOR_ORDER: FactorKey[] = ['value', 'quality', 'growth', 'solvency', 'momentum', 'stability']
+export const FACTOR_ORDER: FactorKey[] = ['value', 'quality', 'growth', 'solvency', 'momentum', 'stability', 'revisions']
 export const FACTOR_SHORT: Record<FactorKey, string> = {
   value: 'Valor',
   quality: 'Calidad',
@@ -180,6 +198,7 @@ export const FACTOR_SHORT: Record<FactorKey, string> = {
   solvency: 'Solvencia',
   momentum: 'Momento',
   stability: 'Estabilidad',
+  revisions: 'Revisiones',
 }
 
 // Traducción de los sectores que da Yahoo.

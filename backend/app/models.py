@@ -358,6 +358,43 @@ class MarketSnapshot(Base):
     reported_total_cash: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
     reported_free_cashflow: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
     reported_revenue_growth: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    # Calendario: próxima presentación de resultados y próxima fecha sin derecho a dividendo.
+    next_earnings: Mapped[date | None] = mapped_column(Date, nullable=True)
+    ex_dividend_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
+class AnalystEstimate(Base):
+    """Lo que esperan los analistas (beneficio por acción y ventas) para un periodo, guardado
+    cada día: así se ve si van subiendo o bajando sus previsiones (las «revisiones»).
+
+    periodo: "0q" (trimestre actual), "+1q", "0y" (este ejercicio), "+1y" (el siguiente).
+    """
+
+    __tablename__ = "analyst_estimates"
+
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), primary_key=True
+    )
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    period: Mapped[str] = mapped_column(String(4), primary_key=True)
+    currency: Mapped[str | None] = mapped_column(String(3))
+    analysts: Mapped[int | None]
+    eps_avg: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    eps_low: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    eps_high: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    eps_growth: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    revenue_avg: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
+    revenue_growth: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    # La misma estimación de beneficio hace 7, 30, 60 y 90 días (según la fuente).
+    eps_7d: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    eps_30d: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    eps_60d: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    eps_90d: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    # Cuántos analistas la han subido o bajado.
+    up_7d: Mapped[int | None]
+    up_30d: Mapped[int | None]
+    down_7d: Mapped[int | None]
+    down_30d: Mapped[int | None]
 
 
 class FxRate(Base):

@@ -19,6 +19,7 @@ const DEFAULT_WEIGHTS: Record<FactorKey, number> = {
   solvency: 1,
   momentum: 1,
   stability: 1,
+  revisions: 1,
 }
 
 const WEIGHTS_KEY = 'cartera.analysis.weights'

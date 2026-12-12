@@ -43,10 +43,21 @@ class Snapshot:
 
 
 @dataclass
+class Estimate:
+    """Previsión de los analistas para un periodo ("0q", "+1q", "0y", "+1y")."""
+
+    period: str
+    values: dict[str, float | int | str | None] = field(default_factory=dict)
+
+
+@dataclass
 class CompanyData:
     profile: Profile
     snapshot: Snapshot
     items: list[StatementItem]
+    estimates: list[Estimate] = field(default_factory=list)
+    # Próxima presentación de resultados y próxima fecha sin derecho a dividendo.
+    calendar: dict[str, date | None] = field(default_factory=dict)
 
 
 class FundamentalsProvider(Protocol):

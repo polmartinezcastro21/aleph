@@ -103,3 +103,13 @@ def test_aviso_de_senales_de_peligro_una_vez_al_ano():
     d = rules.thesis_danger(7, "Nextil", "Señales de peligro", failed, 2026)
     assert len(d) == 1 and d[0].severity == "grave" and d[0].key == "tesis:7:2026"
     assert rules.thesis_danger(7, "Inditex", "Números sólidos", [], 2026) == []
+
+
+def test_aviso_de_revision_de_previsiones():
+    from app.alerts import rules
+
+    up = rules.estimate_revision(3, "Nvidia", 0.08, "2026-12")
+    assert len(up) == 1 and up[0].severity == "info" and "suben un 8 %" in up[0].title
+    down = rules.estimate_revision(3, "Nvidia", -0.06, "2026-12")
+    assert down[0].severity == "aviso" and "bajan" in down[0].title
+    assert rules.estimate_revision(3, "Nvidia", 0.02, "2026-12") == []

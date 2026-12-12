@@ -197,6 +197,74 @@ METRICS: dict[str, dict] = {
         "better": "high",
         "help": "Dinero que genera el negocio tras invertir en mantenerlo y hacerlo crecer.",
     },
+    # ---- Últimos 12 meses (cuatro últimos trimestres) ----
+    "pe_ttm": {
+        "label": "PER (últimos 12 meses)",
+        "format": "x",
+        "better": "low",
+        "help": "Precio entre el beneficio de los cuatro últimos trimestres: más actual que el PER con las cuentas anuales.",
+    },
+    "net_income_q_yoy": {
+        "label": "Beneficio del último trimestre (vs. hace un año)",
+        "format": "pct",
+        "better": "high",
+        "help": "Beneficio del último trimestre frente al mismo trimestre del año anterior: cómo va la empresa ahora mismo.",
+    },
+    "revenue_q_yoy": {
+        "label": "Ventas del último trimestre (vs. hace un año)",
+        "format": "pct",
+        "better": "high",
+        "help": "Ventas del último trimestre frente al mismo trimestre del año anterior.",
+    },
+    "fcf_yield_ttm": {
+        "label": "Rentabilidad por caja libre (12 meses)",
+        "format": "pct",
+        "better": "high",
+        "help": "Caja libre de los últimos 12 meses sobre lo que vale la empresa.",
+    },
+    "last_quarter_age": {
+        "label": "Días desde el último trimestre",
+        "format": "num",
+        "better": "low",
+        "help": "Antigüedad del último trimestre publicado en la fuente.",
+    },
+    # ---- Previsiones de los analistas ----
+    "eps_revision_30d": {
+        "label": "Revisión del beneficio (30 días)",
+        "format": "pct",
+        "better": "high",
+        "help": "Cuánto han subido o bajado los analistas su previsión de beneficio en el último mes (media de este año y el siguiente).",
+    },
+    "eps_revision_90d": {
+        "label": "Revisión del beneficio (90 días)",
+        "format": "pct",
+        "better": "high",
+        "help": "Lo mismo en los últimos tres meses: más estable que la de 30 días.",
+    },
+    "revision_breadth": {
+        "label": "Analistas que suben menos los que bajan",
+        "format": "pct",
+        "better": "high",
+        "help": "De los analistas que la siguen, qué parte ha subido su previsión el último mes menos la que la ha bajado. +100 % = todos suben; −100 % = todos bajan.",
+    },
+    "forward_pe": {
+        "label": "PER esperado",
+        "format": "x",
+        "better": "low",
+        "help": "Precio entre el beneficio que esperan los analistas para el año que viene.",
+    },
+    "eps_growth_next": {
+        "label": "Crecimiento esperado del beneficio",
+        "format": "pct",
+        "better": "high",
+        "help": "Cuánto esperan los analistas que crezca el beneficio por acción el próximo ejercicio.",
+    },
+    "revenue_growth_next": {
+        "label": "Crecimiento esperado de las ventas",
+        "format": "pct",
+        "better": "high",
+        "help": "Cuánto esperan los analistas que crezcan las ventas el próximo ejercicio.",
+    },
     # ---- Bancos ----
     "rote": {
         "label": "ROTE",

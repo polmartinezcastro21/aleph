@@ -5,7 +5,7 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException
 
-from app.analysis import insights, service, thesis
+from app.analysis import estimates, insights, service, thesis
 from app.analysis.definitions import METRICS, STATEMENT_ROWS
 from app.analysis.factors import FACTOR_LABELS, FACTORS
 from app.analysis.metrics import ScoreResult
@@ -136,6 +136,25 @@ def _insights_out(ins: insights.Insights) -> dict:
     }
 
 
+def _estimates_out(session, instrument_id: int) -> list[dict]:
+    """Lo que esperan los analistas para este ejercicio y el siguiente, y cómo ha cambiado."""
+    rows = estimates.latest_estimates(session, [instrument_id]).get(instrument_id, {})
+    out = []
+    for period, label in (("0y", "Este ejercicio"), ("+1y", "El siguiente")):
+        e = rows.get(period)
+        if e is None:
+            continue
+        out.append({
+            "period": period, "label": label, "date": e.date, "currency": e.currency,
+            "analysts": e.analysts, "eps": _num(e.eps_avg), "eps_low": _num(e.eps_low),
+            "eps_high": _num(e.eps_high), "eps_growth": _num(e.eps_growth),
+            "revenue": _num(e.revenue_avg), "revenue_growth": _num(e.revenue_growth),
+            "eps_30d": _num(e.eps_30d), "eps_90d": _num(e.eps_90d),
+            "up_30d": e.up_30d, "down_30d": e.down_30d,
+        })  # fmt: skip
+    return out
+
+
 def _thesis_out(a, sector_median: dict) -> dict:
     qs = thesis.questions(a, {k: v for k, v in sector_median.items() if v is not None})
     v = thesis.verdict(qs, a.metrics.get("return_12m"))
@@ -199,6 +218,11 @@ def company(instrument_id: int, session: SessionDep, universe: str = "es") -> di
         "sector_peers": len(peers),
         "insights": _insights_out(all_ins[instrument_id]),
         "thesis": _thesis_out(a, sector_median),
+        "estimates": _estimates_out(session, instrument_id),
+        "calendar": {
+            "next_earnings": a.snapshot.next_earnings if a.snapshot else None,
+            "ex_dividend_date": a.snapshot.ex_dividend_date if a.snapshot else None,
+        },
         "peers": [
             {
                 "id": x.instrument.id,

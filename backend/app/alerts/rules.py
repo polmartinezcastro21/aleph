@@ -136,6 +136,28 @@ def risk_signals(inst_id: int, name: str, signals: list[str]) -> list[Draft]:
     ]
 
 
+def estimate_revision(
+    inst_id: int, name: str, revision_30d: float | None, month: str, threshold: float = 0.05
+) -> list[Draft]:
+    """Los analistas cambian mucho su previsión de beneficio en un mes (se avisa una vez al mes)."""
+    if revision_30d is None or abs(revision_30d) < threshold:
+        return []
+    up = revision_30d > 0
+    pct = f"{abs(revision_30d) * 100:.0f}".replace(".", ",")
+    return [
+        Draft(
+            "revisiones",
+            "info" if up else "aviso",
+            f"{name}: los analistas {'suben' if up else 'bajan'} un {pct} % "
+            "su previsión de beneficio",
+            "Cambio de la previsión de beneficio por acción en los últimos 30 días (este año y el "
+            "siguiente). Las revisiones suelen anticipar cómo va la cotización.",
+            f"revisiones:{inst_id}:{month}:{'up' if up else 'down'}",
+            inst_id,
+        )
+    ]
+
+
 def thesis_danger(
     inst_id: int, name: str, verdict: str, failed: list[str], year: int
 ) -> list[Draft]:

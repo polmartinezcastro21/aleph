@@ -12,6 +12,7 @@ from app.fundamentals.provider import FundamentalsProvider
 from app.market_data.fx import update_fx
 from app.market_data.provider import PriceProvider
 from app.models import (
+    AnalystEstimate,
     CompanyProfile,
     FinancialItem,
     IngestionStatus,
@@ -87,6 +88,7 @@ def update_fundamentals(
             instrument.sector = data.profile.sector
 
         snap = {k: v for k, v in data.snapshot.values.items() if v is not None}
+        snap |= {k: v for k, v in (data.calendar or {}).items() if v is not None}
         stmt = insert(MarketSnapshot).values(
             instrument_id=instrument.id, date=today, source=provider.name, **snap
         )
@@ -130,6 +132,24 @@ def update_fundamentals(
                     ],
                     set_={"value": stmt.excluded.value, "fetched_at": datetime.now(UTC)},
                 )
+            )
+        # Previsiones de los analistas del día (una fila por periodo).
+        for est in data.estimates:
+            values = {k: v for k, v in est.values.items() if v is not None}
+            stmt = insert(AnalystEstimate).values(
+                instrument_id=instrument.id, date=today, period=est.period, **values
+            )
+            session.execute(
+                stmt.on_conflict_do_update(
+                    index_elements=[
+                        AnalystEstimate.instrument_id,
+                        AnalystEstimate.date,
+                        AnalystEstimate.period,
+                    ],
+                    set_=values,
+                )
+                if values
+                else stmt.on_conflict_do_nothing()
             )
         if not rows:
             status, message = IngestionStatus.WARNING, "la fuente no tiene cuentas de esta empresa"

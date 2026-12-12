@@ -8,6 +8,7 @@ import yfinance as yf
 
 from app.fundamentals.provider import (
     CompanyData,
+    Estimate,
     Profile,
     Snapshot,
     StatementItem,
@@ -116,6 +117,70 @@ def statement_items(df: pd.DataFrame, statement: Statement, period: PeriodType):
                 yield StatementItem(statement, period, period_end.date(), str(item), v)
 
 
+ESTIMATE_PERIODS = ("0q", "+1q", "0y", "+1y")
+
+
+def _table(t, attr: str):
+    try:
+        df = getattr(t, attr)
+        return df if df is not None and not df.empty else None
+    except Exception:  # noqa: BLE001 - las previsiones son opcionales
+        return None
+
+
+def _cell(df, period: str, column: str):
+    if df is None or period not in df.index or column not in df.columns:
+        return None
+    return _number(df.loc[period, column])
+
+
+def estimates(t) -> list[Estimate]:
+    """Previsiones de los analistas y cómo han cambiado (tendencia y revisiones)."""
+    eps, rev = _table(t, "earnings_estimate"), _table(t, "revenue_estimate")
+    trend, revisions = _table(t, "eps_trend"), _table(t, "eps_revisions")
+    if eps is None and rev is None and trend is None:
+        return []
+    out = []
+    for p in ESTIMATE_PERIODS:
+        values = {
+            "analysts": _cell(eps, p, "numberOfAnalysts"),
+            "eps_avg": _cell(eps, p, "avg"),
+            "eps_low": _cell(eps, p, "low"),
+            "eps_high": _cell(eps, p, "high"),
+            "eps_growth": _cell(eps, p, "growth"),
+            "revenue_avg": _cell(rev, p, "avg") or None,  # la fuente pone 0 cuando no hay
+            "revenue_growth": _cell(rev, p, "growth"),
+            "eps_7d": _cell(trend, p, "7daysAgo"),
+            "eps_30d": _cell(trend, p, "30daysAgo"),
+            "eps_60d": _cell(trend, p, "60daysAgo"),
+            "eps_90d": _cell(trend, p, "90daysAgo"),
+            "up_7d": _cell(revisions, p, "upLast7days"),
+            "up_30d": _cell(revisions, p, "upLast30days"),
+            "down_7d": _cell(revisions, p, "downLast7Days"),
+            "down_30d": _cell(revisions, p, "downLast30days"),
+        }
+        if all(v is None for v in values.values()):
+            continue
+        for k in ("analysts", "up_7d", "up_30d", "down_7d", "down_30d"):
+            if values[k] is not None:
+                values[k] = int(values[k])
+        cur = eps if eps is not None and "currency" in eps.columns and p in eps.index else None
+        values["currency"] = str(cur.loc[p, "currency"]) if cur is not None else None
+        out.append(Estimate(p, values))
+    return out
+
+
+def calendar(t) -> dict:
+    try:
+        cal = t.calendar or {}
+    except Exception:  # noqa: BLE001
+        return {}
+    earnings = cal.get("Earnings Date")
+    if isinstance(earnings, list):
+        earnings = earnings[0] if earnings else None
+    return {"next_earnings": earnings, "ex_dividend_date": cal.get("Ex-Dividend Date")}
+
+
 class YahooFundamentals:
     name = "yahoo"
 
@@ -174,4 +239,4 @@ class YahooFundamentals:
                 items.extend(statement_items(getattr(t, attr), statement, period))
             except Exception:  # noqa: BLE001 - si falta una tabla se sigue con las demás
                 continue
-        return CompanyData(profile, Snapshot(values), items)
+        return CompanyData(profile, Snapshot(values), items, estimates(t), calendar(t))

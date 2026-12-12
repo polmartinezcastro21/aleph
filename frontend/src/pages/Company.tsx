@@ -25,6 +25,8 @@ import { readMetric } from '../help'
 
 const GROUPS: { title: string; metrics: string[] }[] = [
   { title: 'Banco', metrics: ['rote', 'cost_to_income', 'tangible_equity_ratio', 'net_interest_margin', 'nii_growth', 'bank_roa', 'loans_to_assets', 'price_to_tangible_book', 'shareholder_yield'] },
+  { title: 'Ahora (últimos trimestres)', metrics: ['revenue_q_yoy', 'net_income_q_yoy', 'pe_ttm', 'fcf_yield_ttm'] },
+  { title: 'Previsiones de los analistas', metrics: ['forward_pe', 'eps_growth_next', 'revenue_growth_next', 'eps_revision_30d', 'eps_revision_90d', 'revision_breadth'] },
   { title: 'Valoración', metrics: ['pe', 'ev_to_ebitda', 'price_to_book', 'price_to_sales', 'fcf_yield', 'dividend_yield'] },
   { title: 'Rentabilidad del negocio', metrics: ['roic', 'roe', 'roa', 'gross_margin', 'operating_margin', 'net_margin'] },
   { title: 'Crecimiento', metrics: ['revenue_cagr', 'revenue_growth', 'net_income_growth', 'share_dilution'] },
@@ -321,7 +323,75 @@ function AnalystsCard({ c }: { c: CompanyDetail }) {
           </p>
         </>
       )}
+      <EstimatesBlock c={c} />
     </section>
+  )
+}
+
+const pctOrDash = (v: number | null | undefined) => (v === null || v === undefined ? '—' : formatMetric(v, 'pct'))
+const fmtDay = (d: string | null | undefined) => (d ? new Date(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : null)
+
+/** Lo que esperan los analistas, cómo ha cambiado y el calendario de la empresa. */
+function EstimatesBlock({ c }: { c: CompanyDetail }) {
+  const rows = c.estimates ?? []
+  const cal = c.calendar
+  const earnings = fmtDay(cal?.next_earnings)
+  const exdiv = fmtDay(cal?.ex_dividend_date)
+  if (!rows.length && !earnings && !exdiv) return null
+  return (
+    <>
+      <h3>
+        Lo que esperan <Help topic="estimates" />
+      </h3>
+      {(earnings || exdiv) && (
+        <p className="small">
+          {earnings && <>📅 Próximos resultados: <b>{earnings}</b></>}
+          {earnings && exdiv && ' · '}
+          {exdiv && <>Fecha sin derecho a dividendo: <b>{exdiv}</b></>}
+        </p>
+      )}
+      {rows.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ejercicio</th>
+                <th className="num">Beneficio por acción</th>
+                <th className="num">Crecimiento</th>
+                <th className="num">Ventas</th>
+                <th className="num">Crecimiento</th>
+                <th className="num">Cambio en 30 días</th>
+                <th className="num">Cambio en 90 días</th>
+                <th className="num">Suben / bajan (30 días)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const ch = (b: number | null) => (r.eps !== null && b ? (r.eps - b) / Math.abs(b) : null)
+                const c30 = ch(r.eps_30d)
+                const c90 = ch(r.eps_90d)
+                return (
+                  <tr key={r.period} className="static">
+                    <td>{r.label} <span className="muted small">({r.analysts ?? '?'} analistas)</span></td>
+                    <td className="num">{r.eps !== null ? formatMetric(r.eps, 'num') : '—'} {r.currency ?? ''}</td>
+                    <td className="num">{pctOrDash(r.eps_growth)}</td>
+                    <td className="num">{r.revenue ? formatMetric(r.revenue, 'eur', r.currency ?? undefined) : '—'}</td>
+                    <td className="num">{pctOrDash(r.revenue_growth)}</td>
+                    <td className={`num ${c30 === null ? '' : c30 > 0.001 ? 'good' : c30 < -0.001 ? 'bad' : ''}`}>{pctOrDash(c30)}</td>
+                    <td className={`num ${c90 === null ? '' : c90 > 0.001 ? 'good' : c90 < -0.001 ? 'bad' : ''}`}>{pctOrDash(c90)}</td>
+                    <td className="num"><span className="good">▲{r.up_30d ?? 0}</span> / <span className="bad">▼{r.down_30d ?? 0}</span></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="muted small">
+        Si los analistas van subiendo sus previsiones de beneficio, suele ser buena señal (y al revés). Aleph guarda
+        estas previsiones cada día para comprobarlo en el Laboratorio cuando tenga historia suficiente.
+      </p>
+    </>
   )
 }
 

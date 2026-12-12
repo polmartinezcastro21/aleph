@@ -105,6 +105,9 @@ def collect(session: Session, user: User, today: date | None = None) -> list[rul
                     v = thesis.verdict(qs, a.metrics.get("return_12m"))
                     failed = [q.question.strip("¿?") for q in qs if q.status == thesis.BAD]
                     drafts += rules.thesis_danger(inst.id, inst.name, v.label, failed, today.year)
+                    revision = a.metrics.get("eps_revision_30d")
+                    month = today.strftime("%Y-%m")
+                    drafts += rules.estimate_revision(inst.id, inst.name, revision, month)
 
         news: dict[int, list[rules.NewsLite]] = defaultdict(list)
         for item, an in session.execute(
