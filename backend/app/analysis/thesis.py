@@ -50,21 +50,39 @@ def bank_questions(m: dict) -> list[Question]:
     rote, eff, cap = m.get("rote"), m.get("cost_to_income"), m.get("tangible_equity_ratio")
     if rote is not None:
         status = OK if rote >= 0.12 else WARN if rote >= 0.08 else BAD
-        out.append(Question("bank_rote", "¿Es un banco rentable?", status,
-                            f"ROTE del {_pct(rote)}: gana {_fmt(rote * 100, 0)} € por cada 100 € de patrimonio tangible.",
-                            "Un banco que no supera el 8-10 % de ROTE no cubre lo que le cuesta su capital: "
-                            "crece, pero sin crear valor para el accionista."))
+        out.append(
+            Question(
+                "bank_rote",
+                "¿Es un banco rentable?",
+                status,
+                f"ROTE del {_pct(rote)}: gana {_fmt(rote * 100, 0)} € por cada 100 € de patrimonio tangible.",
+                "Un banco que no supera el 8-10 % de ROTE no cubre lo que le cuesta su capital: "
+                "crece, pero sin crear valor para el accionista.",
+            )
+        )
     if eff is not None:
         status = OK if eff <= 0.5 else WARN if eff <= 0.6 else BAD
-        out.append(Question("bank_efficiency", "¿Es eficiente?", status,
-                            f"De cada euro que ingresa, {_fmt(eff * 100, 0)} céntimos se van en gastos.",
-                            "Un banco caro de llevar gana menos en los años buenos y sufre más en los malos."))
+        out.append(
+            Question(
+                "bank_efficiency",
+                "¿Es eficiente?",
+                status,
+                f"De cada euro que ingresa, {_fmt(eff * 100, 0)} céntimos se van en gastos.",
+                "Un banco caro de llevar gana menos en los años buenos y sufre más en los malos.",
+            )
+        )
     if cap is not None:
         status = OK if cap >= 0.05 else WARN if cap >= 0.035 else BAD
-        out.append(Question("bank_capital", "¿Tiene colchón de capital?", status,
-                            f"Su patrimonio tangible es el {_fmt(cap * 100)} % de sus activos.",
-                            "Es lo que pueden perder sus préstamos antes de comerse el capital. Es una "
-                            "aproximación: el dato oficial (CET1) no está en la fuente gratuita."))
+        out.append(
+            Question(
+                "bank_capital",
+                "¿Tiene colchón de capital?",
+                status,
+                f"Su patrimonio tangible es el {_fmt(cap * 100)} % de sus activos.",
+                "Es lo que pueden perder sus préstamos antes de comerse el capital. Es una "
+                "aproximación: el dato oficial (CET1) no está en la fuente gratuita.",
+            )
+        )
     return out
 
 
@@ -80,11 +98,24 @@ def questions(a, sector_medians: dict[str, float]) -> list[Question]:
     # 1. Caja libre
     fcf = [v for _, v in f.series("free_cash_flow")[-3:]]
     if financial:
-        out.append(Question("cash", "¿Genera dinero de verdad?", NA,
-                            "En bancos y aseguradoras la caja libre no sirve para medirlo.",
-                            "Sus flujos de caja los mueven los depósitos y los préstamos, no el negocio."))
-        out.append(Question("conversion", "¿El beneficio se convierte en caja?", NA,
-                            "No aplica a bancos ni aseguradoras.", ""))
+        out.append(
+            Question(
+                "cash",
+                "¿Genera dinero de verdad?",
+                NA,
+                "En bancos y aseguradoras la caja libre no sirve para medirlo.",
+                "Sus flujos de caja los mueven los depósitos y los préstamos, no el negocio.",
+            )
+        )
+        out.append(
+            Question(
+                "conversion",
+                "¿El beneficio se convierte en caja?",
+                NA,
+                "No aplica a bancos ni aseguradoras.",
+                "",
+            )
+        )
         out += bank_questions(m)
     elif len(fcf) >= 2:
         neg = sum(v < 0 for v in fcf)
@@ -144,7 +175,9 @@ def questions(a, sector_medians: dict[str, float]) -> list[Question]:
         status = BAD if bad else WARN if warn else OK
         parts = []
         if nd is not None:
-            parts.append("más caja que deuda" if nd < 0 else f"deuda neta de {_fmt(nd)} años de EBITDA")
+            parts.append(
+                "más caja que deuda" if nd < 0 else f"deuda neta de {_fmt(nd)} años de EBITDA"
+            )
         if cov is not None:
             parts.append(f"cubre {_fmt(cov)} veces sus intereses")
         answer = "Tiene " + " y ".join(parts) + "."
@@ -179,7 +212,11 @@ def questions(a, sector_medians: dict[str, float]) -> list[Question]:
     # 7. Beneish M
     b = a.beneish
     if b is None or b.score is None:
-        out.append(Question("beneish", "¿Hay señales de maquillaje contable?", NA, "No se puede calcular.", ""))
+        out.append(
+            Question(
+                "beneish", "¿Hay señales de maquillaje contable?", NA, "No se puede calcular.", ""
+            )
+        )
     else:
         status = BAD if b.zone == "posible manipulación" else OK
         # La fórmula de Beneish confunde crecer muy deprisa con maquillar (lección de Nvidia):
@@ -203,7 +240,9 @@ def questions(a, sector_medians: dict[str, float]) -> list[Question]:
     else:
         ratio = pe / sector_pe if sector_pe else None
         status = OK if ratio is None or ratio <= 1.5 else WARN if ratio <= 3 else BAD
-        answer = f"PER {_fmt(pe)}" + (f", {_fmt(ratio)} veces el de su sector ({_fmt(sector_pe)})." if ratio else ".")
+        answer = f"PER {_fmt(pe)}" + (
+            f", {_fmt(ratio)} veces el de su sector ({_fmt(sector_pe)})." if ratio else "."
+        )
         out.append(Question("price", "¿El precio ya descuenta un futuro perfecto?", status, answer,
                             "Un PER muy alto solo se justifica si los beneficios se multiplican; si no "
                             "llegan, el precio puede caer aunque la empresa vaya bien."))  # fmt: skip
@@ -212,7 +251,9 @@ def questions(a, sector_medians: dict[str, float]) -> list[Question]:
     equity = f.latest("equity")
     revenue = f.latest("revenue")
     if equity is None:
-        out.append(Question("equity", "¿Los ratios son fiables?", NA, "Sin dato de patrimonio.", ""))
+        out.append(
+            Question("equity", "¿Los ratios son fiables?", NA, "Sin dato de patrimonio.", "")
+        )
     else:
         tiny = equity <= 0 or (revenue and equity < 0.1 * revenue)
         past_negative = any(v <= 0 for _, v in f.series("equity"))

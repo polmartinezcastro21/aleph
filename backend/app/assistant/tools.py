@@ -202,8 +202,16 @@ def buscar_empresa(session: Session, user: User, nombre: str) -> dict:
                         k: round(v, 3)
                         for k, v in a.metrics.items()
                         if v is not None
-                        and k in ("pe", "dividend_yield", "roe", "net_debt_to_ebitda",
-                                  "revenue_growth", "volatility_1y", "return_12m")
+                        and k
+                        in (
+                            "pe",
+                            "dividend_yield",
+                            "roe",
+                            "net_debt_to_ebitda",
+                            "revenue_growth",
+                            "volatility_1y",
+                            "return_12m",
+                        )
                     },  # fmt: skip
                     "analistas": {k: v for k, v in a.analysts.items() if v is not None},
                     "riesgo_quiebra_altman": a.altman.zone,
@@ -283,7 +291,12 @@ TOOLS = {
 }
 
 TOOL_SPECS = [
-    _tool("resumen_carteras", "Valor, rentabilidad, riesgo y posiciones de las carteras del usuario.", {}, []),  # noqa: E501
+    _tool(
+        "resumen_carteras",
+        "Valor, rentabilidad, riesgo y posiciones de las carteras del usuario.",
+        {},
+        [],
+    ),  # noqa: E501
     _tool(
         "resumen_impuestos",
         "Lo que las inversiones suman a la declaración de la renta (IRPF) de un año.",
@@ -304,7 +317,10 @@ TOOL_SPECS = [
             "aportacion_mensual": {"type": "number", "description": "Euros al mes"},
             "anios": {"type": "integer", "description": "Años de inversión"},
             "inicial": {"type": "number", "description": "Euros al empezar (opcional)"},
-            "parte_bolsa": {"type": "number", "description": "Parte en bolsa de 0 a 1; el resto en bonos"},  # noqa: E501
+            "parte_bolsa": {
+                "type": "number",
+                "description": "Parte en bolsa de 0 a 1; el resto en bonos",
+            },  # noqa: E501
         },
         ["aportacion_mensual", "anios"],
     ),

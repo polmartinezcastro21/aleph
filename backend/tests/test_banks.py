@@ -34,7 +34,9 @@ def test_cifras_de_un_banco():
 
 
 def test_si_publica_los_gastos_completos_se_usan_esos():
-    assert bank_metrics(banco(con_gastos_completos=True), 100.0)["cost_to_income"] == pytest.approx(0.45)
+    assert bank_metrics(banco(con_gastos_completos=True), 100.0)["cost_to_income"] == pytest.approx(
+        0.45
+    )
 
 
 def test_que_es_un_banco():

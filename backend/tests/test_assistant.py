@@ -38,7 +38,10 @@ def client(session):
 
 def test_el_asistente_usa_herramientas(client):
     c, fake = client
-    r = c.post("/api/assistant/chat", json={"messages": [{"role": "user", "content": "¿Cuánto al mes para 12.000 € en 2030?"}]})  # noqa: E501
+    r = c.post(
+        "/api/assistant/chat",
+        json={"messages": [{"role": "user", "content": "¿Cuánto al mes para 12.000 € en 2030?"}]},
+    )  # noqa: E501
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["tools_used"] == ["objetivo_ahorro"]

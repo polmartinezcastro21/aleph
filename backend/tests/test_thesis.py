@@ -16,10 +16,20 @@ def empresa(fcf: list[float], shares: list[float], equity: float, altman_zone: s
     }, CONCEPTS)  # fmt: skip
     return SimpleNamespace(
         financials=f,
-        metrics={"fcf_to_net_income": fcf[-1] / 5.0, "net_debt_to_ebitda": 1.0, "interest_coverage": 8.0,
-                 "current_ratio": 1.5, "pe": pe, "return_12m": ret12},  # fmt: skip
-        altman=SimpleNamespace(score=1.0 if altman_zone.startswith("riesgo") else 4.0, zone=altman_zone),
-        beneish=SimpleNamespace(score=-1.0 if beneish_zone != "sin señales" else -2.5, zone=beneish_zone),
+        metrics={
+            "fcf_to_net_income": fcf[-1] / 5.0,
+            "net_debt_to_ebitda": 1.0,
+            "interest_coverage": 8.0,
+            "current_ratio": 1.5,
+            "pe": pe,
+            "return_12m": ret12,
+        },  # fmt: skip
+        altman=SimpleNamespace(
+            score=1.0 if altman_zone.startswith("riesgo") else 4.0, zone=altman_zone
+        ),
+        beneish=SimpleNamespace(
+            score=-1.0 if beneish_zone != "sin señales" else -2.5, zone=beneish_zone
+        ),
         analysts={"analyst_count": analysts},
     )
 
@@ -38,6 +48,15 @@ def test_empresa_de_historia_sube_sin_numeros_que_la_respalden():
 
 
 def test_senales_de_peligro_con_riesgo_de_quiebra_y_maquillaje():
-    a = empresa([-5, -8, -10], [100, 110, 130], -3, "riesgo (no concluyente)", "posible manipulación", 90, 1, 0.3)
+    a = empresa(
+        [-5, -8, -10],
+        [100, 110, 130],
+        -3,
+        "riesgo (no concluyente)",
+        "posible manipulación",
+        90,
+        1,
+        0.3,
+    )
     v = thesis.verdict(thesis.questions(a, {"pe": 20}), 0.3)
     assert v.label == "Señales de peligro"

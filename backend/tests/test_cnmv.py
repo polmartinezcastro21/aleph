@@ -22,7 +22,9 @@ def test_lee_el_canal_aunque_tenga_mayusculas_y_cdata():
 
 
 def test_se_guarda_como_noticia_de_su_empresa(session):
-    indra = Instrument(type=InstrumentType.STOCK, ticker="IDR.MC", name="Indra Sistemas, S.A.", data_source="t")
+    indra = Instrument(
+        type=InstrumentType.STOCK, ticker="IDR.MC", name="Indra Sistemas, S.A.", data_source="t"
+    )
     session.add(indra)
     session.flush()
     session.add(UniverseMember(universe="es", instrument_id=indra.id))

@@ -102,9 +102,7 @@ def spanish_companies(session: Session) -> dict[int, str]:
         .where(UniverseMember.universe == "es")
     ).all()
     # Nombres de 4 letras o más: con menos habría coincidencias falsas.
-    return {
-        iid: n for iid, t, name in rows if len(n := _norm(search_name(t, name))) >= 4
-    }
+    return {iid: n for iid, t, name in rows if len(n := _norm(search_name(t, name))) >= 4}
 
 
 def store(session: Session, filings: list[Filing]) -> int:

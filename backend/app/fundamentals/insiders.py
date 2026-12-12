@@ -43,9 +43,7 @@ def store(session: Session, inst: Instrument, trades: list[dict]) -> int:
         })  # fmt: skip
     if not rows:
         return 0
-    stmt = insert(InsiderTrade).values(rows).on_conflict_do_nothing(
-        constraint="insider_trade_once"
-    )
+    stmt = insert(InsiderTrade).values(rows).on_conflict_do_nothing(constraint="insider_trade_once")
     return len(session.execute(stmt.returning(InsiderTrade.id)).scalars().all())
 
 

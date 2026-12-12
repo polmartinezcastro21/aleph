@@ -10,7 +10,10 @@ Q = [date(2025, 9, 30), date(2025, 12, 31), date(2026, 3, 31), date(2026, 6, 30)
 
 
 def trimestres(ni: list[float]) -> Financials:
-    return Financials({d: {"Net Income": v, "Total Revenue": v * 10} for d, v in zip(Q, ni, strict=True)}, CONCEPTS)
+    return Financials(
+        {d: {"Net Income": v, "Total Revenue": v * 10} for d, v in zip(Q, ni, strict=True)},
+        CONCEPTS,
+    )
 
 
 def test_ultimos_doce_meses_y_trimestre_frente_al_anterior():
@@ -24,5 +27,7 @@ def test_ultimos_doce_meses_y_trimestre_frente_al_anterior():
 
 
 def test_sin_cuatro_trimestres_seguidos_no_hay_dato():
-    q = Financials({Q[0]: {"Net Income": 1.0}, Q[2]: {"Net Income": 1.0}, Q[4]: {"Net Income": 1.0}}, CONCEPTS)
+    q = Financials(
+        {Q[0]: {"Net Income": 1.0}, Q[2]: {"Net Income": 1.0}, Q[4]: {"Net Income": 1.0}}, CONCEPTS
+    )
     assert ttm(q, "net_income") == (None, None)

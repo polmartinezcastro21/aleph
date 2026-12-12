@@ -260,6 +260,4 @@ class YahooFundamentals:
                 items.extend(statement_items(getattr(t, attr), statement, period))
             except Exception:  # noqa: BLE001 - si falta una tabla se sigue con las demás
                 continue
-        return CompanyData(
-            profile, Snapshot(values), items, estimates(t), calendar(t), insiders(t)
-        )
+        return CompanyData(profile, Snapshot(values), items, estimates(t), calendar(t), insiders(t))

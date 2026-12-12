@@ -138,9 +138,7 @@ def _insights_out(ins: insights.Insights) -> dict:
         "snowflake": ins.flake,
         "strengths": ins.strengths,
         "weaknesses": ins.weaknesses,
-        "checks": [
-            {"axis": c.axis, "label": c.label, "passed": c.passed} for c in ins.items
-        ],
+        "checks": [{"axis": c.axis, "label": c.label, "passed": c.passed} for c in ins.items],
         "moat": _moat_out(ins.moat),
         "stars": _stars_out(ins.stars),
     }

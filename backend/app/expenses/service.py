@@ -102,9 +102,7 @@ def recategorize(
     if not pattern:
         return 0
     rule = session.scalar(
-        select(CategoryRule).where(
-            CategoryRule.user_id == user_id, CategoryRule.pattern == pattern
-        )
+        select(CategoryRule).where(CategoryRule.user_id == user_id, CategoryRule.pattern == pattern)
     )
     if rule:
         rule.category_id = category_id

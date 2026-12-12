@@ -70,6 +70,7 @@ def render(report: TaxReport, year: int, owner: str, month: int | None = None) -
 
     y = next((r for r in report.years if r.year == year), None)
     inst = report.instruments
+
     def in_period(d) -> bool:
         return d.year == year and (month is None or d.month == month)
 
@@ -171,8 +172,12 @@ def render(report: TaxReport, year: int, owner: str, month: int | None = None) -
         rows.append(["Total " + label.split(" (")[0].lower(), "", "", "", "", "", eur(total)])
         story.append(Paragraph(label, h3))
         story.append(
-            table(rows, [5.2 * cm, 1.8 * cm, 1.6 * cm, 2.2 * cm, 2.2 * cm, 2 * cm, 2 * cm],
-                  right_from=2, bold_last=True)  # fmt: skip
+            table(
+                rows,
+                [5.2 * cm, 1.8 * cm, 1.6 * cm, 2.2 * cm, 2.2 * cm, 2 * cm, 2 * cm],
+                right_from=2,
+                bold_last=True,
+            )  # fmt: skip
         )
 
     story.append(Paragraph("Dividendos", h2))
@@ -234,4 +239,3 @@ def render(report: TaxReport, year: int, owner: str, month: int | None = None) -
     )  # fmt: skip
     doc.build(story)
     return buf.getvalue()
-

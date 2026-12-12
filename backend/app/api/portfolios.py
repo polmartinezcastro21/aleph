@@ -248,7 +248,10 @@ def list_transactions(
 
 @router.post("/{portfolio_id}/transactions", status_code=201)
 def create_transaction(
-    portfolio_id: int, body: TransactionIn, session: SessionDep, user: CurrentUser,
+    portfolio_id: int,
+    body: TransactionIn,
+    session: SessionDep,
+    user: CurrentUser,
     tasks: BackgroundTasks,
 ) -> TransactionOut:
     portfolio = _get_portfolio(session, user, portfolio_id)
@@ -284,7 +287,10 @@ def create_transaction(
 
 @router.post("/{portfolio_id}/transfers", status_code=201)
 def create_transfer(
-    portfolio_id: int, body: TransferIn, session: SessionDep, user: CurrentUser,
+    portfolio_id: int,
+    body: TransferIn,
+    session: SessionDep,
+    user: CurrentUser,
     tasks: BackgroundTasks,
 ) -> list[TransactionOut]:
     portfolio = _get_portfolio(session, user, portfolio_id)
@@ -345,7 +351,10 @@ def create_transfer(
 
 @router.delete("/{portfolio_id}/transactions/{transaction_id}", status_code=204)
 def delete_transaction(
-    portfolio_id: int, transaction_id: int, session: SessionDep, user: CurrentUser,
+    portfolio_id: int,
+    transaction_id: int,
+    session: SessionDep,
+    user: CurrentUser,
     tasks: BackgroundTasks,
 ) -> None:
     _get_portfolio(session, user, portfolio_id)
@@ -412,7 +421,7 @@ def get_summary(portfolio_id: int, session: SessionDep, user: CurrentUser) -> Su
                 )
             )
             for p in s.positions
-        ]
+        ],
     }
     return SummaryOut(**data)
 
@@ -425,3 +434,44 @@ def get_history(
     return [
         HistoryPointOut(**p.__dict__) for p in service.history(session, portfolio, benchmark_id)
     ]
+
+
+@router.get("/{portfolio_id}/xray")
+def get_xray(portfolio_id: int, session: SessionDep, user: CurrentUser) -> dict:
+    """Rayos X: qué empresas, sectores y zonas tienes de verdad, mirando dentro de los fondos."""
+    from app.funds.xray import Holding, xray
+    from app.market_data.fx import latest_rates
+    from app.models import CompanyProfile, FundProfile
+
+    s = service.summary(session, _get_portfolio(session, user, portfolio_id))
+    open_ = [p for p in s.positions if p.quantity > 1e-9 and p.market_value > 0]
+    ids = [p.instrument.id for p in open_]
+    funds = {
+        f.instrument_id: f
+        for f in session.scalars(select(FundProfile).where(FundProfile.instrument_id.in_(ids)))
+    }
+    companies = {
+        c.instrument_id: c
+        for c in session.scalars(
+            select(CompanyProfile).where(CompanyProfile.instrument_id.in_(ids))
+        )
+    }
+    rates = latest_rates(session)
+    holdings = []
+    for p in open_:
+        i, f, c = p.instrument, funds.get(p.instrument.id), companies.get(p.instrument.id)
+        rate = rates.get((i.currency or "EUR").upper(), 1.0)
+        holdings.append(
+            Holding(
+                id=i.id, name=i.name, ticker=i.ticker,
+                kind="stock" if f is None and i.type == "stock" else "fund",
+                value=p.market_value * rate,
+                category=f.category if f else None,
+                top_holdings=f.top_holdings if f else None,
+                sectors=f.sectors if f else None,
+                asset_classes=f.asset_classes if f else None,
+                sector=c.sector if c else None,
+                country=c.country if c else None,
+            )
+        )  # fmt: skip
+    return xray(holdings)

@@ -109,6 +109,15 @@ const HELP_DATA = {
     what: 'Las próximas presentaciones de resultados y fechas sin derecho a dividendo de las empresas que sigue Aleph, marcando las que tienes o sigues, y cuánto cobrarás en dividendos con lo que tienes hoy.',
     how: 'Los días de resultados la cotización se mueve más de lo normal. Para cobrar un dividendo hay que tener la acción antes de su «fecha sin derecho».',
   },
+  xray: {
+    title: 'Rayos X de la cartera',
+    what: 'Lo que tienes de verdad: mira dentro de cada fondo y lo suma todo. Así ves en qué empresas, sectores y zonas del mundo está tu dinero, y si dos fondos tienen casi lo mismo.',
+    how: 'Por ejemplo, con un fondo mundial y uno del S&P 500, Apple sale dos veces: aquí se suman. Si dos fondos se parecen más de un 70 %, tenerlos juntos no reparte más el riesgo.',
+    points: [
+      'La fuente gratuita solo publica las 10 mayores empresas de cada fondo: el resto se reparte entre cientos o miles más.',
+      'Las zonas del mundo son aproximadas, según el índice que copia cada fondo (el MSCI World tiene ~72 % en EE. UU.).',
+    ],
+  },
   macro: {
     title: 'Economía (panel macro)',
     what: 'El «tiempo que hace» en la economía: tipos de interés del BCE y de la Reserva Federal, bonos a 10 años, inflación y paro de España, la zona euro y EE. UU., y las bolsas, el euro/dólar, el petróleo, el oro y el «índice del miedo» (VIX). Arriba, lo que dicen todos juntos en frases sencillas.',
@@ -492,6 +501,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   tax: 'Menú → Impuestos',
   calendar: 'Menú → Calendario',
   macro: 'Menú → Economía',
+  xray: 'Carteras → abre una cartera → Rayos X (debajo de tus inversiones)',
   dividend_forecast: 'Calendario → Tus dividendos previstos',
   analysis: 'Menú → Empresas',
   add_company: 'Empresas → «¿No está la que buscas?» (arriba)',
@@ -558,7 +568,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
 
 export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
   { title: 'Secciones de la app', topics: ['home', 'portfolios', 'planning', 'expenses', 'tax', 'calendar', 'dividend_forecast', 'rankings', 'comparator', 'analysis', 'funds', 'market', 'macro', 'news', 'lab', 'alerts'] },
-  { title: 'Carteras', topics: ['evolution', 'operations', 'positions', 'twr', 'xirr', 'volatility', 'risk_class', 'model_portfolios'] },
+  { title: 'Carteras', topics: ['evolution', 'operations', 'positions', 'twr', 'xirr', 'volatility', 'risk_class', 'xray', 'model_portfolios'] },
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },
   { title: 'Impuestos', topics: ['tax_summary', 'sales', 'dividends', 'transfers', 'if_sold', 'sale_simulator', 'prior_losses'] },

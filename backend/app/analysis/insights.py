@@ -418,5 +418,9 @@ def analyze(a, medians: dict[str, float]) -> Insights:
     good, bad = highlights(items)
     sector = a.profile.sector if getattr(a, "profile", None) else None
     foso = moat_mod.moat(fin, sector) if fin else None
-    rated = moat_mod.rate(fv.price, fv.value, [m.value for m in fv.models], a.metrics, fin) if fin else None
+    rated = (
+        moat_mod.rate(fv.price, fv.value, [m.value for m in fv.models], a.metrics, fin)
+        if fin
+        else None
+    )
     return Insights(fv, score, label, snowflake(items), good, bad, items, foso, rated)

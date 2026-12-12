@@ -380,9 +380,11 @@ def summary(session: SessionDep, user: CurrentUser, month: str | None = None) ->
     spent = stats.by_category(movs, month)
     average = stats.average_by_category(movs, stats.previous_months(month, 3))
     rows = []
-    for cat_id in set(spent) | {c for c, v in average.items() if v > 0} | {
-        c.id for c in cats.values() if c.monthly_budget
-    }:
+    for cat_id in (
+        set(spent)
+        | {c for c, v in average.items() if v > 0}
+        | {c.id for c in cats.values() if c.monthly_budget}
+    ):
         cat = cats.get(cat_id) if cat_id is not None else None
         rows.append(
             CategorySummary(
@@ -398,9 +400,7 @@ def summary(session: SessionDep, user: CurrentUser, month: str | None = None) ->
 
     # Capacidad de ahorro: los 6 meses completos anteriores al mes actual.
     full = stats.previous_months(stats.month_key(today), 6)
-    all_totals = stats.monthly(
-        service.load_movs(session, user.id, since=_month_bounds(full[0])[0])
-    )
+    all_totals = stats.monthly(service.load_movs(session, user.id, since=_month_bounds(full[0])[0]))
     uncategorized = session.scalar(
         select(func.count())
         .select_from(CashMovement)

@@ -20,8 +20,9 @@ def company(id_=1, sector="Industrials", price=10.0, analysts=5, target=12.0, **
     return NS(
         instrument=NS(id=id_, name=f"Empresa {id_}"),
         profile=NS(sector=sector),
-        snapshot=NS(price=price, target_mean=target, analyst_count=analysts,
-                    recommendation_mean=2.0),  # fmt: skip
+        snapshot=NS(
+            price=price, target_mean=target, analyst_count=analysts, recommendation_mean=2.0
+        ),  # fmt: skip
         metrics=base,
         valuation_vs_history={"pe": {"median": 12.0}},
         piotroski=NS(score=7),

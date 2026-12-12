@@ -188,7 +188,8 @@ def thesis_danger(
             "tesis",
             "grave",
             f"{name}: señales de peligro en la Prueba de la tesis",
-            "Fallan a la vez varias preguntas importantes: " + "; ".join(failed[:4]).lower()
+            "Fallan a la vez varias preguntas importantes: "
+            + "; ".join(failed[:4]).lower()
             + ". En el Laboratorio, estas empresas lo hicieron peor de media al año siguiente.",
             f"tesis:{inst_id}:{year}",
             inst_id,

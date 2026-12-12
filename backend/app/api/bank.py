@@ -64,8 +64,13 @@ def status(session: SessionDep, user: CurrentUser) -> dict:
         "watch_dir": str(service.watch_dir()),
         "connections": [_conn_out(c) for c in conns if c.session_id is not None],
         "files": [
-            {"name": f.name, "kind": f.kind, "created": f.created, "message": f.message,
-             "imported_at": f.imported_at}
+            {
+                "name": f.name,
+                "kind": f.kind,
+                "created": f.created,
+                "message": f.message,
+                "imported_at": f.imported_at,
+            }
             for f in files
         ],  # fmt: skip
     }
