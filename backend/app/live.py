@@ -41,7 +41,9 @@ status = LiveStatus()
 _cursor = 0  # por dónde va la rotación del resto de empresas
 
 
-def run_once(session, news_source=None, prices=None, fundamentals=None, llm=None) -> LiveStatus:
+def run_once(
+    session, news_source=None, prices=None, fundamentals=None, llm=None, filings=None
+) -> LiveStatus:
     """Una vuelta completa. Las fuentes se pueden sustituir (para los tests)."""
     global _cursor
     from app.alerts.engine import generate as generate_alerts
@@ -101,6 +103,16 @@ def run_once(session, news_source=None, prices=None, fundamentals=None, llm=None
                 log.warning("datos de %s: %s", inst.ticker, e)
         time.sleep(0 if news_source else 1.0)  # no saturar a Google News
 
+    # Comunicaciones oficiales a la CNMV (el canal solo tiene las del día).
+    if filings is not None:
+        from app.news.cnmv import store
+
+        try:
+            result.new_news += store(session, filings())
+        except Exception as e:  # noqa: BLE001 - si la CNMV no responde, se sigue
+            session.rollback()
+            log.warning("CNMV: %s", e)
+
     if result.new_news:
         if llm is not None and llm.available():
             analyze_pending(session, llm, progress=lambda _m: None)
@@ -117,6 +129,7 @@ def _loop(minutes: int) -> None:
     from app.db import SessionLocal
     from app.fundamentals.yahoo import YahooFundamentals
     from app.market_data.yahoo import YahooProvider
+    from app.news import cnmv
     from app.news.llm import OllamaClient
 
     global status
@@ -126,7 +139,7 @@ def _loop(minutes: int) -> None:
         try:
             with SessionLocal() as session:
                 r = run_once(session, prices=YahooProvider(), fundamentals=YahooFundamentals(),
-                             llm=OllamaClient())  # fmt: skip
+                             llm=OllamaClient(), filings=cnmv.fetch)  # fmt: skip
             status = r
         except Exception as e:  # noqa: BLE001 - el bucle no debe morir nunca
             log.exception("vuelta fallida")

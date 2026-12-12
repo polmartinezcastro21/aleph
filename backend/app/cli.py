@@ -149,6 +149,13 @@ def cmd_news(args: argparse.Namespace) -> int:
             print(f"Analizados: {analyze_pending(session, client)}")
         else:
             update_news(session, args.code, client)
+            if args.code == "es":
+                from app.news import cnmv
+
+                try:
+                    print(f"Comunicaciones de la CNMV nuevas: {cnmv.store(session, cnmv.fetch())}")
+                except Exception as e:  # noqa: BLE001 - si la CNMV no responde, se sigue
+                    print(f"CNMV no disponible: {e}")
             print(f"Titulares antiguos borrados: {purge_old(session)}")
     return 0
 
