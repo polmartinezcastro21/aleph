@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Appearance } from './Appearance'
+import { MobileNotify } from './MobileNotify'
 
 /** Ajustes (arriba a la derecha): oculto hasta que se pulsa la rueda. */
 export function Settings({ className = '' }: { className?: string }) {
@@ -36,6 +37,7 @@ export function Settings({ className = '' }: { className?: string }) {
       {open && (
         <div className="settings-panel" role="dialog" aria-label="Ajustes">
           <Appearance />
+          <MobileNotify />
           <a className="settings-link" href="#guide" onClick={() => setOpen(false)}>
             <span aria-hidden="true">📖</span> Guía de Aleph
             <span className="muted small">Qué es cada número y dónde está</span>

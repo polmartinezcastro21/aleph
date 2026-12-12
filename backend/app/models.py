@@ -62,6 +62,12 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(300))
     # Identificador de la cuenta de Google (si entra con Google). No es secreto.
     google_sub: Mapped[str | None] = mapped_column(String(64), unique=True)
+    # Avisos en el móvil con ntfy: canal secreto al que se suscribe el móvil (None = apagado)
+    # y gravedad mínima que se envía ("info", "aviso" o "grave").
+    notify_topic: Mapped[str | None] = mapped_column(String(64))
+    notify_min_severity: Mapped[str] = mapped_column(
+        String(10), default="info", server_default="info"
+    )
 
     portfolios: Mapped[list["Portfolio"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"

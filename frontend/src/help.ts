@@ -109,6 +109,12 @@ const HELP_DATA = {
     what: 'Las próximas presentaciones de resultados y fechas sin derecho a dividendo de las empresas que sigue Aleph, marcando las que tienes o sigues, y cuánto cobrarás en dividendos con lo que tienes hoy.',
     how: 'Los días de resultados la cotización se mueve más de lo normal. Para cobrar un dividendo hay que tener la acción antes de su «fecha sin derecho».',
   },
+  mobile_notify: {
+    title: 'Avisos en el móvil',
+    what: 'Las alertas de Aleph (caídas fuertes, señales de peligro, compras de directivos, empresas que entran en tus filtros…) te llegan al móvil como una notificación, aunque no tengas Aleph abierto.',
+    how: 'Ajustes (la rueda de arriba a la derecha) → Avisos en el móvil → Activar. Instala la app gratuita ntfy, escanea el código QR y pulsa «Enviar una prueba». Puedes elegir recibir todas, solo los avisos o solo las graves.',
+    points: ['Funciona mientras el PC esté encendido (las alertas se revisan cada hora con Aleph abierto y cada tarde con la actualización diaria). Los avisos pasan por el servidor gratuito de ntfy con un canal secreto; no se envían importes.'],
+  },
   screens: {
     title: 'Filtros avanzados y guardados',
     what: 'Combina reglas para encontrar empresas (por ejemplo: salud al menos 4, PER como mucho 15, Prueba de la tesis no es «Señales de peligro»). Solo salen las que cumplen todas. Puedes guardar el filtro con un nombre y Aleph te avisa en Alertas cuando una empresa nueva empieza a cumplirlo.',
@@ -542,6 +548,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   macro: 'Menú → Economía',
   strategies: 'Menú → Estrategias',
   heatmap: 'Menú → Mapa',
+  mobile_notify: 'Ajustes (rueda de arriba a la derecha) → Avisos en el móvil',
   screens: 'Empresas → debajo de los filtros: «Filtros avanzados»',
   technical: 'Empresas → ficha → debajo del gráfico de precio (y en Precios)',
   scenarios: 'Empresas → abre una empresa → Tu escenario (debajo de Foso y estrellas)',
@@ -611,7 +618,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
 }
 
 export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
-  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'planning', 'expenses', 'tax', 'calendar', 'dividend_forecast', 'rankings', 'comparator', 'analysis', 'heatmap', 'funds', 'market', 'macro', 'news', 'strategies', 'lab', 'alerts'] },
+  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'planning', 'expenses', 'tax', 'calendar', 'dividend_forecast', 'rankings', 'comparator', 'analysis', 'heatmap', 'funds', 'market', 'macro', 'news', 'strategies', 'lab', 'alerts', 'mobile_notify'] },
   { title: 'Carteras', topics: ['evolution', 'operations', 'positions', 'twr', 'xirr', 'volatility', 'risk_class', 'xray', 'model_portfolios'] },
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },

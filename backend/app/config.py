@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     enable_banking_key_path: str | None = None
     # Enable Banking exige https: el banco vuelve a esta página puente y ella a localhost.
     bank_redirect_url: str = "https://polmartinezcastro21.github.io/aleph/banco/"
+    # Servidor de avisos en el móvil (ntfy). El público es gratis y sin cuenta.
+    ntfy_server: str = "https://ntfy.sh"
     # Carpeta vigilada: los extractos que se descarguen aquí se importan solos.
     watch_dir: str | None = None
 

@@ -178,4 +178,12 @@ def generate(session: Session, user: User, today: date | None = None) -> int:
     )
     new = session.execute(stmt).scalars().all()
     session.commit()
+    if new and user.notify_topic:
+        from app import notify
+
+        alerts = session.scalars(select(Alert).where(Alert.id.in_(new))).all()
+        try:
+            notify.push_alerts(user.notify_topic, user.notify_min_severity, list(alerts))
+        except Exception as e:  # noqa: BLE001 - sin internet, las alertas siguen en la app
+            print(f"No se han podido enviar los avisos al móvil: {e}")
     return len(new)
