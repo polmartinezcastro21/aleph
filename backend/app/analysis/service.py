@@ -32,6 +32,7 @@ from app.analysis.reliability import (
     with_official_retained_earnings,
 )
 from app.analysis.ttm import ttm_metrics
+from app.fundamentals import insiders
 from app.market_data.fx import latest_rates
 from app.models import (
     CompanyProfile,
@@ -280,6 +281,7 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
     rates = latest_rates(session)
     estimates = latest_estimates(session, ids)
     quarterly = _financials(session, ids, period=PeriodType.QUARTERLY)
+    trades = insiders.recent(session, ids, today - timedelta(days=182))
 
     result = {}
     for inst in instruments:
@@ -319,6 +321,7 @@ def analyze(session: Session, instruments: list[Instrument]) -> dict[int, Compan
         q = quarterly[inst.id]
         same = not currency or currency == quote
         rate = 1 if same else rates.get(currency, 1) / rates.get(quote, 1)
+        metrics |= insiders.insider_metrics(trades.get(inst.id, []), m.market_cap)
         metrics |= ttm_metrics(q.converted(rate) if rate != 1 else q, m.market_cap, today)
         if is_bank(prof.industry if prof else None):
             metrics |= bank_metrics(f_eur, m.market_cap)

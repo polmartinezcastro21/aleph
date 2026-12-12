@@ -209,6 +209,7 @@ export function Company({
       <ReliabilityCard c={c} />
       <NewsCard id={id} />
       <AnalystsCard c={c} />
+      <InsidersCard c={c} />
       <StatementsCard c={c} />
 
       {c.profile.summary && (
@@ -324,6 +325,54 @@ function AnalystsCard({ c }: { c: CompanyDetail }) {
         </>
       )}
       <EstimatesBlock c={c} />
+    </section>
+  )
+}
+
+const KIND_LABEL: Record<string, string> = { compra: '🟢 Compra', venta: '🔴 Venta', recompra: '🔁 Recompra de la empresa', otra: '• Otra' }
+
+/** Compras y ventas de acciones por directivos y consejeros. */
+function InsidersCard({ c }: { c: CompanyDetail }) {
+  const rows = c.insiders ?? []
+  if (!rows.length) return null
+  const buys = rows.filter((r) => r.kind === 'compra').length
+  const sells = rows.filter((r) => r.kind === 'venta').length
+  return (
+    <section className="card">
+      <h2>Directivos <Help topic="insiders" /></h2>
+      <p className="small">
+        En el último año: <b className="good">{buys} {buys === 1 ? 'compra' : 'compras'}</b> y{' '}
+        <b className="bad">{sells} {sells === 1 ? 'venta' : 'ventas'}</b> de directivos y consejeros
+        {rows.some((r) => r.kind === 'recompra') && ', además de recompras de la propia empresa'}.
+      </p>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Quién</th>
+              <th>Operación</th>
+              <th className="num">Acciones</th>
+              <th className="num">Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} className="static">
+                <td>{formatDate(r.date)}</td>
+                <td>{r.insider}{r.position && <span className="muted small"> · {r.position}</span>}</td>
+                <td title={r.text ?? undefined}>{KIND_LABEL[r.kind]}</td>
+                <td className="num">{r.shares !== null ? r.shares.toLocaleString('es-ES', { maximumFractionDigits: 0 }) : '—'}</td>
+                <td className="num">{r.value ? formatMetric(r.value, 'eur', c.currency) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">
+        Los directivos venden por muchos motivos (impuestos, comprarse una casa…), pero compran por uno: creen que la acción
+        va a subir. Por eso las compras son la señal más útil. Fuente: registros oficiales recogidos por Yahoo (CNMV, SEC…).
+      </p>
     </section>
   )
 }

@@ -124,6 +124,7 @@ export type CompanyDetail = ScreenerRow & {
     down_30d: number | null
   }[]
   calendar?: { next_earnings: string | null; ex_dividend_date: string | null }
+  insiders?: { date: string; insider: string; position: string | null; kind: 'compra' | 'venta' | 'recompra' | 'otra'; shares: number | null; value: number | null; text: string | null }[]
   peers: Peer[]
   profile: {
     industry: string | null

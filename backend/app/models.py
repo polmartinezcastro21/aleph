@@ -397,6 +397,31 @@ class AnalystEstimate(Base):
     down_30d: Mapped[int | None]
 
 
+class InsiderTrade(Base):
+    """Compra o venta de acciones de la propia empresa por un directivo o consejero.
+
+    kind: "compra", "venta", "recompra" (la empresa compra sus propias acciones) u "otra"
+    (regalos, opciones, herencias…). Las compras de directivos son la señal más útil: venden
+    por muchos motivos, pero compran por uno.
+    """
+
+    __tablename__ = "insider_trades"
+    __table_args__ = (UniqueConstraint("instrument_id", "key", name="insider_trade_once"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    instrument_id: Mapped[int] = mapped_column(
+        ForeignKey("instruments.id", ondelete="CASCADE"), index=True
+    )
+    key: Mapped[str] = mapped_column(String(64))  # huella de la operación (no repetirla)
+    date: Mapped[date] = mapped_column(Date, index=True)
+    insider: Mapped[str] = mapped_column(String(200))
+    position: Mapped[str | None] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(20))
+    shares: Mapped[Decimal | None] = mapped_column(Numeric(20, 2))
+    value: Mapped[Decimal | None] = mapped_column(Numeric(20, 2))
+    text: Mapped[str | None] = mapped_column(String(300))
+
+
 class FxRate(Base):
     """Tipo de cambio diario: cuántos euros vale una unidad de `currency`."""
 

@@ -317,6 +317,11 @@ const HELP_DATA = {
     what: 'Las previsiones de beneficio por acción y de ventas para este ejercicio y el siguiente, cómo han cambiado en 30 y 90 días, cuántos analistas las han subido o bajado y las próximas fechas de la empresa (resultados y dividendo).',
     how: 'Lo importante no es tanto la previsión en sí como su dirección: si los analistas la van subiendo (revisiones al alza), suele ser buena señal; si la bajan, mala. Es el factor «Revisiones» del buscador.',
   },
+  insiders: {
+    title: 'Directivos',
+    what: 'Las compras y ventas de acciones de la propia empresa por sus directivos y consejeros, y las recompras de la empresa.',
+    how: 'Fíjate en las compras: los directivos conocen su empresa mejor que nadie y compran cuando creen que va a subir. Las ventas dicen menos (pueden ser por impuestos o gastos personales). Si un directivo compra algo que tienes o sigues, te llega una alerta.',
+  },
   analysts: {
     title: 'Analistas',
     what: 'Las recomendaciones y precios objetivo de los analistas que siguen la empresa.',
@@ -510,6 +515,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   metrics: 'Empresas → ficha → Métricas',
   scores: 'Empresas → ficha → debajo de Métricas',
   analysts: 'Empresas → ficha → Analistas',
+  insiders: 'Empresas → ficha → Directivos (debajo de Analistas)',
   estimates: 'Empresas → ficha → Analistas → Lo que esperan',
   accounts: 'Empresas → ficha → Cuentas anuales',
   reliability: 'Empresas → ficha → Fiabilidad de los datos (arriba)',
@@ -534,7 +540,7 @@ export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },
   { title: 'Impuestos', topics: ['tax_summary', 'sales', 'dividends', 'transfers', 'if_sold', 'sale_simulator', 'prior_losses'] },
-  { title: 'Empresas', topics: ['add_company', 'conclusions', 'thesis', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'accounts', 'reliability', 'company_news'] },
+  { title: 'Empresas', topics: ['add_company', 'conclusions', 'thesis', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'insiders', 'accounts', 'reliability', 'company_news'] },
   { title: 'Fondos', topics: ['funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
   { title: 'Laboratorio y alertas', topics: ['ic', 'reports'] },
 ]

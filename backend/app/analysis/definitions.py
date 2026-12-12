@@ -228,6 +228,25 @@ METRICS: dict[str, dict] = {
         "better": "low",
         "help": "Antigüedad del último trimestre publicado en la fuente.",
     },
+    # ---- Directivos ----
+    "insider_buys_6m": {
+        "label": "Compras de directivos (6 meses)",
+        "format": "num",
+        "better": "high",
+        "help": "Cuántas veces han comprado acciones de su empresa los directivos o consejeros en los últimos 6 meses.",
+    },
+    "insider_sells_6m": {
+        "label": "Ventas de directivos (6 meses)",
+        "format": "num",
+        "better": None,
+        "help": "Cuántas veces han vendido. Venden por muchos motivos (comprarse una casa, impuestos…), así que importa menos que las compras.",
+    },
+    "insider_net_6m": {
+        "label": "Compras menos ventas de directivos",
+        "format": "pct",
+        "better": "high",
+        "help": "Lo que han comprado menos lo que han vendido los directivos en 6 meses, sobre lo que vale la empresa.",
+    },
     # ---- Previsiones de los analistas ----
     "eps_revision_30d": {
         "label": "Revisión del beneficio (30 días)",

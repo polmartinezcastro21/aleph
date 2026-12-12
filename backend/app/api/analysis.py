@@ -138,6 +138,21 @@ def _insights_out(ins: insights.Insights) -> dict:
     }
 
 
+def _insiders_out(session, instrument_id: int) -> list[dict]:
+    """Operaciones de directivos del último año (las 20 más recientes)."""
+    from datetime import timedelta
+
+    from app.fundamentals.insiders import recent
+
+    since = date.today() - timedelta(days=365)
+    trades = recent(session, [instrument_id], since).get(instrument_id, [])
+    return [
+        {"date": t.date, "insider": t.insider, "position": t.position, "kind": t.kind,
+         "shares": _num(t.shares), "value": _num(t.value), "text": t.text}
+        for t in trades[:20]
+    ]  # fmt: skip
+
+
 def _estimates_out(session, instrument_id: int) -> list[dict]:
     """Lo que esperan los analistas para este ejercicio y el siguiente, y cómo ha cambiado."""
     rows = estimates.latest_estimates(session, [instrument_id]).get(instrument_id, {})
@@ -229,6 +244,7 @@ def company(instrument_id: int, session: SessionDep, universe: str = "es") -> di
         "insights": _insights_out(all_ins[instrument_id]),
         "thesis": _thesis_out(a, sector_median),
         "estimates": _estimates_out(session, instrument_id),
+        "insiders": _insiders_out(session, instrument_id),
         "calendar": {
             "next_earnings": a.snapshot.next_earnings if a.snapshot else None,
             "ex_dividend_date": a.snapshot.ex_dividend_date if a.snapshot else None,

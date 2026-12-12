@@ -58,6 +58,8 @@ class CompanyData:
     estimates: list[Estimate] = field(default_factory=list)
     # Próxima presentación de resultados y próxima fecha sin derecho a dividendo.
     calendar: dict[str, date | None] = field(default_factory=dict)
+    # Operaciones de directivos: dicts con date, insider, position, shares, value, text.
+    insiders: list[dict] = field(default_factory=list)
 
 
 class FundamentalsProvider(Protocol):

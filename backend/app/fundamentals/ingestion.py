@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.fundamentals import insiders
 from app.fundamentals.provider import FundamentalsProvider
 from app.market_data.fx import update_fx
 from app.market_data.provider import PriceProvider
@@ -151,6 +152,8 @@ def update_fundamentals(
                 if values
                 else stmt.on_conflict_do_nothing()
             )
+        # Operaciones de directivos (las nuevas; las repetidas se ignoran).
+        insiders.store(session, instrument, data.insiders)
         if not rows:
             status, message = IngestionStatus.WARNING, "la fuente no tiene cuentas de esta empresa"
         else:

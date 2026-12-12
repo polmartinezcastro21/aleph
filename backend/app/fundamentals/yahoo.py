@@ -170,6 +170,27 @@ def estimates(t) -> list[Estimate]:
     return out
 
 
+def insiders(t) -> list[dict]:
+    """Operaciones de directivos y consejeros (las que tenga la fuente)."""
+    df = _table(t, "insider_transactions")
+    if df is None:
+        return []
+    out = []
+    for _, r in df.iterrows():
+        start = r.get("Start Date")
+        if start is None or str(start) in ("NaT", "nan"):
+            continue
+        out.append({
+            "date": start.date() if hasattr(start, "date") else start,
+            "insider": str(r.get("Insider") or "")[:200],
+            "position": (str(r.get("Position") or "") or None),
+            "shares": _number(r.get("Shares")),
+            "value": _number(r.get("Value")),
+            "text": (str(r.get("Text") or "") or None),
+        })  # fmt: skip
+    return out
+
+
 def calendar(t) -> dict:
     try:
         cal = t.calendar or {}
@@ -239,4 +260,6 @@ class YahooFundamentals:
                 items.extend(statement_items(getattr(t, attr), statement, period))
             except Exception:  # noqa: BLE001 - si falta una tabla se sigue con las demás
                 continue
-        return CompanyData(profile, Snapshot(values), items, estimates(t), calendar(t))
+        return CompanyData(
+            profile, Snapshot(values), items, estimates(t), calendar(t), insiders(t)
+        )

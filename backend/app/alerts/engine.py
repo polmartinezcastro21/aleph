@@ -109,6 +109,12 @@ def collect(session: Session, user: User, today: date | None = None) -> list[rul
                     month = today.strftime("%Y-%m")
                     drafts += rules.estimate_revision(inst.id, inst.name, revision, month)
 
+        from app.fundamentals.insiders import recent
+
+        for iid, trades in recent(session, list(ids), today - timedelta(days=14)).items():
+            if iid in instruments:
+                drafts += rules.insider_buy(iid, instruments[iid].name, trades, today)
+
         news: dict[int, list[rules.NewsLite]] = defaultdict(list)
         for item, an in session.execute(
             select(NewsItem, NewsAnalysis)

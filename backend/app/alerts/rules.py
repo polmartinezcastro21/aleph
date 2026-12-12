@@ -158,6 +158,24 @@ def estimate_revision(
     ]
 
 
+def insider_buy(inst_id: int, name: str, trades: list, today) -> list[Draft]:
+    """Un directivo ha comprado acciones en las últimas dos semanas (cada compra, una vez)."""
+    out = []
+    for tr in trades:
+        if tr.kind != "compra" or (today - tr.date).days > 14:
+            continue
+        value = f" por {float(tr.value):,.0f}".replace(",", ".") if tr.value else ""
+        out.append(Draft(
+            "directivos", "info",
+            f"{name}: un directivo ha comprado acciones{value}",
+            f"{tr.insider}{f' ({tr.position})' if tr.position else ''} "
+            f"compró el {tr.date:%d/%m/%Y}. Los directivos venden por muchos motivos, "
+            "pero compran cuando creen que la acción va a subir.",
+            f"directivos:{inst_id}:{tr.key}", inst_id,
+        ))  # fmt: skip
+    return out
+
+
 def thesis_danger(
     inst_id: int, name: str, verdict: str, failed: list[str], year: int
 ) -> list[Draft]:
