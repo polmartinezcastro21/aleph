@@ -1157,3 +1157,85 @@ a.tile:hover {
   border-radius: var(--radius);
   background: var(--accent-soft);
 }
+
+/* ---------- Foso y estrellas ---------- */
+.moat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.moat-box {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--hover);
+}
+
+.moat-level {
+  font-size: 1.3rem;
+}
+
+.moat-level.amplio { color: var(--good); }
+.moat-level.estrecho { color: var(--accent); }
+.moat-level.ninguno { color: var(--muted); }
+
+.moat-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 90px;
+  margin-top: 6px;
+}
+
+.moat-bars div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 100%;
+  gap: 4px;
+}
+
+.moat-bars span {
+  width: 100%;
+  max-width: 44px;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--muted);
+}
+
+.moat-bars span.good { background: var(--good); }
+.moat-bars span.warn { background: var(--warn); }
+.moat-bars span.bad { background: var(--bad); }
+
+.moat-bars small {
+  color: var(--muted);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.moat-reasons {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+.stars {
+  font-size: 1.6rem;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+
+.stars-off {
+  color: var(--line, rgb(128 128 128 / 30%));
+  opacity: 0.35;
+}
+
+.stars-mini {
+  color: var(--accent);
+  white-space: nowrap;
+  font-size: 0.75rem;
+}

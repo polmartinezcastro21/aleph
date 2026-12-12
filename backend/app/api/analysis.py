@@ -61,6 +61,8 @@ def _row(a: service.CompanyAnalysis, ins: insights.Insights | None = None) -> di
     return {
         "fair_upside": _num(ins.fair.upside) if ins and len(ins.fair.models) >= 2 else None,
         "health": ins.health if ins else None,
+        "stars": ins.stars.stars if ins and ins.stars else None,
+        "moat": ins.moat.level if ins and ins.moat else None,
         "id": a.instrument.id,
         "ticker": a.instrument.ticker,
         "name": a.instrument.name,
@@ -139,7 +141,25 @@ def _insights_out(ins: insights.Insights) -> dict:
         "checks": [
             {"axis": c.axis, "label": c.label, "passed": c.passed} for c in ins.items
         ],
+        "moat": _moat_out(ins.moat),
+        "stars": _stars_out(ins.stars),
     }
+
+
+def _moat_out(m) -> dict | None:
+    if m is None:
+        return None
+    return {"level": m.level, "trend": m.trend, "measure": m.measure, "median": _num(m.median),
+            "years": m.years, "history": [{"year": y, "value": _num(v)} for y, v in m.history],
+            "reasons": m.reasons}  # fmt: skip
+
+
+def _stars_out(s) -> dict | None:
+    if s is None:
+        return None
+    return {"stars": s.stars, "uncertainty": s.uncertainty, "margin": _num(s.margin),
+            "reasons": s.reasons, "buy_below": _num(s.buy_below),
+            "sell_above": _num(s.sell_above)}  # fmt: skip
 
 
 def _insiders_out(session, instrument_id: int) -> list[dict]:

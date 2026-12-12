@@ -10,6 +10,7 @@ import {
   type MomentumResult,
   type FairValueResult,
   type ThesisLabResult,
+  type MoatLabResult,
   type ScoresResult,
   type SeasonalityResult,
 } from '../labApi'
@@ -101,6 +102,7 @@ export function Lab() {
       <ScoresExperiment />
       <FairValueExperiment />
       <ThesisExperiment />
+      <MoatExperiment />
     </div>
   )
 }
@@ -697,6 +699,104 @@ function ThesisExperiment() {
                       <td className="num">{p.companies}</td>
                       {VERDICT_ORDER.map((g) => (
                         <td key={g} className={`num ${sign(p.groups[g]?.mean)}`}>{pct(p.groups[g]?.mean)} <span className="muted small">({p.groups[g]?.n ?? 0})</span></td>
+                      ))}
+                      <td className={`num ${sign(p.ic)}`}>{num(p.ic, 3)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted small">El último periodo aún no ha completado sus 12 meses.</p>
+          </details>
+        </>
+      )}
+    </Experiment>
+  )
+}
+
+const MOAT_ORDER = ['amplio', 'estrecho', 'ninguno']
+const STAR_ORDER = ['5', '4', '3', '2', '1']
+
+function MoatExperiment() {
+  const { data, error } = useLoad<MoatLabResult>(() => labApi.moat(), [])
+  const s = data?.summary
+  const moatWorks = !!s && s.moat_periods > 0 && (s.moat_spread ?? 0) > 0 && s.moat_spread_positive === s.moat_periods
+  const starsWork = !!s && (s.stars_ic ?? 0) >= 0.05 && s.stars_spread_positive >= s.stars_spread_periods - 1
+  const cols = [...MOAT_ORDER, ...STAR_ORDER]
+  const label = (g: string) => (MOAT_ORDER.includes(g) ? `Foso ${g}` : '★'.repeat(Number(g)))
+  return (
+    <Experiment n={9} title="¿Sirven el foso y las estrellas?" question="Si cada 30 de abril hubieras calculado el foso y las estrellas de cada empresa (con lo que se sabía ese día), ¿las de foso amplio y las de 5 estrellas lo habrían hecho mejor el año siguiente?">
+      {error && <p className="bad small">{error}</p>}
+      {!data || !s ? <p className="muted">Calculando (unas 300 empresas en cada fecha)…</p> : (
+        <>
+          <h3>Foso económico</h3>
+          <div className="quint">
+            {MOAT_ORDER.map((g) => {
+              const v = data.groups[g]
+              return (
+                <div key={g}>
+                  <span className="small muted">Foso {g} ({v?.n ?? 0})</span>
+                  <b className={sign(v?.mean)}>{pct(v?.mean)}</b>
+                  <span className="small muted">la típica: {pct(v?.median)}</span>
+                </div>
+              )
+            })}
+          </div>
+          <p className="small">
+            Las de foso amplio ganaron a las sin foso en <b>{s.moat_spread_positive} de {s.moat_periods} años</b>, por{' '}
+            <b>{pct(s.moat_spread)}</b> de media.
+          </p>
+          <p className={`banner ${moatWorks ? 'good' : 'warn'} small`}>
+            {moatWorks
+              ? `Conclusión: prometedor. Las empresas con foso (amplio o estrecho) lo hicieron mejor que las sin foso, pero solo hay ${s.moat_periods} años con cuentas suficientes para calcularlo: es una pista, todavía no una prueba. Por eso el foso se enseña en la ficha pero no cuenta en los rankings.`
+              : 'Conclusión: con estos datos no se ve que el foso ayude a elegir.'}
+          </p>
+          <h3>Estrellas</h3>
+          <div className="quint">
+            {STAR_ORDER.map((g) => {
+              const v = data.groups[g]
+              return (
+                <div key={g}>
+                  <span className="small muted">{'★'.repeat(Number(g))} ({v?.n ?? 0})</span>
+                  <b className={sign(v?.mean)}>{pct(v?.mean)}</b>
+                  <span className="small muted">la típica: {pct(v?.median)}</span>
+                </div>
+              )
+            })}
+          </div>
+          <p className="small">
+            Las de 5 estrellas ganaron a las de 1 en <b>{s.stars_spread_positive} de {s.stars_spread_periods} años</b>, por{' '}
+            <b className={sign(s.stars_spread)}>{pct(s.stars_spread)}</b> de media. IC medio: <b className={sign(s.stars_ic)}>{num(s.stars_ic, 3)}</b>.
+          </p>
+          <p className={`banner ${starsWork ? 'good' : 'warn'} small`}>
+            {starsWork
+              ? 'Conclusión: sí han servido: las empresas baratas exigiendo margen lo hicieron mejor.'
+              : 'Conclusión: no han servido para elegir. Es lógico: las estrellas salen del valor justo, y el valor justo tampoco acertó (experimento 7). Que una empresa esté «barata» según sus números no basta: a menudo lo está por algo. Úsalas como orientación del precio, nunca como señal de compra.'}
+          </p>
+          <div className="alerts">
+            <b>Cómo leer esto:</b>
+            <ul>
+              <li>La fuente gratuita solo da 4-5 años de cuentas: en el pasado había menos años, así que aquí el foso se calcula con 3 (hoy, con 4 o más).</li>
+              <li>Pocos años de un mismo ciclo de mercado y solo empresas que siguen cotizando (sesgo de supervivencia).</li>
+            </ul>
+          </div>
+          <details>
+            <summary className="small">Ver cada periodo</summary>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Periodo</th>
+                    {cols.map((g) => <th key={g} className="num">{label(g)}</th>)}
+                    <th className="num">IC estrellas</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.periods.map((p) => (
+                    <tr key={p.start} className="static">
+                      <td>{formatDate(p.start)} → {formatDate(p.end)}</td>
+                      {cols.map((g) => (
+                        <td key={g} className={`num ${sign(p.groups[g]?.mean)}`}>{p.groups[g]?.n ? <>{pct(p.groups[g]?.mean)} <span className="muted small">({p.groups[g]?.n})</span></> : '—'}</td>
                       ))}
                       <td className={`num ${sign(p.ic)}`}>{num(p.ic, 3)}</td>
                     </tr>

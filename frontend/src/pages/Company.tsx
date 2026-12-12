@@ -1,5 +1,6 @@
 import { CompanyInsights, PeersTable } from '../components/CompanyInsights'
 import { ThesisTest } from '../components/ThesisTest'
+import { MoatStars } from '../components/MoatStars'
 import { RiskBadge } from '../components/RiskBadge'
 import { useEffect, useMemo, useState } from 'react'
 import { api, type PricePoint } from '../api'
@@ -109,6 +110,7 @@ export function Company({
 
       {c.insights && <CompanyInsights ins={c.insights} currency={c.currency} />}
       {c.thesis && <ThesisTest thesis={c.thesis} />}
+      {c.insights && <MoatStars ins={c.insights} currency={c.currency} />}
       {c.peers && <PeersTable peers={c.peers} onOpen={onOpenPeer} />}
 
       <section className="card">

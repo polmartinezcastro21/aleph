@@ -129,6 +129,22 @@ export type ThesisLabResult = {
   groups: Record<string, { n: number; mean: number | null; median: number | null; excess: number | null }>
 }
 
+export type MoatLabResult = {
+  periods: { start: string; end: string; companies: number; ic: number | null; groups: Record<string, { n: number; mean: number | null }> }[]
+  summary: {
+    moat_spread: number | null
+    moat_spread_positive: number
+    moat_periods: number
+    stars_ic: number | null
+    stars_ic_positive: number
+    stars_periods: number
+    stars_spread: number | null
+    stars_spread_positive: number
+    stars_spread_periods: number
+  }
+  groups: Record<string, { n: number; mean: number | null; median: number | null; excess: number | null }>
+}
+
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(path)
   if (!r.ok) {
@@ -150,4 +166,5 @@ export const labApi = {
   scores: () => get<ScoresResult>('/api/lab/scores'),
   fairValue: () => get<FairValueResult>('/api/lab/fair-value'),
   thesis: () => get<ThesisLabResult>('/api/lab/thesis'),
+  moat: () => get<MoatLabResult>('/api/lab/moat'),
 }

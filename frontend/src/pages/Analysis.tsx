@@ -234,6 +234,7 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
                   <th>Factores</th>
                   <th className="num">Valor justo<Help topic="fair_value" /></th>
                   <th>Salud<Help topic="health" /></th>
+                  <th>Foso<Help topic="moat" /></th>
                   {COLUMNS.map((c) => header(c.key, c.label, true, c.metric && defs ? defs.metrics[c.metric]?.help : undefined))}
                   {header('piotroski', 'Piotroski', true, defs?.metrics.piotroski.help)}
                   {header('analysts', 'Analistas', true, 'Número de analistas y potencial hasta su precio objetivo medio')}
@@ -255,6 +256,10 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
                       {r.fair_upside === null ? '—' : `${r.fair_upside > 0 ? '+' : ''}${formatMetric(r.fair_upside, 'pct')}`}
                     </td>
                     <td>{r.health ? `${r.health}/5` : '—'}</td>
+                    <td className="small" title={r.stars ? `${r.stars} de 5 estrellas` : undefined}>
+                      {r.moat === 'amplio' ? 'Amplio' : r.moat === 'estrecho' ? 'Estrecho' : r.moat === 'ninguno' ? <span className="muted">No</span> : '—'}
+                      {r.stars ? <span className="stars-mini"> {'★'.repeat(r.stars)}</span> : null}
+                    </td>
                     {COLUMNS.map((c) => (
                       <td key={c.key} className="num">
                         {formatMetric(r.metrics[c.key], defs?.metrics[c.metric!]?.format ?? 'num')}

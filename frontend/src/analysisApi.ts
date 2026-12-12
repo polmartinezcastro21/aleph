@@ -26,6 +26,8 @@ export type Analysts = {
 export type ScreenerRow = {
   fair_upside: number | null
   health: number | null
+  stars?: number | null
+  moat?: string | null
   id: number
   ticker: string
   name: string
@@ -90,6 +92,23 @@ export type CompanyInsights = {
   strengths: string[]
   weaknesses: string[]
   checks: { axis: string; label: string; passed: boolean | null }[]
+  moat?: {
+    level: 'amplio' | 'estrecho' | 'ninguno' | null
+    trend: 'mejora' | 'estable' | 'empeora' | null
+    measure: string
+    median: number | null
+    years: number
+    history: { year: number; value: number }[]
+    reasons: string[]
+  } | null
+  stars?: {
+    stars: number | null
+    uncertainty: 'baja' | 'media' | 'alta' | 'muy alta' | null
+    margin: number | null
+    reasons: string[]
+    buy_below: number | null
+    sell_above: number | null
+  } | null
 }
 
 export type Peer = {

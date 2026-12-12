@@ -350,6 +350,17 @@ const HELP_DATA = {
     ],
   },
 
+  moat: {
+    title: 'Foso y estrellas',
+    what: 'El «foso» es la ventaja que protege a una empresa de sus competidores (marca, patentes, costes más bajos, clientes que no se pueden ir fácilmente…), como el foso de un castillo. Se nota en los números: gana mucho más de lo que le cuesta su capital y lo mantiene año tras año. Las estrellas (1 a 5) dicen lo barata que está frente a su valor justo.',
+    how: 'Foso amplio: rentabilidad sobre el capital (ROIC; en bancos, ROE) mediana del 15 % o más, casi todos los años por encima del 10 %, sin perder margen ni ventas. Estrecho: mediana del 10 % o más. Las estrellas exigen más descuento cuanto más difícil es estimar el valor (incertidumbre): 5 estrellas si cotiza un 20 % por debajo de su valor justo con incertidumbre baja, un 30 % con media, un 40 % con alta y un 55 % con muy alta.',
+    points: [
+      'Idea de Morningstar; ellos deciden el foso con analistas que estudian cada negocio. Aquí sale solo de los números (normalmente 4-5 años de cuentas).',
+      'En el Laboratorio (experimento 9) las estrellas no han servido para elegir, y el foso es prometedor pero con pocos años de prueba: por eso no cuentan en los rankings.',
+      'Más estrellas = más barata. Foso amplio es mejor que estrecho, y estrecho mejor que ninguno.',
+    ],
+  },
+
   // ---------- Fondos ----------
   funds_table: {
     title: 'Tabla de fondos',
@@ -507,6 +518,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   prior_losses: 'Impuestos → Pérdidas de años anteriores',
   conclusions: 'Empresas → abre una empresa → Conclusiones',
   thesis: 'Empresas → abre una empresa → Prueba de la tesis (debajo de Conclusiones)',
+  moat: 'Empresas → abre una empresa → Foso y estrellas (debajo de la Prueba de la tesis)',
   fair_value: 'Empresas → columna Valor justo; y en la ficha → Conclusiones',
   health: 'Empresas → columna Salud; y en la ficha → Conclusiones',
   snowflake: 'Empresas → ficha → Conclusiones (el dibujo de cinco puntas)',
@@ -540,7 +552,7 @@ export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },
   { title: 'Impuestos', topics: ['tax_summary', 'sales', 'dividends', 'transfers', 'if_sold', 'sale_simulator', 'prior_losses'] },
-  { title: 'Empresas', topics: ['add_company', 'conclusions', 'thesis', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'insiders', 'accounts', 'reliability', 'company_news'] },
+  { title: 'Empresas', topics: ['add_company', 'conclusions', 'thesis', 'moat', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'insiders', 'accounts', 'reliability', 'company_news'] },
   { title: 'Fondos', topics: ['funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
   { title: 'Laboratorio y alertas', topics: ['ic', 'reports'] },
 ]

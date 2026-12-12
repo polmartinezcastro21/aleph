@@ -10,6 +10,8 @@ import math
 import statistics
 from dataclasses import dataclass, field
 
+from app.analysis import moat as moat_mod
+
 DISCOUNT_RATE = 0.09  # rentabilidad que se le pide a una acción (coste del capital)
 TERMINAL_GROWTH = 0.02  # crecimiento a muy largo plazo (similar a la inflación)
 FINANCIAL_SECTORS = ("Financial Services", "Real Estate")  # el flujo de caja no sirve igual
@@ -396,6 +398,8 @@ class Insights:
     strengths: list[str]
     weaknesses: list[str]
     items: list[Check]
+    moat: "moat_mod.Moat | None" = None
+    stars: "moat_mod.Stars | None" = None
 
 
 def analyze(a, medians: dict[str, float]) -> Insights:
@@ -412,4 +416,7 @@ def analyze(a, medians: dict[str, float]) -> Insights:
     if score is not None and distressed and score > 2:
         score, label = 2, HEALTH_LABELS[2]
     good, bad = highlights(items)
-    return Insights(fv, score, label, snowflake(items), good, bad, items)
+    sector = a.profile.sector if getattr(a, "profile", None) else None
+    foso = moat_mod.moat(fin, sector) if fin else None
+    rated = moat_mod.rate(fv.price, fv.value, [m.value for m in fv.models], a.metrics, fin) if fin else None
+    return Insights(fv, score, label, snowflake(items), good, bad, items, foso, rated)

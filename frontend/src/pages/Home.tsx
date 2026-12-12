@@ -217,7 +217,7 @@ export function Home({ name }: { name: string }) {
         </Tile>
 
         <Tile href="#lab" title="Laboratorio" topic="lab" art={<LabArt />}>
-          <p className="tile-figure">7 experimentos con datos reales</p>
+          <p className="tile-figure">9 experimentos con datos reales</p>
         </Tile>
 
         <Tile title="Excel" topic="excel" art={<ExcelArt />}>
