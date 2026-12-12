@@ -160,6 +160,14 @@ def cmd_news(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_macro(_: argparse.Namespace) -> int:
+    from app.macro import service as macro
+
+    with SessionLocal() as session:
+        macro.update(session)
+    return 0
+
+
 def cmd_alerts(_: argparse.Namespace) -> int:
     with SessionLocal() as session:
         new = sum(generate_alerts(session, user) for user in users_for_tasks(session))
@@ -189,9 +197,7 @@ def cmd_market_data(_: argparse.Namespace) -> int:
             select(func.count()).where(Instrument.type == InstrumentType.INDEX)
         )
         has_funds = session.scalar(select(func.count()).select_from(FundProfile))
-        has_universe = session.scalar(
-            select(func.count()).where(UniverseMember.universe == "es")
-        )
+        has_universe = session.scalar(select(func.count()).where(UniverseMember.universe == "es"))
         last_snapshot = session.scalar(select(func.max(MarketSnapshot.date)))
         last_prices = session.scalar(select(func.max(PriceIngestion.finished_at)))
     steps: list[tuple[str, object, argparse.Namespace]] = []
@@ -321,6 +327,7 @@ def main(argv: list[str] | None = None) -> int:
     p_news.set_defaults(func=cmd_news)
 
     sub.add_parser("alerts", help="Revisar y guardar alertas nuevas").set_defaults(func=cmd_alerts)
+    sub.add_parser("macro", help="Actualizar el panel macro").set_defaults(func=cmd_macro)
 
     p_rep = sub.add_parser("report", help="Generar el informe mensual en PDF")
     p_rep.add_argument("--month", help="AAAA-MM (por defecto, el mes pasado)")

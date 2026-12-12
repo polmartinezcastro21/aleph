@@ -52,6 +52,9 @@ try {
     # 5. Fondos y ETFs: composición, comisiones de la fuente y tipo del BCE
     uv run python -m app.cli funds
 
+    # 5b. Panel de economía: tipos, inflación, paro, bolsas, divisas y materias primas
+    uv run python -m app.cli macro
+
     # 6. Noticias: recoger titulares y analizarlos con la IA local (Ollama).
     & (Join-Path $PSScriptRoot "ollama.ps1")
     uv run python -m app.cli news es

@@ -422,6 +422,17 @@ class InsiderTrade(Base):
     text: Mapped[str | None] = mapped_column(String(300))
 
 
+class MacroObservation(Base):
+    """Un dato de economía o de mercados: tipos del BCE y de la Fed, inflación, bonos, paro,
+    índices, divisas y materias primas (panel macro). `series` es la clave de app/macro.SERIES."""
+
+    __tablename__ = "macro_observations"
+
+    series: Mapped[str] = mapped_column(String(40), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    value: Mapped[Decimal] = mapped_column(Numeric(20, 6))
+
+
 class FxRate(Base):
     """Tipo de cambio diario: cuántos euros vale una unidad de `currency`."""
 

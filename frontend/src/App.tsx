@@ -7,6 +7,7 @@ import { GuidePage } from './pages/GuidePage'
 import { Rankings } from './pages/Rankings'
 import { ComparePage } from './pages/ComparePage'
 import { CalendarPage } from './pages/CalendarPage'
+import { MacroPage } from './pages/MacroPage'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -45,6 +46,7 @@ const GROUPS = [
       analysis: 'Empresas',
       funds: 'Fondos',
       market: 'Precios',
+      macro: 'Economía',
       news: 'Noticias',
       lab: 'Laboratorio',
     },
@@ -200,6 +202,8 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           </p>
         ) : route.page === 'guide' ? (
           <GuidePage />
+        ) : route.page === 'macro' ? (
+          <MacroPage />
         ) : route.page === 'calendar' ? (
           <CalendarPage onOpen={(id) => go('analysis', id)} />
         ) : route.page === 'compare' ? (
