@@ -34,6 +34,9 @@ try {
     # 3. Fundamentales, analistas y tipos de cambio del universo español (~15 min)
     uv run python -m app.cli fundamentals es
 
+    # 3b. Empresas que has añadido tú (pocas: cada día)
+    uv run python -m app.cli fundamentals mine
+
     # 4. Informes anuales oficiales (segunda fuente). Solo descarga los que sean nuevos.
     uv run python -m app.cli esef es
 

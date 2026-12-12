@@ -1146,3 +1146,14 @@ a.tile:hover {
   font-size: 0.78rem;
   min-width: 110px;
 }
+
+.add-company {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}

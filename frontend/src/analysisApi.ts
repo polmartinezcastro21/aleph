@@ -175,11 +175,12 @@ async function get<T>(path: string): Promise<T> {
   return r.json()
 }
 
-export type Universe = 'es' | 'eu' | 'us'
+export type Universe = 'es' | 'eu' | 'us' | 'mine'
 export const UNIVERSES: Record<Universe, string> = {
   es: 'Bolsa española',
   eu: 'Europa (Euro Stoxx 50)',
   us: 'EE. UU. (las mayores)',
+  mine: 'Añadidas por mí',
 }
 
 export const analysisApi = {

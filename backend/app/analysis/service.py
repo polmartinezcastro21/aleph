@@ -382,9 +382,15 @@ def analyze_universe(session: Session, code: str) -> dict[int, CompanyAnalysis]:
     cached = _cache.get(code)
     if cached and time.monotonic() - cached[0] < CACHE_SECONDS:
         return cached[1]
+    # Las añadidas por ti se comparan con todas las demás (si no, no habría sector con el que
+    # comparar): se analizan junto al resto y el buscador muestra solo las tuyas.
+    codes = ["es", "eu", "us", "mine"] if code == "mine" else [code]
     instruments = list(
         session.scalars(
-            select(Instrument).join(UniverseMember).where(UniverseMember.universe == code)
+            select(Instrument)
+            .join(UniverseMember)
+            .where(UniverseMember.universe.in_(codes))
+            .distinct()
         )
     )
     analyses = analyze(session, instruments)

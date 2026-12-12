@@ -91,7 +91,7 @@ def collect(session: Session, user: User, today: date | None = None) -> list[rul
             from app.analysis.service import analyze_universe  # evita importación circular
             from app.api.analysis import universe_insights
 
-            for code in ("es", "eu", "us"):
+            for code in ("es", "eu", "us", "mine"):
                 analyses = analyze_universe(session, code)
                 _, medians = universe_insights(analyses)
                 for inst in stocks:

@@ -23,7 +23,7 @@ from app.config import settings
 log = logging.getLogger("aleph.live")
 
 ROTATION = 30  # empresas del resto de la base que se revisan en cada vuelta
-UNIVERSES = ("es", "eu", "us")
+UNIVERSES = ("es", "eu", "us", "mine")
 
 
 @dataclass

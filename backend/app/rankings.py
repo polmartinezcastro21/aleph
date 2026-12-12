@@ -23,7 +23,7 @@ from app.funds.service import fund_metrics, risk_free_rate
 from app.models import FundProfile, Instrument, InstrumentType, Price
 from app.risk import risk_class
 
-STOCK_UNIVERSES = {"es": "España", "eu": "Europa", "us": "EE. UU."}
+STOCK_UNIVERSES = {"es": "España", "eu": "Europa", "us": "EE. UU.", "mine": "Añadidas por mí"}
 
 
 def price_stats(points: fm.Series, rf3: float, today: date) -> dict:

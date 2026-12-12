@@ -4,14 +4,16 @@ import statistics
 from datetime import date
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 
-from app.analysis import estimates, insights, service, thesis
+from app.analysis import custom, estimates, insights, service, thesis
 from app.analysis.definitions import METRICS, STATEMENT_ROWS
 from app.analysis.factors import FACTOR_LABELS, FACTORS
 from app.analysis.metrics import ScoreResult
 from app.analysis.reliability import Check, reliability_summary
 from app.api.deps import SessionDep
-from app.models import Instrument
+from app.models import Instrument, UniverseMember
 
 router = APIRouter(prefix="/api/analysis", tags=["análisis"])
 
@@ -174,8 +176,16 @@ def screener(session: SessionDep, universe: str = "es", refresh: bool = False) -
         service.clear_cache()
     analyses = service.analyze_universe(session, universe)
     ins, _ = universe_insights(analyses)
+    shown = analyses.values()
+    if universe == custom.MINE:
+        mine = set(
+            session.scalars(
+                select(UniverseMember.instrument_id).where(UniverseMember.universe == custom.MINE)
+            )
+        )
+        shown = [a for a in shown if a.instrument.id in mine]
     return sorted(
-        (_row(a, ins.get(a.instrument.id)) for a in analyses.values()),
+        (_row(a, ins.get(a.instrument.id)) for a in shown),
         key=lambda r: -(r["metrics"]["market_cap"] or 0),
     )
 
@@ -277,3 +287,33 @@ def company(instrument_id: int, session: SessionDep, universe: str = "es") -> di
         ],
         "as_of": date.today(),
     }
+
+
+class AddCompanyIn(BaseModel):
+    ticker: str = Field(min_length=1, max_length=20)
+
+
+@router.get("/lookup")
+def lookup(q: str) -> list[dict]:
+    """Busca acciones de cualquier bolsa por nombre o ticker."""
+    q = q.strip()
+    if len(q) < 2:
+        return []
+    try:
+        return custom.lookup(q)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"No se ha podido buscar: {e}") from e
+
+
+@router.post("/companies")
+def add_company(body: AddCompanyIn, session: SessionDep) -> dict:
+    """Añade cualquier empresa: descarga sus cuentas y precios y la deja lista para analizar."""
+    from app.fundamentals.yahoo import YahooFundamentals
+    from app.market_data.yahoo import YahooProvider
+
+    try:
+        inst, code = custom.add_company(session, body.ticker, YahooFundamentals(), YahooProvider())
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    service.clear_cache()
+    return {"id": inst.id, "name": inst.name, "ticker": inst.ticker, "universe": code}

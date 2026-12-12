@@ -115,6 +115,12 @@ const HELP_DATA = {
     how: 'Es una estimación antes de impuestos: las empresas pueden subir, bajar o quitar el dividendo. Los fondos y ETFs de acumulación no reparten (lo reinvierten).',
   },
 
+  add_company: {
+    title: 'Añadir cualquier empresa',
+    what: 'Busca cualquier acción del mundo por nombre o ticker y Aleph descarga en el momento sus cuentas, precios y previsiones, y la analiza igual que a las demás (comparándola con todas las que conoce).',
+    how: 'Quedan en el grupo «Añadidas por mí» del buscador y se actualizan cada día. Con empresas pequeñas o de bolsas poco conocidas, la fuente puede tener menos datos.',
+  },
+
   // ---------- Carteras ----------
   evolution: {
     title: 'Evolución',
@@ -462,6 +468,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   calendar: 'Menú → Calendario',
   dividend_forecast: 'Calendario → Tus dividendos previstos',
   analysis: 'Menú → Empresas',
+  add_company: 'Empresas → «¿No está la que buscas?» (arriba)',
   rankings: 'Menú → Rankings',
   comparator: 'Menú → Comparador (o marca la casilla «Comparar» en Rankings o en Fondos)',
   funds: 'Menú → Fondos',
@@ -527,7 +534,7 @@ export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },
   { title: 'Impuestos', topics: ['tax_summary', 'sales', 'dividends', 'transfers', 'if_sold', 'sale_simulator', 'prior_losses'] },
-  { title: 'Empresas', topics: ['conclusions', 'thesis', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'accounts', 'reliability', 'company_news'] },
+  { title: 'Empresas', topics: ['add_company', 'conclusions', 'thesis', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'accounts', 'reliability', 'company_news'] },
   { title: 'Fondos', topics: ['funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
   { title: 'Laboratorio y alertas', topics: ['ic', 'reports'] },
 ]

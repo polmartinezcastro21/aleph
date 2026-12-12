@@ -10,6 +10,7 @@ import {
   type FactorKey,
   type ScreenerRow, UNIVERSES, type Universe } from '../analysisApi'
 import { Company } from './Company'
+import { AddCompany } from '../components/AddCompany'
 import { Help } from '../components/Help'
 
 const DEFAULT_WEIGHTS: Record<FactorKey, number> = {
@@ -166,6 +167,12 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
             {showWeights ? 'Ocultar pesos' : 'Ajustar pesos'}
           </button>
         </div>
+        <AddCompany
+          onAdded={(id) => {
+            setUniverse('mine')
+            onOpen(id)
+          }}
+        />
 
         {showWeights && defs && (
           <div className="weights">
