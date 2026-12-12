@@ -2,6 +2,7 @@
 
 import statistics
 from datetime import date
+from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -37,6 +38,9 @@ SCREENER_METRICS = [
 
 
 def _num(x):
+    # Los decimales exactos de la base de datos (Decimal) se envían como número, no como texto.
+    if isinstance(x, Decimal):
+        x = float(x)
     return round(x, 6) if isinstance(x, float) else x
 
 
