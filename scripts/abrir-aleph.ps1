@@ -31,7 +31,14 @@ Avisa "Abriendo Aleph… (tras reiniciar el PC tarda un minuto o dos)"
 # 1. Base de datos
 & pg_ctl -D $pgdata status *> $null
 if ($LASTEXITCODE -ne 0) {
-    & pg_ctl -D $pgdata -l "$pgdata\postgres.log" -o "-p 5432 -c listen_addresses=localhost" -w start | Out-Null
+    # Se lanza aparte y se espera aquí: si se esperase a pg_ctl directamente, PowerShell se quedaba
+    # colgado para siempre (la base de datos sigue viva con su salida abierta).
+    Start-Process pg_ctl -ArgumentList "-D", "`"$pgdata`"", "-l", "`"$pgdata\postgres.log`"", "-o", "`"-p 5432 -c listen_addresses=localhost`"", "start" -WindowStyle Hidden
+    $hasta = (Get-Date).AddMinutes(2)
+    do {
+        Start-Sleep -Seconds 1
+        & pg_isready -h localhost -p 5432 *> $null
+    } while ($LASTEXITCODE -ne 0 -and (Get-Date) -lt $hasta)
 }
 
 # 2. La web compilada: se rehace solo si el código es más nuevo que la última compilación.
