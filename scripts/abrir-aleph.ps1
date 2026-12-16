@@ -2,6 +2,8 @@
 # - La base de datos y un único servidor (la API, que además sirve la web ya compilada).
 # - Si has cambiado el código de la web, la vuelve a compilar antes.
 # Lo ejecuta el acceso directo «Aleph» del escritorio (a través de abrir-aleph.vbs, que lo oculta).
+# Con -SinVentana solo lo enciende, sin abrir nada: así arranca al iniciar sesión (arrancar-aleph.vbs).
+param([switch]$SinVentana)
 $raiz = Split-Path $PSScriptRoot -Parent
 $herramientas = "$env:USERPROFILE\herramientas"
 $pgdata = "$herramientas\pgdata"
@@ -28,11 +30,11 @@ function Chrome($u) {
 }
 
 # ¿Ya está en marcha? Entonces solo se abre.
-if (Responde $url) { Chrome $url; exit }
+if (Responde $url) { if (-not $SinVentana) { Chrome $url }; exit }
 # Mientras Claude trabaja en el código, la web va en el puerto 5173 (el backend no la sirve).
 if ((Responde "$url/api/health") -and (Responde "http://localhost:5173")) { Chrome "http://localhost:5173"; exit }
 
-Avisa "Abriendo Aleph… (tras reiniciar el PC tarda un minuto o dos)"
+if (-not $SinVentana) { Avisa "Abriendo Aleph… (tras reiniciar el PC tarda un minuto o dos)" }
 
 # 1. Base de datos
 & pg_ctl -D $pgdata status *> $null
@@ -77,4 +79,4 @@ while (-not (Responde $url)) {
     }
     Start-Sleep -Seconds 2
 }
-Chrome $url
+if (-not $SinVentana) { Chrome $url }
