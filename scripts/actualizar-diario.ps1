@@ -61,6 +61,9 @@ try {
     # 5d. Foto del patrimonio total del día
     uv run python -m app.cli wealth
 
+    # 5e. Copia de seguridad de la base de datos (Documentos\Aleph\copias, las 14 últimas)
+    uv run python -m app.cli backup
+
     # 6. Noticias: recoger titulares y analizarlos con la IA local (Ollama).
     & (Join-Path $PSScriptRoot "ollama.ps1")
     uv run python -m app.cli news es

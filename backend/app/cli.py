@@ -186,6 +186,14 @@ def cmd_wealth(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_backup(_: argparse.Namespace) -> int:
+    from app import backup
+
+    path = backup.run()
+    print(f"Copia de seguridad: {path} ({path.stat().st_size / 1e6:.0f} MB)")
+    return 0
+
+
 def cmd_alerts(_: argparse.Namespace) -> int:
     with SessionLocal() as session:
         new = sum(generate_alerts(session, user) for user in users_for_tasks(session))
@@ -346,6 +354,9 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("alerts", help="Revisar y guardar alertas nuevas").set_defaults(func=cmd_alerts)
     sub.add_parser("macro", help="Actualizar el panel macro").set_defaults(func=cmd_macro)
+    sub.add_parser("backup", help="Copia de seguridad de la base de datos").set_defaults(
+        func=cmd_backup
+    )
     sub.add_parser("wealth", help="Foto diaria del patrimonio").set_defaults(func=cmd_wealth)
     sub.add_parser("strategies", help="Compra mensual de las estrategias en directo").set_defaults(
         func=cmd_strategies
