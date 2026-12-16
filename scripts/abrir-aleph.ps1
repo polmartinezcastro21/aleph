@@ -18,7 +18,12 @@ function Chrome($u) {
     $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
                 "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
                 "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if ($chrome) { Start-Process $chrome $u } else { Start-Process $u }  # sin Chrome, el navegador de siempre
+    # Si Aleph está instalada como aplicación de Chrome, se abre esa (ventana e icono propios).
+    $app = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Chrome Apps\Aleph*.lnk" -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if ($app) { Start-Process $app.FullName; return }
+    # Si no, una ventana de Chrome sin pestañas ni barra de direcciones, como una aplicación.
+    if ($chrome) { Start-Process $chrome "--app=$u" } else { Start-Process $u }  # sin Chrome, el navegador de siempre
 }
 
 # ¿Ya está en marcha? Entonces solo se abre.

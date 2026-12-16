@@ -1,6 +1,6 @@
 // Trabajador de la app instalable: guarda los archivos de la web para que abra rápido.
 // Los datos (/api) siempre se piden a la red: nunca se muestran cifras viejas.
-const CACHE = 'cartera-v1'
+const CACHE = 'aleph-v2'
 
 self.addEventListener('install', () => self.skipWaiting())
 

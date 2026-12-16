@@ -14,9 +14,11 @@ import '@fontsource/manrope/700.css'
 import './index.css'
 import App from './App.tsx'
 import { startAppearance } from './appearance'
+import { startInstall } from './install'
 
 // La apariencia elegida, antes de pintar nada (así no parpadea).
 startAppearance()
+startInstall()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

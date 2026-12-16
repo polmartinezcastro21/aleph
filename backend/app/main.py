@@ -22,6 +22,7 @@ from app.api import (
     exports,
     funds,
     goals,
+    home,
     imports,
     instruments,
     lab,
@@ -67,7 +68,7 @@ protected = [Depends(get_current_user)]
 ROUTERS = (
     instruments, portfolios, imports, analysis, funds, lab, news, alerts, reports, planning, tax,
     expenses, goals, assistant, exports, bank, rankings, calendar, macro, scenarios, screens,
-    notify, wealth,
+    notify, wealth, home,
     strategies,
 )  # fmt: skip
 for module in ROUTERS:

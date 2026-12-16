@@ -1,20 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { alertsApi, type AlertItem } from '../alertsApi'
 import { api, type Portfolio, type Summary } from '../api'
 import { Help } from '../components/Help'
 import {
-  AlertsArt,
   CompaniesArt,
-  ExcelArt,
   ExpensesArt,
   FundsArt,
   GoalsArt,
   HeroArt,
-  LabArt,
   PortfoliosArt,
   RankingsArt,
   TaxArt,
 } from '../components/Illustrations'
+import { LineChart } from '../components/LineChart'
 import { RiskBadge } from '../components/RiskBadge'
 import { expensesApi, type ExpensesSummary } from '../expensesApi'
 import type { HelpTopic } from '../help'
@@ -30,6 +27,21 @@ const THIS_MONTH = NOW.toISOString().slice(0, 7)
 const HOUR = NOW.getHours()
 
 type Holding = { portfolio: Portfolio; summary: Summary }
+type HomeStatus = {
+  net_worth: number
+  has_wealth: boolean
+  wealth_history: { time: string; value: number }[]
+  investments: number
+  change_today: number
+  change_today_pct: number | null
+  movers: { id: number; name: string; type: string; pct: number; eur: number; date: string }[]
+  market: { key: string; label: string; value: number; date: string; change: number }[]
+  alerts: { id: number; title: string; severity: 'grave' | 'aviso'; instrument_id: number | null }[]
+}
+// La campaña de la renta (abril a junio): solo entonces se destaca Impuestos.
+const TAX_SEASON = NOW.getMonth() >= 3 && NOW.getMonth() <= 5
+const pct = (v: number) => `${v > 0 ? '+' : ''}${(v * 100).toLocaleString('es-ES', { maximumFractionDigits: 2, minimumFractionDigits: 1 })} %`
+const money = (v: number) => `${v > 0 ? '+' : ''}${eur(v)}`
 
 /** Una tarjeta de apartado: dibujo, título con su «?» y lo que hay ahora (sin definiciones). */
 function Tile(props: { href?: string; title: string; topic: HelpTopic; art: ReactNode; children: ReactNode; wide?: boolean }) {
@@ -53,9 +65,9 @@ export function Home({ name }: { name: string }) {
   const [holdings, setHoldings] = useState<Holding[] | null>(null)
   const [goals, setGoals] = useState<Goal[]>([])
   const [spending, setSpending] = useState<ExpensesSummary | null>(null)
-  const [alerts, setAlerts] = useState<AlertItem[]>([])
   const [assets, setAssets] = useState<Asset[] | null>(null)
   const [live, setLive] = useState<{ enabled: boolean; last_run: string | null; new_news: number; refreshed: string[] } | null>(null)
+  const [status, setStatus] = useState<HomeStatus | null>(null)
   const [excel, setExcel] = useState<{ enabled: boolean; path?: string; updated_at?: string | null } | null>(null)
 
   useEffect(() => {
@@ -67,6 +79,10 @@ export function Home({ name }: { name: string }) {
         setHoldings(real.map((p, i) => ({ portfolio: p, summary: sums[i] })))
       })
       .catch(() => setHoldings([]))
+    fetch('/api/home')
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setStatus)
+      .catch(() => setStatus(null))
     goalsApi.list().then(setGoals).catch(() => setGoals([]))
     expensesApi.summary(THIS_MONTH).then(setSpending).catch(() => setSpending(null))
     // Al abrir la app se importan los extractos nuevos de la carpeta vigilada (en silencio).
@@ -75,10 +91,6 @@ export function Home({ name }: { name: string }) {
       .then((r) => (r.ok ? r.json() : null))
       .then(setExcel)
       .catch(() => setExcel(null))
-    alertsApi
-      .list()
-      .then((a) => setAlerts(a.filter((x) => !x.read)))
-      .catch(() => setAlerts([]))
     rankingsApi.assets().then(setAssets).catch(() => setAssets([]))
     fetch('/api/live')
       .then((r) => (r.ok ? r.json() : null))
@@ -118,8 +130,14 @@ export function Home({ name }: { name: string }) {
             </>
           ) : (
             <>
-              <p className="muted small">Tienes invertido</p>
-              <h1 className="hero-number">{eur(total)}</h1>
+              <p className="muted small">{status?.has_wealth ? 'Tu patrimonio neto' : 'Tienes invertido'}</p>
+              <h1 className="hero-number">{eur(status?.has_wealth ? status.net_worth : total)}</h1>
+              {status && status.change_today_pct !== null && (
+                <p className="hero-today">
+                  Hoy <b className={sign(status.change_today)}>{money(status.change_today)}</b>{' '}
+                  <span className={sign(status.change_today)}>({pct(status.change_today_pct)})</span>
+                </p>
+              )}
               <p className="hero-sub">
                 <span className={sign(gain)}>{gain >= 0 ? '+' : ''}{eur(gain)}</span>
                 <span className="muted"> sobre {eur(invested)} aportados</span>
@@ -136,7 +154,13 @@ export function Home({ name }: { name: string }) {
           )}
         </div>
         <div className="hero-side">
-          <HeroArt />
+          {status?.has_wealth && status.wealth_history.length > 1 ? (
+            <div className="hero-chart">
+              <LineChart height={140} series={[{ name: 'Patrimonio', color: '--accent', data: status.wealth_history }]} />
+            </div>
+          ) : (
+            <HeroArt />
+          )}
           {live?.enabled && (
             <p className="live-badge" title="Mientras Aleph está abierta, busca noticias cada hora y pone al día los datos de las empresas que salen en ellas.">
               <span className="live-dot" />
@@ -148,12 +172,67 @@ export function Home({ name }: { name: string }) {
         </div>
       </section>
 
+      {status && (status.movers.length > 0 || status.market.length > 0 || status.alerts.length > 0) && (
+        <section className="today">
+          {status.movers.length > 0 && (
+            <div className="today-card">
+              <h2>Tus inversiones, hoy</h2>
+              <ul>
+                {status.movers.map((m) => (
+                  <li key={m.id}>
+                    <a href={m.type === 'stock' ? `#analysis/${m.id}` : `#funds/${m.id}`}>{m.name}</a>
+                    <span className={sign(m.pct)}>{pct(m.pct)}</span>
+                    <span className={`small ${sign(m.eur)}`}>{money(m.eur)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {status.market.length > 0 && (
+            <div className="today-card">
+              <h2>El mercado</h2>
+              <ul>
+                {status.market.map((m) => (
+                  <li key={m.key}>
+                    <span>{m.label}</span>
+                    <span className="muted small">{m.value.toLocaleString('es-ES', { maximumFractionDigits: m.key === 'eurusd' ? 4 : 0 })}</span>
+                    <span className={sign(m.key === 'eurusd' ? 0 : m.change)}>{pct(m.change)}</span>
+                  </li>
+                ))}
+              </ul>
+              <a className="small" href="#macro">Ver la economía →</a>
+            </div>
+          )}
+          {status.alerts.length > 0 && (
+            <div className="today-card important">
+              <h2>Importante</h2>
+              <ul>
+                {status.alerts.map((a) => (
+                  <li key={a.id}>
+                    <span className={`sev ${a.severity}`} aria-hidden="true" />
+                    <a href="#alerts">{a.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
       <div className="tiles">
         <Tile href="#portfolios" title="Carteras" topic="portfolios" art={<PortfoliosArt />}>
           {holdings && holdings.length > 0 ? (
             <p className="tile-figure">{holdings.length} {holdings.length === 1 ? 'cartera' : 'carteras'} · <span className={sign(gain)}>{gain >= 0 ? '+' : ''}{eur(gain)}</span></p>
           ) : (
             <p className="tile-cta">Crea tu primera cartera →</p>
+          )}
+        </Tile>
+
+        <Tile href="#wealth" title="Patrimonio" topic="wealth" art={<GoalsArt />}>
+          {status?.has_wealth ? (
+            <p className="tile-figure">{eur(status.net_worth)} netos</p>
+          ) : (
+            <p className="tile-cta">Apunta cuentas, casa y deudas →</p>
           )}
         </Tile>
 
@@ -182,21 +261,13 @@ export function Home({ name }: { name: string }) {
           )}
         </Tile>
 
-        <Tile href="#tax" title={`Impuestos ${NOW.getFullYear()}`} topic="tax" art={<TaxArt />}>
-          <p className="tile-cta">Ver la renta de este año →</p>
-        </Tile>
+        {TAX_SEASON && (
+          <Tile href="#tax" title={`Renta ${NOW.getFullYear() - 1}`} topic="tax" art={<TaxArt />}>
+            <p className="tile-cta">Prepara tu declaración →</p>
+          </Tile>
+        )}
 
-        <Tile href="#alerts" title="Alertas" topic="alerts" art={<AlertsArt />}>
-          {alerts.length === 0 ? (
-            <p className="tile-cta">Nada nuevo</p>
-          ) : (
-            <p className="tile-figure">
-              {alerts.length} sin leer
-              <span className={`small clip ${alerts[0].severity === 'grave' ? 'bad' : 'muted'}`}>{alerts[0].title}</span>
-            </p>
-          )}
-        </Tile>
-        <Tile href="#rankings" title="Rankings" topic="rankings" art={<RankingsArt />}>
+        <Tile href="#rankings" title="Explorar" topic="rankings" art={<RankingsArt />}>
           {topBalanced ? (
             <p className="tile-figure"><span className="muted small">Nº 1 equilibrado:</span> {topBalanced.name}</p>
           ) : (
@@ -216,15 +287,13 @@ export function Home({ name }: { name: string }) {
           )}
         </Tile>
 
-        <Tile href="#lab" title="Laboratorio" topic="lab" art={<LabArt />}>
-          <p className="tile-figure">9 experimentos con datos reales</p>
-        </Tile>
-
-        <Tile title="Excel" topic="excel" art={<ExcelArt />}>
-          {excel?.enabled && excel.updated_at && <p className="muted small">Actualizado el {formatDate(excel.updated_at)}</p>}
-          <a className="button-link" href="/api/export/excel" download>Descargar Excel</a>
-        </Tile>
       </div>
+      <p className="home-footer small muted">
+        <a href="#lab">Laboratorio: 9 experimentos con datos reales</a> ·{' '}
+        <a href="/api/export/excel" download>
+          Descargar el Excel{excel?.enabled && excel.updated_at ? ` (actualizado el ${formatDate(excel.updated_at)})` : ''}
+        </a>
+      </p>
     </div>
   )
 }

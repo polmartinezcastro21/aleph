@@ -3,6 +3,7 @@ import './App.css'
 import './themes.css'
 import { Settings } from './components/Settings'
 import { Guide } from './components/Help'
+import type { HelpTopic } from './help'
 import { GuidePage } from './pages/GuidePage'
 import { Rankings } from './pages/Rankings'
 import { ComparePage } from './pages/ComparePage'
@@ -11,6 +12,7 @@ import { MacroPage } from './pages/MacroPage'
 import { StrategiesPage } from './pages/StrategiesPage'
 import { HeatmapPage } from './pages/HeatmapPage'
 import { WealthPage } from './pages/WealthPage'
+import { entryOf, firstPage, GROUPS, hiddenEntries, MENU_EVENT, PAGES, type Entry } from './menu'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -28,46 +30,10 @@ import { Planning } from './pages/Planning'
 import { Portfolios } from './pages/Portfolios'
 import { Tax } from './pages/Tax'
 
-// Secciones agrupadas: primero lo tuyo (tu dinero), después el mercado.
-const GROUPS = [
-  {
-    title: 'Mi dinero',
-    pages: {
-      home: 'Inicio',
-      portfolios: 'Carteras',
-      wealth: 'Patrimonio',
-      planning: 'Objetivos y plan',
-      expenses: 'Gastos',
-      tax: 'Impuestos',
-      calendar: 'Calendario',
-    },
-  },
-  {
-    title: 'Mercado',
-    pages: {
-      rankings: 'Rankings',
-      compare: 'Comparador',
-      analysis: 'Empresas',
-      heatmap: 'Mapa',
-      funds: 'Fondos',
-      market: 'Precios',
-      macro: 'Economía',
-      news: 'Noticias',
-      strategies: 'Estrategias',
-      lab: 'Laboratorio',
-    },
-  },
-  { title: '', pages: { alerts: 'Alertas' } },
-] as const
-// La guía no va en el menú: se abre desde los ajustes y desde los «?».
-const PAGES = Object.assign({ guide: 'Guía' }, ...GROUPS.map((g) => g.pages)) as Record<Page, string>
-type Page =
-  | 'guide'
-  | keyof (typeof GROUPS)[0]['pages']
-  | keyof (typeof GROUPS)[1]['pages']
-  | keyof (typeof GROUPS)[2]['pages']
+// El menú (secciones, pestañas y las que se ocultan) está en menu.ts.
+type Page = string
 // Barra inferior del móvil: lo más usado y "Más" para el resto.
-const MOBILE: Page[] = ['home', 'portfolios', 'expenses', 'analysis']
+const MOBILE: Page[] = ['home', 'portfolios', 'wealth', 'analysis']
 type Route = { page: Page; itemId: number | null }
 
 // La dirección guarda dónde estás (p. ej. #analysis/35 o #funds/31): así funcionan "atrás" y los enlaces.
@@ -96,14 +62,17 @@ function App() {
 
   useEffect(() => {
     check()
+    // Si Aleph estaba apagado, se reintenta solo cada 5 segundos hasta que arranque.
+    const retry = setInterval(() => setError((e) => (e ? (check(), e) : e)), 5000)
     // Si la sesión caduca mientras se usa la app, se vuelve a la pantalla de entrada.
     watchSessionExpiry(() => setStatus((s) => (s ? { ...s, user: null } : s)))
+    return () => clearInterval(retry)
   }, [])
 
   if (error) {
     return (
       <main className="app">
-        <p className="banner bad">No se puede conectar con el backend. ¿Está arrancado? (scripts\iniciar.ps1)</p>
+        <Offline />
       </main>
     )
   }
@@ -125,6 +94,8 @@ function App() {
 function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
   const [backendOk, setBackendOk] = useState<boolean | null>(null)
   const [route, setRoute] = useState<Route>(parseHash)
+  // En las secciones con pestañas se vuelve a la última que se abrió.
+  const [lastTab, setLastTab] = useState<Record<string, string>>({})
   const [unread, setUnread] = useState(0)
 
   const refreshUnread = () =>
@@ -141,13 +112,25 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
   }, [])
 
   useEffect(() => {
-    api
-      .health()
-      .then(() => setBackendOk(true))
-      .catch(() => setBackendOk(false))
-    const onHash = () => setRoute(parseHash())
+    const ping = () =>
+      api
+        .health()
+        .then(() => setBackendOk(true))
+        .catch(() => setBackendOk(false))
+    ping()
+    // Si se apaga el PC con la ventana abierta, se vuelve a conectar sola al arrancar Aleph.
+    const timer = setInterval(ping, 15_000)
+    const onHash = () => {
+      const r = parseHash()
+      setRoute(r)
+      const e = entryOf(r.page)
+      if (e?.tabs) setLastTab((t) => ({ ...t, [e.key]: r.page }))
+    }
     window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('hashchange', onHash)
+    }
   }, [])
 
   const go = (page: Page, itemId: number | null = null) => {
@@ -156,19 +139,31 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
   }
 
   const [moreOpen, setMoreOpen] = useState(false)
+  const [hidden, setHidden] = useState(hiddenEntries)
+  useEffect(() => {
+    const update = () => setHidden(hiddenEntries())
+    window.addEventListener(MENU_EVENT, update)
+    return () => window.removeEventListener(MENU_EVENT, update)
+  }, [])
+  const current = entryOf(route.page)
 
-  const link = (p: Page) => (
-    <a
-      key={p}
-      href={`#${p}`}
-      className={p === route.page ? 'active' : ''}
-      aria-current={p === route.page ? 'page' : undefined}
-      onClick={() => setMoreOpen(false)}
-    >
-      {PAGES[p]}
-      {p === 'alerts' && unread > 0 && <span className="nav-badge">{unread}</span>}
-    </a>
-  )
+  const link = (e: Entry) => {
+    const target = e.tabs ? (lastTab[e.key] ?? firstPage(e)) : e.key
+    const active = current?.key === e.key
+    return (
+      <a
+        key={e.key}
+        href={`#${target}`}
+        className={active ? 'active' : ''}
+        aria-current={active ? 'page' : undefined}
+        onClick={() => setMoreOpen(false)}
+      >
+        {e.label}
+        {e.key === 'alerts' && unread > 0 && <span className="nav-badge">{unread}</span>}
+      </a>
+    )
+  }
+  const visible = (g: (typeof GROUPS)[number]) => g.entries.filter((e) => !hidden.has(e.key))
 
   return (
     <div className="shell">
@@ -177,8 +172,8 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
         <nav aria-label="Secciones">
           {GROUPS.map((g) => (
             <div key={g.title || 'otros'} className="nav-group">
-              {g.title && <span className="nav-title">{g.title}</span>}
-              {(Object.keys(g.pages) as Page[]).map(link)}
+              {g.title && visible(g).length > 0 && <span className="nav-title">{g.title}</span>}
+              {visible(g).map(link)}
             </div>
           ))}
         </nav>
@@ -194,18 +189,25 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
 
       <header className="mobile-top">
         <a className="brand" href="#home">Aleph</a>
-        <span className="muted small">{PAGES[route.page]}</span>
+        <span className="muted small">{current?.label ?? PAGES[route.page]}</span>
         <Settings />
         <button className="link small" onClick={onLogout}>Salir</button>
       </header>
       <Settings className="settings-desktop" />
 
       <main className="app">
-        {backendOk !== false && route.page !== 'guide' && route.page !== 'home' && <Guide key={route.page} topic={route.page === 'compare' ? 'comparator' : route.page} />}
+        {current?.tabs && (
+          <nav className="section-tabs" aria-label={current.label}>
+            {Object.entries(current.tabs).map(([k, label]) => (
+              <a key={k} href={`#${k}`} className={k === route.page ? 'active' : ''} aria-current={k === route.page ? 'page' : undefined}>
+                {label}
+              </a>
+            ))}
+          </nav>
+        )}
+        {backendOk !== false && route.page !== 'guide' && route.page !== 'home' && <Guide key={route.page} topic={(route.page === 'compare' ? 'comparator' : route.page) as HelpTopic} />}
         {backendOk === false ? (
-          <p className="banner bad">
-            No se puede conectar con el backend. ¿Está arrancado? (scripts\iniciar.ps1)
-          </p>
+          <Offline />
         ) : route.page === 'guide' ? (
           <GuidePage />
         ) : route.page === 'wealth' ? (
@@ -248,7 +250,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
       </main>
 
       <nav className="bottom-nav" aria-label="Secciones principales">
-        {MOBILE.map(link)}
+        {MOBILE.map((k) => entryOf(k)).filter((e): e is Entry => !!e).map(link)}
         <button className={`link ${moreOpen ? 'active' : ''}`} onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}>
           Más{unread > 0 && <span className="nav-badge">{unread}</span>}
         </button>
@@ -258,7 +260,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           {GROUPS.map((g) => (
             <div key={g.title || 'otros'} className="nav-group">
               {g.title && <span className="nav-title">{g.title}</span>}
-              {(Object.keys(g.pages) as Page[]).filter((p) => !MOBILE.includes(p)).map(link)}
+              {visible(g).filter((e) => !MOBILE.includes(e.key)).map(link)}
             </div>
           ))}
         </div>
@@ -269,3 +271,20 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
 }
 
 export default App
+
+/** Aleph apagado: qué hacer, y se vuelve a conectar sola en cuanto arranca. */
+function Offline() {
+  return (
+    <div className="offline card">
+      <h2>Aleph está apagado</h2>
+      <p>
+        El programa que da los datos funciona en tu PC y ahora no está en marcha (pasa al reiniciar o apagar el ordenador).
+      </p>
+      <p>
+        Haz doble clic en <b>«Aleph»</b> en el escritorio. En uno o dos minutos esta ventana se conectará sola: no hace
+        falta que hagas nada más.
+      </p>
+      <p className="muted small">Comprobando cada 5 segundos…</p>
+    </div>
+  )
+}
