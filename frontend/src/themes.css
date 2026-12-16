@@ -1754,3 +1754,31 @@ a.tile:hover {
     display: none;
   }
 }
+
+/* El panel de importar no puede ser más ancho que la pantalla del móvil. */
+.import-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.import-panel input,
+.inline-edit input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* En el móvil, la portada del Inicio en una sola columna (el dibujo, debajo y más pequeño). */
+@media (max-width: 600px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+    padding: 22px 20px;
+    gap: 12px;
+  }
+
+  .home-hero .hero-side .illustration {
+    max-width: 200px;
+  }
+
+  .home-footer {
+    padding-bottom: 70px; /* que el botón «Preguntar» no tape lo último */
+  }
+}

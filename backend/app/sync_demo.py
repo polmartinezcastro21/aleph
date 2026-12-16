@@ -15,12 +15,15 @@ from sqlalchemy import Engine, Table, create_engine, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.models import (
+    AnalystEstimate,
     CompanyProfile,
     EsefFiling,
     FinancialItem,
     FundProfile,
     FxRate,
+    InsiderTrade,
     Instrument,
+    MacroObservation,
     MacroRate,
     MarketSnapshot,
     NewsAnalysis,
@@ -40,11 +43,19 @@ class SyncReport:
         self.rows[table] = self.rows.get(table, 0) + n
 
 
-def _upsert(target: Engine, table: Table, rows: list[dict], report: SyncReport) -> None:
-    """Inserta o actualiza por la clave primaria, en bloques."""
+def _upsert(
+    target: Engine,
+    table: Table,
+    rows: list[dict],
+    report: SyncReport,
+    keys: list[str] | None = None,
+) -> None:
+    """Inserta o actualiza por la clave primaria (o por `keys`), en bloques."""
     if not rows:
         return
-    pk = [c.name for c in table.primary_key.columns]
+    if keys:  # la clave es otra: el id de aquí no sirve allí
+        rows = [{k: v for k, v in r.items() if k != "id"} for r in rows]
+    pk = keys or [c.name for c in table.primary_key.columns]
     chunk = max(1, MAX_PARAMS // len(rows[0]))
     with target.begin() as conn:
         for start in range(0, len(rows), chunk):
@@ -166,9 +177,13 @@ def sync(source_url: str, target_url: str) -> SyncReport:
             (MarketSnapshot, ("instrument_id",)),
             (EsefFiling, ("instrument_id",)),
             (FundProfile, ("instrument_id", "benchmark_id")),
+            (AnalystEstimate, ("instrument_id",)),
         ):
             sync_by_instrument(source, target, ids, model, report, *cols)
-        for model in (FxRate, MacroRate):
+        trades = InsiderTrade.__table__
+        rows = _remap(_rows(source, select(trades)), ids, "instrument_id")
+        _upsert(target, trades, rows, report, keys=["instrument_id", "key"])
+        for model in (FxRate, MacroRate, MacroObservation):
             _upsert(target, model.__table__, _rows(source, select(model.__table__)), report)
         sync_news(source, target, ids, report)
     finally:
