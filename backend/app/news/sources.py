@@ -5,6 +5,8 @@ para leerlo entero hay que ir a la web del medio.
 """
 
 import re
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -127,11 +129,22 @@ def search_query(ticker: str, name: str) -> str:
     return QUERY_OVERRIDES.get(ticker) or f'"{search_name(ticker, name)}"'
 
 
+RETRY_WAITS = (5, 20)  # segundos de espera antes de cada reintento
+
+
 def google_news(query: str, days: int = 30) -> list[RawNews]:
     """`query` es una búsqueda de Google ya formada (p. ej. '"Amper"')."""
     url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
         {"q": f"{query} when:{days}d", "hl": "es", "gl": "ES", "ceid": "ES:es"}
     )
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return parse_rss(r.read())
+    # Google corta a veces por pedir demasiado seguido (error 429): se espera y se reintenta.
+    for wait in (*RETRY_WAITS, None):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return parse_rss(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or wait is None:
+                raise
+            time.sleep(wait)
+    return []

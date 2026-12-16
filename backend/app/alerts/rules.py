@@ -254,3 +254,30 @@ def screen_entry(
         )
         for c in companies
     ]
+
+
+LAB_READY_DAYS = 120  # unos 4 meses de historia
+
+
+def lab_ready(estimates_days: int, strategy_months: int) -> list[Draft]:
+    """Aviso (una sola vez) de que ya se puede comprobar en el Laboratorio lo que pedía tiempo."""
+    out = []
+    if estimates_days >= LAB_READY_DAYS:
+        out.append(Draft(
+            "laboratorio", "info",
+            "Ya se puede comprobar el factor «Revisiones» en el Laboratorio",
+            f"Hay {estimates_days} días de previsiones de analistas guardadas: suficiente "
+            "para ver si las "
+            "empresas a las que les suben las previsiones lo hacen mejor. Pídeselo a Claude.",
+            "laboratorio:revisiones",
+        ))  # fmt: skip
+    if strategy_months >= 4:
+        out.append(Draft(
+            "laboratorio", "info",
+            "Las estrategias en directo ya llevan 4 meses",
+            "Mira en Pruebas → Estrategias cuáles van por delante de «Todas». "
+            "Aún es poco tiempo para "
+            "conclusiones firmes, pero ya se ven tendencias.",
+            "laboratorio:estrategias",
+        ))  # fmt: skip
+    return out

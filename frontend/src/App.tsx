@@ -1,34 +1,36 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import './App.css'
 import './themes.css'
 import { Settings } from './components/Settings'
 import { PageHeader } from './components/PageHeader'
 import type { HelpTopic } from './help'
-import { GuidePage } from './pages/GuidePage'
-import { Rankings } from './pages/Rankings'
-import { ComparePage } from './pages/ComparePage'
-import { CalendarPage } from './pages/CalendarPage'
-import { MacroPage } from './pages/MacroPage'
-import { StrategiesPage } from './pages/StrategiesPage'
-import { HeatmapPage } from './pages/HeatmapPage'
-import { WealthPage } from './pages/WealthPage'
 import { entryOf, firstPage, GROUPS, hiddenEntries, MENU_EVENT, PAGES, type Entry } from './menu'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
 import { Assistant } from './components/Assistant'
 import { api } from './api'
-import { Alerts } from './pages/Alerts'
-import { Analysis } from './pages/Analysis'
-import { Expenses } from './pages/Expenses'
-import { Funds } from './pages/Funds'
 import { Home } from './pages/Home'
-import { Lab } from './pages/Lab'
-import { Market } from './pages/Market'
-import { News } from './pages/News'
-import { Planning } from './pages/Planning'
-import { Portfolios } from './pages/Portfolios'
-import { Tax } from './pages/Tax'
+
+// Cada sección se descarga solo cuando se abre: la primera carga es mucho más ligera.
+const GuidePage = lazy(() => import('./pages/GuidePage').then((x) => ({ default: x.GuidePage })))
+const Rankings = lazy(() => import('./pages/Rankings').then((x) => ({ default: x.Rankings })))
+const ComparePage = lazy(() => import('./pages/ComparePage').then((x) => ({ default: x.ComparePage })))
+const CalendarPage = lazy(() => import('./pages/CalendarPage').then((x) => ({ default: x.CalendarPage })))
+const MacroPage = lazy(() => import('./pages/MacroPage').then((x) => ({ default: x.MacroPage })))
+const StrategiesPage = lazy(() => import('./pages/StrategiesPage').then((x) => ({ default: x.StrategiesPage })))
+const HeatmapPage = lazy(() => import('./pages/HeatmapPage').then((x) => ({ default: x.HeatmapPage })))
+const WealthPage = lazy(() => import('./pages/WealthPage').then((x) => ({ default: x.WealthPage })))
+const Alerts = lazy(() => import('./pages/Alerts').then((x) => ({ default: x.Alerts })))
+const Analysis = lazy(() => import('./pages/Analysis').then((x) => ({ default: x.Analysis })))
+const Expenses = lazy(() => import('./pages/Expenses').then((x) => ({ default: x.Expenses })))
+const Funds = lazy(() => import('./pages/Funds').then((x) => ({ default: x.Funds })))
+const Lab = lazy(() => import('./pages/Lab').then((x) => ({ default: x.Lab })))
+const Market = lazy(() => import('./pages/Market').then((x) => ({ default: x.Market })))
+const News = lazy(() => import('./pages/News').then((x) => ({ default: x.News })))
+const Planning = lazy(() => import('./pages/Planning').then((x) => ({ default: x.Planning })))
+const Portfolios = lazy(() => import('./pages/Portfolios').then((x) => ({ default: x.Portfolios })))
+const Tax = lazy(() => import('./pages/Tax').then((x) => ({ default: x.Tax })))
 
 // El menú (secciones, pestañas y las que se ocultan) está en menu.ts.
 type Page = string
@@ -208,6 +210,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
             ))}
           </nav>
         )}
+        <Suspense fallback={<p className="muted">Cargando…</p>}>
         {backendOk === false ? (
           <Offline />
         ) : route.page === 'guide' ? (
@@ -249,6 +252,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
         ) : (
           <Portfolios />
         )}
+        </Suspense>
       </main>
 
       <nav className="bottom-nav" aria-label="Secciones principales">

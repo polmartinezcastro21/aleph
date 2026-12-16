@@ -113,3 +113,9 @@ def test_aviso_de_revision_de_previsiones():
     down = rules.estimate_revision(3, "Nvidia", -0.06, "2026-12")
     assert down[0].severity == "aviso" and "bajan" in down[0].title
     assert rules.estimate_revision(3, "Nvidia", 0.02, "2026-12") == []
+
+
+def test_aviso_de_laboratorio_listo():
+    assert rules.lab_ready(30, 1) == []
+    d = rules.lab_ready(130, 4)
+    assert [x.key for x in d] == ["laboratorio:revisiones", "laboratorio:estrategias"]

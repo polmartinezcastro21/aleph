@@ -142,6 +142,12 @@ def collect(session: Session, user: User, today: date | None = None) -> list[rul
     for screen, companies in screens.entries(session, user):
         drafts += rules.screen_entry(screen.id, screen.name, companies, today)
 
+    from app.models import AnalystEstimate, StrategyRebalance
+
+    first_estimate = session.scalar(select(func.min(AnalystEstimate.date)))
+    months = session.scalar(select(func.count(func.distinct(StrategyRebalance.date))))
+    drafts += rules.lab_ready((today - first_estimate).days if first_estimate else 0, months or 0)
+
     since = datetime.now(UTC) - timedelta(hours=24)
     total, errors = session.execute(
         select(func.count(), func.count().filter(PriceIngestion.status == "error")).where(

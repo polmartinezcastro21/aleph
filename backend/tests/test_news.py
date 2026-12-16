@@ -126,3 +126,22 @@ def test_recoger_y_analizar(session):
         .where(NewsItem.instrument_id == inst.id, NewsAnalysis.relevant)
     )
     assert relevant == 3
+
+
+def test_google_news_reintenta_si_corta_por_exceso(monkeypatch):
+    import io
+    import urllib.error
+
+    from app.news import sources
+
+    calls = []
+
+    def fake_open(req, timeout):
+        calls.append(1)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, None)
+        return io.BytesIO(b"<rss><channel></channel></rss>")
+
+    monkeypatch.setattr(sources.urllib.request, "urlopen", fake_open)
+    monkeypatch.setattr(sources.time, "sleep", lambda s: None)
+    assert sources.google_news('"Amper"') == [] and len(calls) == 3
