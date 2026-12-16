@@ -6,6 +6,8 @@ import { LineChart, type LineData } from '../components/LineChart'
 import { fundsApi, type Comparison, type FundRow } from '../fundsApi'
 import { FundDetail } from './FundDetail'
 import { Help } from '../components/Help'
+import { AddFund, FundPicks } from '../components/FundPicks'
+import { realCost } from '../fundCost'
 
 const pct = (v: number | null | undefined, digits = 1) =>
   v === null || v === undefined
@@ -23,10 +25,12 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
   const [type, setType] = useState<'' | 'fund' | 'etf'>('')
   const [selected, setSelected] = useState<number[]>([])
   const [comparison, setComparison] = useState<Comparison | null>(null)
+  const [catGroups, setCatGroups] = useState<Record<string, Record<string, string>>>({})
 
   const load = () => fundsApi.list().then(setRows).catch((e: Error) => setError(e.message))
   useEffect(() => {
     load()
+    fundsApi.groups().then(setCatGroups).catch(() => setCatGroups({}))
   }, [])
 
   useEffect(() => {
@@ -46,9 +50,10 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
       .filter((r) => !type || (type === 'etf' ? r.is_etf : !r.is_etf))
     const by = new Map<string, FundRow[]>()
     for (const r of visible) by.set(r.category, [...(by.get(r.category) ?? []), r])
-    for (const list of by.values()) list.sort((a, b) => (b.metrics.tracking_difference ?? -9) - (a.metrics.tracking_difference ?? -9))
-    return [...by.entries()]
-  }, [rows, category, type])
+    for (const list of by.values()) list.sort((a, b) => (realCost(a, rows) ?? 9) - (realCost(b, rows) ?? 9))
+    const order = Object.values(catGroups).flatMap((c) => Object.keys(c))
+    return [...by.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
+  }, [rows, category, type, catGroups])
 
   if (fundId !== null) {
     return <FundDetail id={fundId} onBack={() => onOpen(null)} onChanged={load} />
@@ -61,27 +66,33 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
 
   return (
     <div className="stack">
+      {rows.length > 0 && <FundPicks rows={rows} groups={catGroups} onOpen={(id) => onOpen(id)} />}
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>Fondos indexados y ETFs <Help topic="funds" /></h2>
+            <h2>Todos los fondos indexados y ETFs ({rows.length}) <Help topic="funds" /></h2>
             <p className="muted small">
-              Agrupados por lo que invierten. Dentro de cada grupo, ordenados por su <b>coste real</b>:
-              cuánto rinden al año más o menos que el ETF que copia su índice (incluye la comisión y
-              todos los costes ocultos). Marca varios para compararlos.
+              Agrupados por lo que invierten y, dentro de cada grupo, del más barato al más caro según su <b>coste
+              real</b> (comisión y costes ocultos). Marca varios para compararlos.
             </p>
           </div>
         </div>
         <div className="filters">
           <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Categoría">
             <option value="">Todas las categorías</option>
-            {categories.map(([k, label]) => (
-              <option key={k} value={k}>{label}</option>
+            {Object.entries(catGroups).map(([g, cats]) => (
+              <optgroup key={g} label={g}>
+                {Object.entries(cats)
+                  .filter(([k]) => categories.some(([c]) => c === k))
+                  .map(([k, label]) => (
+                    <option key={k} value={k}>{label}</option>
+                  ))}
+              </optgroup>
             ))}
           </select>
           <select value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label="Tipo">
             <option value="">Fondos y ETFs</option>
-            <option value="fund">Solo fondos</option>
+            <option value="fund">Solo fondos indexados (traspasables)</option>
             <option value="etf">Solo ETFs</option>
           </select>
         </div>
@@ -126,7 +137,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
                         </td>
                         <td>
                           <button className="link plain" onClick={() => onOpen(r.id)}>{r.name}</button>
-                          <span className={`badge ${r.is_etf ? 'badge-etf' : ''}`}>{r.is_etf ? 'ETF' : 'Fondo'}</span>
+                          <span className={`badge ${r.is_etf ? 'badge-etf' : ''}`} title={r.is_etf ? 'Se compra en bolsa; al venderlo se pagan impuestos' : 'Se puede traspasar a otro fondo sin pagar impuestos'}>{r.is_etf ? 'ETF' : 'Fondo · traspasable'}</span>
                           <div className="muted small">
                             {r.isin} · {r.index_name}
                             {m.history_start && (
@@ -147,15 +158,9 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
                         <td><RiskBadge vol={m.volatility_3y} hint={m.risk_sentence ?? undefined} /></td>
                         <td className="num bad">{pct(m.max_drawdown, 0)}</td>
                         <td className="num">{m.sharpe_3y !== null ? formatMetric(m.sharpe_3y, 'num') : '—'}</td>
-                        <td className={`num ${sign(m.tracking_difference)}`}>
-                          {r.benchmark_id === null || r.id === r.benchmark_id ? (
-                            <span className="muted small">referencia</span>
-                          ) : (
-                            <>
-                              {m.tracking_difference !== null ? pct(m.tracking_difference, 2) : '—'}
-                              {m.benchmark_fit_warning && <span title="El fondo y su referencia se mueven distinto: esta comparación no es fiable"> ⚠</span>}
-                            </>
-                          )}
+                        <td className="num" title="Lo que te cuesta al año de verdad: más bajo es mejor">
+                          {pct(realCost(r, rows), 2)}
+                          {m.benchmark_fit_warning && <span title="El fondo y su referencia se mueven distinto: se usa su comisión"> ⚠</span>}
                         </td>
                       </tr>
                     )
@@ -187,6 +192,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
           )}
         </section>
       )}
+      <AddFund groups={catGroups} onAdded={(id) => { load(); onOpen(id) }} />
       {selected.length > 0 && (
         <CompareBar ids={selected.slice(0, 4)} names={selected.slice(0, 4).map((id) => names.get(id) ?? '')} onClear={() => setSelected([])} />
       )}

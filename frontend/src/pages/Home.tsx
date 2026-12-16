@@ -236,6 +236,14 @@ export function Home({ name }: { name: string }) {
           )}
         </Tile>
 
+        <Tile href="#funds" title="Fondos y ETFs" topic="funds" art={<FundsArt />}>
+          {topFund ? (
+            <p className="tile-figure"><span className="muted small">{funds.length} fondos y ETFs · mejor equilibrio:</span> {topFund.name}</p>
+          ) : (
+            <p className="tile-cta">Comparar fondos →</p>
+          )}
+        </Tile>
+
         <Tile href="#planning" title="Objetivos" topic="goals" art={<GoalsArt />}>
           {goal ? (
             <>
@@ -279,13 +287,6 @@ export function Home({ name }: { name: string }) {
           <p className="tile-figure">{stocks.length ? `${stocks.length} empresas analizadas` : 'Buscar empresas →'}</p>
         </Tile>
 
-        <Tile href="#funds" title="Fondos" topic="funds" art={<FundsArt />}>
-          {topFund ? (
-            <p className="tile-figure"><span className="muted small">{funds.length} fondos y ETFs · mejor equilibrio:</span> {topFund.name}</p>
-          ) : (
-            <p className="tile-cta">Comparar fondos →</p>
-          )}
-        </Tile>
 
       </div>
       <p className="home-footer small muted">

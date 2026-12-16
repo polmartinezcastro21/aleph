@@ -19,14 +19,14 @@ export const GROUPS: Group[] = [
   {
     title: 'Mercado',
     entries: [
+      { key: 'funds', label: 'Fondos y ETFs' },
       {
         key: 'explore',
         label: 'Explorar',
         tabs: { rankings: 'Rankings', heatmap: 'Mapa', compare: 'Comparador', market: 'Precios', news: 'Noticias' },
       },
-      { key: 'analysis', label: 'Empresas' },
-      { key: 'funds', label: 'Fondos' },
       { key: 'macro', label: 'Economía' },
+      { key: 'analysis', label: 'Empresas' },
       { key: 'tests', label: 'Pruebas', tabs: { strategies: 'Estrategias', lab: 'Laboratorio' } },
     ],
   },

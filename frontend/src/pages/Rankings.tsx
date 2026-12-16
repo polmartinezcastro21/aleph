@@ -18,10 +18,10 @@ import {
 
 type Tab = 'all' | 'stock' | 'collective' | 'etf' | 'fund'
 const TABS: { id: Tab; label: string; kinds: AssetKind[] }[] = [
-  { id: 'stock', label: 'Acciones', kinds: ['stock'] },
-  { id: 'collective', label: 'ETFs y fondos', kinds: ['etf', 'fund'] },
+  { id: 'collective', label: 'Fondos y ETFs', kinds: ['etf', 'fund'] },
+  { id: 'fund', label: 'Solo fondos indexados', kinds: ['fund'] },
   { id: 'etf', label: 'Solo ETFs', kinds: ['etf'] },
-  { id: 'fund', label: 'Solo fondos', kinds: ['fund'] },
+  { id: 'stock', label: 'Acciones', kinds: ['stock'] },
   { id: 'all', label: 'Todo junto', kinds: ['stock', 'etf', 'fund'] },
 ]
 const COLORS = ['--accent', '--c5', '--c4', '--c6']
@@ -32,7 +32,7 @@ export function Rankings({ onOpen }: { onOpen: (kind: AssetKind, id: number) => 
   // (el comparador vive en su propia página: #compare)
   const [assets, setAssets] = useState<Asset[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('stock')
+  const [tab, setTab] = useState<Tab>('collective')
   const [profile, setProfile] = useState('balanced')
   const [custom, setCustom] = useState<Weights>(PROFILES[1].weights)
   const [hideWeak, setHideWeak] = useState(true)

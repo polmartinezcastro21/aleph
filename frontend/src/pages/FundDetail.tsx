@@ -219,7 +219,7 @@ function CostCard({ f, onSaved }: { f: Detail; onSaved: () => void }) {
           <span className="muted small">{f.expense_ratio_source ? `Fuente: ${f.expense_ratio_source}` : 'La fuente no la da'}</span>
         </div>
         <div className="kpi">
-          <span className="muted small">Coste real frente al índice</span>
+          <span className="muted small">Diferencia con su referencia</span>
           <span className={`kpi-value ${sign(f.metrics.tracking_difference)}`}>
             {f.benchmark_id === f.id ? '—' : pct(f.metrics.tracking_difference, 2)}
           </span>

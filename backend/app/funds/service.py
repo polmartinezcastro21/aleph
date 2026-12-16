@@ -7,10 +7,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.funds import metrics as fm
-from app.funds.catalog import CATEGORIES
+from app.funds.catalog import CATEGORIES, CATEGORY_GROUPS
 from app.funds.ingestion import ECB_DEPOSIT_RATE
-from app.models import FundProfile, Instrument, InstrumentType, MacroRate, Price
+from app.models import FundProfile, Instrument, MacroRate, Price
 from app.risk import explain, risk_class
+
+GROUP_OF = {c: g for g, cats in CATEGORY_GROUPS.items() for c in cats}
 
 
 def load_series(session: Session, ids: list[int]) -> dict[int, fm.Series]:
@@ -69,6 +71,10 @@ def fund_metrics(points: fm.Series, bench: fm.Series | None, rf3: float, today: 
     }
 
 
+def is_etf(inst: Instrument) -> bool:
+    return not (inst.ticker or "").upper().startswith("0P")
+
+
 def _funds(session: Session) -> list[tuple[Instrument, FundProfile]]:
     return list(
         session.execute(
@@ -96,9 +102,13 @@ def list_funds(session: Session, today: date | None = None) -> list[dict]:
                 "name": inst.name,
                 "isin": inst.isin,
                 "ticker": inst.ticker,
-                "is_etf": inst.type == InstrumentType.ETF,
+                # Los fondos indexados cotizan en Yahoo con códigos «0P…» (de Morningstar); el resto
+                # se compra en bolsa. Solo los fondos se traspasan sin pagar impuestos en España.
+                "is_etf": is_etf(inst),
+                "transferable": not is_etf(inst),
                 "category": p.category,
                 "category_label": CATEGORIES.get(p.category, (p.category, None))[0],
+                "category_group": GROUP_OF.get(p.category, "Otros"),
                 "index_name": p.index_name,
                 "benchmark_id": p.benchmark_id,
                 "benchmark_name": names.get(p.benchmark_id),

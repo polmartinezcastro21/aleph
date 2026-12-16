@@ -19,8 +19,8 @@ from app.analysis import thesis
 from app.analysis.service import analyze_universe
 from app.funds import metrics as fm
 from app.funds.catalog import CATEGORIES
-from app.funds.service import fund_metrics, risk_free_rate
-from app.models import FundProfile, Instrument, InstrumentType, Price
+from app.funds.service import fund_metrics, is_etf, risk_free_rate
+from app.models import FundProfile, Instrument, Price
 from app.risk import risk_class
 
 STOCK_UNIVERSES = {"es": "España", "eu": "Europa", "us": "EE. UU.", "mine": "Añadidas por mí"}
@@ -134,7 +134,7 @@ def assets(session: Session, today: date | None = None) -> list[dict]:
         extra = fund_metrics(points, bench, rf3, today)
         out.append({
             "id": inst.id,
-            "kind": "etf" if inst.type == InstrumentType.ETF else "fund",
+            "kind": "etf" if is_etf(inst) else "fund",
             "name": inst.name,
             "ticker": inst.ticker,
             "group": CATEGORIES.get(p.category, (p.category, None))[0],

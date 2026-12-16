@@ -35,7 +35,7 @@ const Tax = lazy(() => import('./pages/Tax').then((x) => ({ default: x.Tax })))
 // El menú (secciones, pestañas y las que se ocultan) está en menu.ts.
 type Page = string
 // Barra inferior del móvil: lo más usado y "Más" para el resto.
-const MOBILE: Page[] = ['home', 'portfolios', 'wealth', 'analysis']
+const MOBILE: Page[] = ['home', 'portfolios', 'funds', 'wealth']
 type Route = { page: Page; itemId: number | null }
 
 // La dirección guarda dónde estás (p. ej. #analysis/35 o #funds/31): así funcionan "atrás" y los enlaces.

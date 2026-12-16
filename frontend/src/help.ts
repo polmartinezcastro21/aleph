@@ -151,6 +151,20 @@ const HELP_DATA = {
       'Solo empresas de más de 1.000 millones (las pequeñas apenas se negocian). Sin comisiones, impuestos ni efecto divisa.',
     ],
   },
+  fund_picks: {
+    title: 'La opción más barata de cada categoría',
+    what: 'Para cada tipo de inversión (mundo, S&P 500, emergentes, bonos…), el fondo indexado y el ETF que menos te cuestan de verdad. Dos fondos que copian el mismo índice dan casi lo mismo: lo que los diferencia es el coste.',
+    how: '«Cuesta» es lo que el fondo se queda por detrás de un ETF de referencia de su índice en los últimos 3 años, más la comisión de esa referencia: incluye la comisión (TER) y los costes ocultos. Más bajo es mejor. Si el fondo tiene menos de 2 años o se mueve distinto de la referencia, se usa su comisión.',
+    points: [
+      'Fondo indexado: en España se puede traspasar a otro fondo sin pagar impuestos, y se puede aportar cualquier cantidad. ETF: se compra en bolsa como una acción; al venderlo pagas impuestos por lo ganado, aunque a veces es algo más barato.',
+      'No es una recomendación: elige primero la categoría que encaja contigo y después, dentro de ella, la opción más barata.',
+    ],
+  },
+  add_fund: {
+    title: 'Añadir un fondo por su ISIN',
+    what: 'El ISIN es el código de 12 caracteres que identifica cada fondo o ETF (p. ej. IE00B4L5Y983). Lo encuentras en la ficha del fondo en tu banco o en su folleto (KID).',
+    how: 'Escríbelo, elige su categoría y pulsa Añadir: Aleph lo busca, descarga su historia y lo compara con los demás de su categoría.',
+  },
   scenarios: {
     title: 'Tu escenario',
     what: 'Tus propios supuestos sobre una empresa y lo que saldría: cuánto crecerán sus ventas, qué margen tendrá y a qué PER cotizará dentro de 5 años. Aleph calcula el precio que tendría entonces, cuánto vale hoy y cuánto ganarías al año comprando al precio actual.',
@@ -445,11 +459,14 @@ const HELP_DATA = {
   },
   real_cost: {
     title: 'Coste real',
-    what: 'Cuánto rinde el fondo al año frente al ETF que copia su mismo índice. Recoge la comisión y todo lo demás (lo que de verdad te cuesta).',
+    what: 'Lo que te cuesta el fondo de verdad cada año: lo que se queda por detrás de un ETF que copia su mismo índice, más la comisión de ese ETF. Recoge la comisión (TER) y todos los costes ocultos.',
+    how: 'Más bajo es mejor. Un buen fondo indexado mundial cuesta entre un 0,1 % y un 0,3 % al año. Si el fondo tiene menos de 2 años de historia o se mueve distinto de la referencia (⚠), se muestra su comisión.',
     read: (v) =>
-      v >= -0.002
-        ? `${p(v, 2)} al año frente a su referencia: copia muy bien el índice.`
-        : `${p(v, 2)} al año frente a su referencia: se deja más de lo que dice su comisión.`,
+      v <= 0.003
+        ? `Te cuesta un ${p(v, 2)} al año: muy barato.`
+        : v <= 0.006
+          ? `Te cuesta un ${p(v, 2)} al año: razonable.`
+          : `Te cuesta un ${p(v, 2)} al año: caro para un indexado.`,
   },
   max_drawdown: {
     title: 'Peor caída',
@@ -558,6 +575,8 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   mobile_notify: 'Ajustes (rueda de arriba a la derecha) → Avisos en el móvil',
   screens: 'Empresas → debajo de los filtros: «Filtros avanzados»',
   technical: 'Empresas → ficha → debajo del gráfico de precio (y en Precios)',
+  fund_picks: 'Fondos y ETFs → arriba del todo',
+  add_fund: 'Fondos y ETFs → al final: «¿No está el que buscas?»',
   scenarios: 'Empresas → abre una empresa → Tu escenario (debajo de Foso y estrellas)',
   xray: 'Carteras → abre una cartera → Rayos X (debajo de tus inversiones)',
   dividend_forecast: 'Calendario → Tus dividendos previstos',
@@ -630,7 +649,7 @@ export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },
   { title: 'Impuestos', topics: ['tax_summary', 'sales', 'dividends', 'transfers', 'if_sold', 'sale_simulator', 'prior_losses'] },
+  { title: 'Fondos', topics: ['fund_picks', 'add_fund', 'funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
   { title: 'Empresas', topics: ['add_company', 'screens', 'conclusions', 'thesis', 'moat', 'scenarios', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'insiders', 'accounts', 'reliability', 'company_news', 'technical'] },
-  { title: 'Fondos', topics: ['funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
   { title: 'Laboratorio y alertas', topics: ['ic', 'reports'] },
 ]

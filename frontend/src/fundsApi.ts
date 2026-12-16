@@ -25,8 +25,10 @@ export type FundRow = {
   isin: string | null
   ticker: string
   is_etf: boolean
+  transferable: boolean // fondo indexado: se traspasa sin pagar impuestos
   category: string
   category_label: string
+  category_group: string
   index_name: string | null
   benchmark_id: number | null
   benchmark_name: string | null
@@ -69,6 +71,12 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const fundsApi = {
   list: () => call<FundRow[]>('/api/funds'),
   detail: (id: number) => call<FundDetail>(`/api/funds/${id}`),
+  groups: () => call<Record<string, Record<string, string>>>('/api/funds/category-groups'),
+  add: (isin: string, category: string, index_name?: string) =>
+    call<{ id: number; name: string }>('/api/funds', {
+      method: 'POST',
+      body: JSON.stringify({ isin, category, index_name: index_name || null }),
+    }),
   compare: (ids: number[]) => call<Comparison>(`/api/funds/compare?ids=${ids.join(',')}`),
   setExpenseRatio: (id: number, value: number, source: string) =>
     call<{ expense_ratio: number; expense_ratio_source: string }>(`/api/funds/${id}/expense-ratio`, {

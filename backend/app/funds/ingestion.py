@@ -61,7 +61,8 @@ def load_catalog(session: Session, provider: PriceProvider) -> list[LoadResult]:
                     )
                 )
                 continue
-            if info.type == InstrumentType.STOCK:
+            # El oro físico cotiza como «ETC»: Yahoo lo da como acción, pero es lo que buscamos.
+            if info.type == InstrumentType.STOCK and entry.category != "gold":
                 results.append(LoadResult(entry.isin, "descartado", "no es un fondo ni un ETF"))
                 continue
             try:
@@ -80,17 +81,54 @@ def load_catalog(session: Session, provider: PriceProvider) -> list[LoadResult]:
         session.flush()
         results.append(LoadResult(entry.isin, status, inst.name))
 
-    # Enlazar cada fondo con el ETF de referencia de su categoría.
+    link_benchmarks(session)
+    session.commit()
+    return results
+
+
+def link_benchmarks(session: Session) -> None:
+    """Enlaza cada fondo con el ETF de referencia de su categoría (para medir su coste real)."""
     by_isin = {
         i.isin: i.id
         for i in session.scalars(select(Instrument).where(Instrument.isin.is_not(None)))
     }
     for profile in session.scalars(select(FundProfile)):
-        ref_isin = CATEGORIES.get(profile.category, (None, None))[1]
-        ref_id = by_isin.get(ref_isin)
+        ref_id = by_isin.get(CATEGORIES.get(profile.category, (None, None))[1])
         profile.benchmark_id = ref_id if ref_id != profile.instrument_id else None
+
+
+def add_fund(
+    session: Session,
+    provider: PriceProvider,
+    isin: str,
+    category: str,
+    index_name: str | None,
+    fetch=None,
+) -> Instrument:
+    """Alta de un fondo o ETF cualquiera por su ISIN, elegido por el usuario."""
+    inst = session.scalar(select(Instrument).where(Instrument.isin == isin))
+    if inst is None:
+        try:
+            info = provider.find(isin)
+        except InstrumentNotFound as e:
+            raise ValueError(f"No se encuentra ningún fondo con el ISIN {isin}") from e
+        if info.type == InstrumentType.STOCK:
+            raise ValueError(f"{isin} es una acción, no un fondo ni un ETF")
+        try:
+            inst = add_instrument(session, provider, isin, isin=isin)
+        except InstrumentAlreadyExists as e:
+            raise ValueError(str(e)) from e
+    profile = session.get(FundProfile, inst.id) or FundProfile(instrument_id=inst.id)
+    profile.category = category
+    profile.index_name = index_name or profile.index_name or CATEGORIES[category][0]
+    session.add(profile)
+    session.flush()
+    link_benchmarks(session)
     session.commit()
-    return results
+    update_fund_profiles(
+        session, provider, fetch or fetch_fund_profile, progress=lambda _: None, ids=[inst.id]
+    )
+    return inst
 
 
 def _num(x) -> float | None:
@@ -142,9 +180,16 @@ def fetch_fund_profile(ticker: str) -> dict:
 
 
 def update_fund_profiles(
-    session: Session, provider: PriceProvider, fetch=fetch_fund_profile, progress=print
+    session: Session,
+    provider: PriceProvider,
+    fetch=fetch_fund_profile,
+    progress=print,
+    ids: list[int] | None = None,
 ) -> None:
-    profiles = session.scalars(select(FundProfile)).all()
+    query = select(FundProfile)
+    if ids is not None:  # solo estos (p. ej. el que se acaba de añadir)
+        query = query.where(FundProfile.instrument_id.in_(ids))
+    profiles = session.scalars(query).all()
     for n, profile in enumerate(profiles, 1):
         inst = session.get(Instrument, profile.instrument_id)
         try:

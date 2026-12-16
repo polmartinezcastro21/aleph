@@ -52,7 +52,7 @@ export const CRITERIA: Criterion[] = [
   { key: 'max_drawdown_5y', label: 'Peor caída (5 años)', goal: 'la que menos ha caído en lo peor', better: 'high', format: 'pct', plain: 'Lo máximo que llegó a caer desde un máximo. Más cerca de 0 = mejor.' },
   { key: 'sharpe_3y', label: 'Sharpe', goal: 'la que mejor paga el riesgo', better: 'high', format: 'num', plain: 'Ganancia por cada unidad de riesgo. Más de 1 es muy bueno.' },
   { key: 'ter', label: 'Comisión (TER)', goal: 'la más barata', better: 'low', format: 'pct', kinds: ['etf', 'fund'], plain: 'Lo que te cobra al año. En indexados, menos de 0,20 % es barato.' },
-  { key: 'tracking_difference', label: 'Coste real', goal: 'la que mejor copia su índice', better: 'high', format: 'pct', kinds: ['etf', 'fund'], plain: 'Lo que se deja al año frente al índice que copia. Más cerca de 0 = mejor.' },
+  { key: 'tracking_difference', label: 'Diferencia con su índice', goal: 'la que mejor copia su índice', better: 'high', format: 'pct', kinds: ['etf', 'fund'], plain: 'Lo que rinde al año frente a un ETF de su mismo índice. Más cerca de 0 (o positivo) = mejor.' },
   { key: 'fair_upside', label: 'Margen sobre valor justo', goal: 'la más barata según sus números', better: 'high', format: 'pct', kinds: ['stock'], plain: 'Cuánto por encima (+) o por debajo (−) del precio está su valor justo.' },
   { key: 'health', label: 'Salud financiera', goal: 'la más sólida', better: 'high', format: 'score5', kinds: ['stock'], plain: 'Nota de 1 a 5: deuda, caja, riesgo de quiebra.' },
   { key: 'quality', label: 'Calidad del negocio', goal: 'el mejor negocio', better: 'high', format: 'score100', kinds: ['stock'], plain: 'Puntuación de 0 a 100: rentable y con beneficios de verdad.' },

@@ -64,10 +64,10 @@ export const ESSENTIALS: Record<string, Essentials> = {
     example: 'Con 10.000 € y un 0,20 %, pagas 20 € al año. No ves el recibo: se descuenta del valor.',
   },
   real_cost: {
-    simple: 'Lo que el fondo se deja frente al índice que intenta copiar.',
-    better: 'high',
-    betterNote: 'Suele ser negativo: cuanto más cerca de 0, mejor copia el índice.',
-    example: '−0,15 %: si el índice gana un 10 %, el fondo gana un 9,85 %.',
+    simple: 'Lo que te cuesta el fondo de verdad cada año (comisión y costes ocultos).',
+    better: 'low',
+    betterNote: 'Cuanto más bajo, mejor: es dinero que no se queda en tu bolsillo.',
+    example: '0,15 %: si el índice gana un 10 %, el fondo gana un 9,85 %.',
   },
   max_drawdown: {
     simple: 'Lo máximo que llegó a caer desde su punto más alto.',

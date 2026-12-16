@@ -7,8 +7,9 @@ from pydantic import BaseModel, Field
 
 from app.analysis.service import clear_cache
 from app.api.deps import SessionDep
-from app.funds import service
-from app.funds.catalog import CATEGORIES
+from app.funds import ingestion, service
+from app.funds.catalog import CATEGORIES, CATEGORY_GROUPS
+from app.market_data.yahoo import YahooProvider
 from app.models import FundProfile
 
 router = APIRouter(prefix="/api/funds", tags=["fondos"])
@@ -27,6 +28,32 @@ def list_funds(session: SessionDep) -> list[dict]:
 @router.get("/categories")
 def categories() -> dict:
     return {k: label for k, (label, _) in CATEGORIES.items()}
+
+
+@router.get("/category-groups")
+def category_groups() -> dict:
+    return {g: {c: CATEGORIES[c][0] for c in cats} for g, cats in CATEGORY_GROUPS.items()}
+
+
+class AddFundIn(BaseModel):
+    isin: str = Field(pattern=r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$", description="ISIN del fondo o ETF")
+    category: str
+    index_name: str | None = Field(default=None, max_length=120)
+
+
+@router.post("", status_code=201)
+def add_fund(body: AddFundIn, session: SessionDep) -> dict:
+    """Añadir cualquier fondo o ETF por su ISIN (se descargan su ficha y sus precios)."""
+    if body.category not in CATEGORIES:
+        raise HTTPException(422, "Categoría desconocida")
+    try:
+        inst = ingestion.add_fund(
+            session, YahooProvider(), body.isin, body.category, body.index_name
+        )
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    clear_cache()
+    return {"id": inst.id, "name": inst.name}
 
 
 @router.get("/compare")
