@@ -1721,3 +1721,36 @@ a.tile:hover {
   margin-top: 20px;
   text-align: center;
 }
+
+/* ---------- Cabecera de cada sección ---------- */
+.page-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+
+.page-header h1 {
+  margin: 0 0 4px;
+  font-size: 1.7rem;
+}
+
+.page-header-text > p {
+  margin: 0 0 10px;
+  max-width: 70ch;
+}
+
+.page-header-art {
+  width: 150px;
+}
+
+@media (max-width: 700px) {
+  .page-header {
+    grid-template-columns: 1fr;
+  }
+
+  .page-header-art {
+    display: none;
+  }
+}

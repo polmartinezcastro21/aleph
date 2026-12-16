@@ -193,3 +193,32 @@ export function HeroArt() {
     </svg>
   )
 }
+
+export function WealthArt() {
+  return (
+    <Frame label="Una casa, una hucha y una balanza">
+      <path d="M18 58 L44 36 L70 58 L70 90 L18 90 Z" fill={SOFT} stroke={A} strokeWidth="2.5" strokeLinejoin="round" />
+      <rect x="38" y="70" width="12" height="20" fill={A} opacity="0.7" />
+      <ellipse cx="112" cy="72" rx="30" ry="20" fill={SOFT} stroke={A} strokeWidth="2.5" />
+      <rect x="104" y="48" width="16" height="4" rx="2" fill={A} />
+      <circle cx="126" cy="66" r="2.5" fill={TXT} />
+      <path d="M92 90 L96 84 M128 90 L132 84" stroke={A} strokeWidth="3" strokeLinecap="round" />
+      <circle cx="112" cy="30" r="9" fill={C5} opacity="0.85" />
+      <text x="112" y="34" textAnchor="middle" fontSize="11" fontWeight="700" fill={BG}>€</text>
+    </Frame>
+  )
+}
+
+export function MacroArt() {
+  return (
+    <Frame label="Un globo terráqueo con un termómetro y una gráfica">
+      <circle cx="58" cy="52" r="34" fill={SOFT} stroke={A} strokeWidth="2.5" />
+      <path d="M24 52 H92 M58 18 V86 M34 30 Q58 44 82 30 M34 74 Q58 60 82 74" fill="none" stroke={A} strokeWidth="1.5" opacity="0.6" />
+      <path d="M46 40 Q54 34 60 42 Q66 50 58 56 Q48 60 46 50 Z" fill={C5} opacity="0.7" />
+      <rect x="112" y="14" width="12" height="62" rx="6" fill={BG} stroke={LINE} strokeWidth="2" />
+      <rect x="115" y="40" width="6" height="36" rx="3" fill={C4} />
+      <circle cx="118" cy="82" r="10" fill={C4} />
+      <path d="M98 94 L114 88 L128 92 L150 80" fill="none" stroke={A} strokeWidth="3" strokeLinecap="round" />
+    </Frame>
+  )
+}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import './themes.css'
 import { Settings } from './components/Settings'
-import { Guide } from './components/Help'
+import { PageHeader } from './components/PageHeader'
 import type { HelpTopic } from './help'
 import { GuidePage } from './pages/GuidePage'
 import { Rankings } from './pages/Rankings'
@@ -196,6 +196,9 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
       <Settings className="settings-desktop" />
 
       <main className="app">
+        {backendOk !== false && current && route.page !== 'home' && route.itemId === null && (
+          <PageHeader key={route.page} section={current.key} title={current.label} topic={(route.page === 'compare' ? 'comparator' : route.page) as HelpTopic} />
+        )}
         {current?.tabs && (
           <nav className="section-tabs" aria-label={current.label}>
             {Object.entries(current.tabs).map(([k, label]) => (
@@ -205,7 +208,6 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
             ))}
           </nav>
         )}
-        {backendOk !== false && route.page !== 'guide' && route.page !== 'home' && <Guide key={route.page} topic={(route.page === 'compare' ? 'comparator' : route.page) as HelpTopic} />}
         {backendOk === false ? (
           <Offline />
         ) : route.page === 'guide' ? (
