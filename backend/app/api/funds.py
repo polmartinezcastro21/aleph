@@ -66,6 +66,15 @@ def compare(session: SessionDep, ids: str = Query(description="ids separados por
     return service.compare(session, id_list)
 
 
+@router.get("/{instrument_id}/sheet")
+def sheet(instrument_id: int, session: SessionDep) -> dict:
+    """Ficha del fondo: en qué invierte, si está barato o caro, coste y composición."""
+    data = service.fund_sheet(session, instrument_id)
+    if data is None:
+        raise HTTPException(404, "Fondo no encontrado")
+    return data
+
+
 @router.get("/{instrument_id}")
 def fund(instrument_id: int, session: SessionDep) -> dict:
     detail = service.fund_detail(session, instrument_id)

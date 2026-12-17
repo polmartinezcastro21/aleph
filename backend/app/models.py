@@ -537,6 +537,22 @@ class StrategyRebalance(Base):
     holdings: Mapped[list] = mapped_column(JSONB)
 
 
+class CategoryValuation(Base):
+    """Valoración diaria de cada categoría de fondo (la del índice que copian): PER y dividendo.
+
+    source: "proxy:SPY" (ETF de EE. UU. del mismo índice) o "aleph:us" (calculado con las
+    empresas que analiza Aleph).
+    """
+
+    __tablename__ = "category_valuations"
+
+    category: Mapped[str] = mapped_column(String(40), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    pe: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
+    dividend_yield: Mapped[Decimal | None] = mapped_column(Numeric(8, 5))
+    source: Mapped[str] = mapped_column(String(40))
+
+
 class FxRate(Base):
     """Tipo de cambio diario: cuántos euros vale una unidad de `currency`."""
 

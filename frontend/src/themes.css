@@ -1701,3 +1701,101 @@ a.tile:hover {
     padding-bottom: 70px; /* que el botón «Preguntar» no tape lo último */
   }
 }
+
+/* ---------- Ficha de un fondo (panel lateral) ---------- */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 45%);
+}
+
+.sheet {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(560px, 100%);
+  overflow-y: auto;
+  padding: 24px 26px 40px;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: -12px 0 40px rgb(0 0 0 / 35%);
+}
+
+.sheet h2 {
+  margin: 2px 0 4px;
+}
+
+.sheet h3 {
+  margin: 20px 0 6px;
+}
+
+.sheet-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  font-size: 1.1rem;
+}
+
+.sheet-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.sheet-kpis > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--hover);
+}
+
+.sheet-kpis b {
+  font-size: 1.15rem;
+}
+
+.sheet-notes {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+}
+
+.sheet-notes .good { color: var(--good); }
+.sheet-notes .warn { color: var(--warn); }
+
+.sheet-holdings {
+  display: grid;
+  gap: 4px;
+  padding-left: 20px;
+}
+
+.sheet-holdings li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sheet-button {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+}
+
+.val-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--hover);
+}
+
+.val-badge.barato { color: var(--good); background: color-mix(in srgb, var(--good) 15%, transparent); }
+.val-badge.normal { color: var(--text); }
+.val-badge.caro { color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent); }
+.val-badge.muy-caro { color: var(--bad); background: color-mix(in srgb, var(--bad) 15%, transparent); }

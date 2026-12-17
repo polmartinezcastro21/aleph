@@ -128,6 +128,9 @@ def cmd_funds(_: argparse.Namespace) -> int:
             print(f"{r.status:<10} {r.isin}  {r.message}")
         update_fund_profiles(session, provider)
         print(f"Tipo del BCE: {update_ecb_rate(session)} datos nuevos")
+        from app.funds import valuation
+
+        print(f"Valoración de las categorías de fondos: {valuation.update(session)}")
     return 0
 
 

@@ -23,7 +23,7 @@ export const GROUPS: Group[] = [
       {
         key: 'explore',
         label: 'Explorar',
-        tabs: { rankings: 'Rankings', heatmap: 'Mapa', compare: 'Comparador', market: 'Precios', news: 'Noticias' },
+        tabs: { rankings: 'Rankings', heatmap: 'Mapa', market: 'Precios', news: 'Noticias' },
       },
       { key: 'macro', label: 'Economía' },
       { key: 'analysis', label: 'Empresas' },
@@ -35,7 +35,7 @@ export const GROUPS: Group[] = [
 
 /** Todas las páginas (las pestañas también son páginas: #rankings, #lab…) con su nombre. */
 export const PAGES: Record<string, string> = Object.assign(
-  { guide: 'Guía' },
+  { guide: 'Guía', compare: 'Comparador' }, // sin entrada en el menú: se llega desde Rankings y Fondos
   ...GROUPS.flatMap((g) => g.entries.map((e) => e.tabs ?? { [e.key]: e.label })),
 )
 

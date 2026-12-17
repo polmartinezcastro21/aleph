@@ -1,12 +1,13 @@
 import { CompareBar } from './Rankings'
 import { RiskBadge } from '../components/RiskBadge'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { formatMetric } from '../analysisApi'
 import { LineChart, type LineData } from '../components/LineChart'
 import { fundsApi, type Comparison, type FundRow } from '../fundsApi'
 import { FundDetail } from './FundDetail'
 import { Help } from '../components/Help'
 import { AddFund, FundPicks } from '../components/FundPicks'
+import { FundSheet, ValuationBadge } from '../components/FundSheet'
 import { realCost } from '../fundCost'
 
 const pct = (v: number | null | undefined, digits = 1) =>
@@ -25,6 +26,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
   const [type, setType] = useState<'' | 'fund' | 'etf'>('')
   const [selected, setSelected] = useState<number[]>([])
   const [comparison, setComparison] = useState<Comparison | null>(null)
+  const [sheet, setSheet] = useState<number | null>(null)
   const [catGroups, setCatGroups] = useState<Record<string, Record<string, string>>>({})
 
   const load = () => fundsApi.list().then(setRows).catch((e: Error) => setError(e.message))
@@ -55,6 +57,8 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
     return [...by.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
   }, [rows, category, type, catGroups])
 
+  const closeSheet = useCallback(() => setSheet(null), [])
+
   if (fundId !== null) {
     return <FundDetail id={fundId} onBack={() => onOpen(null)} onChanged={load} />
   }
@@ -66,7 +70,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
 
   return (
     <div className="stack">
-      {rows.length > 0 && <FundPicks rows={rows} groups={catGroups} onOpen={(id) => onOpen(id)} />}
+      {rows.length > 0 && <FundPicks rows={rows} groups={catGroups} onOpen={(id) => setSheet(id)} />}
       <section className="card">
         <div className="card-head">
           <div>
@@ -110,6 +114,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
                       <Help title="Comparar" text="Marca de 2 a 4 fondos o ETFs y pulsa «Comparar» en la barra de abajo. Debajo de la tabla también verás su correlación." />
                     </th>
                     <th>Nombre</th>
+                    <th>¿Precio?<Help topic="fund_valuation" /></th>
                     <th className="num">Comisión<Help topic="ter" /></th>
                     <th className="num">1 año</th>
                     <th className="num" title="Rentabilidad anual media de los últimos 3 años">3 años/año</th>
@@ -136,7 +141,8 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
                           />
                         </td>
                         <td>
-                          <button className="link plain" onClick={() => onOpen(r.id)}>{r.name}</button>
+                          <button className="link plain" onClick={() => setSheet(r.id)}>{r.name}</button>
+                          <button className="sheet-button" onClick={() => setSheet(r.id)} title="Ver su ficha: en qué invierte, si está caro…">Ficha</button>
                           <span className={`badge ${r.is_etf ? 'badge-etf' : ''}`} title={r.is_etf ? 'Se compra en bolsa; al venderlo se pagan impuestos' : 'Se puede traspasar a otro fondo sin pagar impuestos'}>{r.is_etf ? 'ETF' : 'Fondo · traspasable'}</span>
                           <div className="muted small">
                             {r.isin} · {r.index_name}
@@ -148,6 +154,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
                             )}
                           </div>
                         </td>
+                        <td><ValuationBadge verdict={r.valuation_verdict} /></td>
                         <td className="num">
                           {r.expense_ratio !== null ? `${r.expense_ratio.toLocaleString('es-ES', { maximumFractionDigits: 2 })} %` : <span className="muted" title="Yahoo no la da: añádela desde la ficha">falta</span>}
                         </td>
@@ -192,6 +199,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
           )}
         </section>
       )}
+      {sheet !== null && <FundSheet id={sheet} all={rows} onClose={closeSheet} onOpenFull={(id) => { setSheet(null); onOpen(id) }} />}
       <AddFund groups={catGroups} onAdded={(id) => { load(); onOpen(id) }} />
       {selected.length > 0 && (
         <CompareBar ids={selected.slice(0, 4)} names={selected.slice(0, 4).map((id) => names.get(id) ?? '')} onClear={() => setSelected([])} />

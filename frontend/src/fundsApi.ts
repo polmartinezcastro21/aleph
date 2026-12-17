@@ -38,6 +38,7 @@ export type FundRow = {
   total_assets_m: number | null
   morningstar_rating: number | null
   metrics: FundMetrics
+  valuation_verdict?: 'barato' | 'normal' | 'caro' | 'muy caro' | null
 }
 
 export type FundDetail = FundRow & {

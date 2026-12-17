@@ -1,3 +1,4 @@
+# ruff: noqa: E501 - frases largas en español, más claras en una línea
 """Junta los datos de fondos de la base de datos con las métricas."""
 
 from collections import defaultdict
@@ -92,6 +93,9 @@ def list_funds(session: Session, today: date | None = None) -> list[dict]:
     series = load_series(session, list(ids))
     names = {i.id: i.name for i, _ in funds}
     rf3 = risk_free_rate(session, 3, today)
+    from app.funds import valuation
+
+    valuations = valuation.latest(session)
     rows = []
     for inst, p in funds:
         points = series.get(inst.id, [])
@@ -118,6 +122,7 @@ def list_funds(session: Session, today: date | None = None) -> list[dict]:
                 "total_assets_m": float(p.total_assets_m) if p.total_assets_m else None,
                 "morningstar_rating": p.morningstar_rating,
                 "metrics": fund_metrics(points, bench, rf3, today) if points else {},
+                "valuation_verdict": (valuations.get(p.category) or {}).get("verdict"),
             }
         )
     return rows
@@ -179,4 +184,93 @@ def compare(session: Session, ids: list[int], today: date | None = None) -> dict
         "since": since,
         "series": {i: _normalized(s, since) for i, s in series.items()},
         "correlation": {f"{a}-{b}": v for (a, b), v in m.items()},
+    }
+
+
+def share_class(name: str) -> dict:
+    """Lo que dice el nombre del fondo: si reparte dividendos y si cubre la divisa."""
+    n = f" {name.lower()} "
+    dist = (
+        any(k in n for k in (" dist", "(dist)", " inc ", " income", "(d)", " d "))
+        and " acc" not in n
+    )
+    acc = any(
+        k in n for k in (" acc", "(acc)", "accumulat", " cap ", "-c ", " 1c", "(c)", " ae-c", " c ")
+    )
+    hedged = any(k in n for k in (" hedged", " h acc", " eur h", "-h ", " h ", " ahe", "(h)"))
+    return {
+        "distributes": True if dist and not acc else False if acc else None,
+        "hedged": hedged,
+    }
+
+
+def fund_sheet(session: Session, instrument_id: int) -> dict | None:
+    """Todo lo de un fondo en una ficha: en qué invierte, valoración, coste y composición."""
+    from app.funds import valuation
+    from app.funds.info import INFO
+
+    row = next((r for r in list_funds(session) if r["id"] == instrument_id), None)
+    if row is None:
+        return None
+    profile = session.get(FundProfile, instrument_id)
+    info = INFO.get(row["category"])
+    cls = share_class(row["name"])
+    notes = []
+    if row["transferable"]:
+        notes.append(
+            {
+                "tone": "good",
+                "text": "Es un fondo: en España puedes traspasarlo a otro fondo sin pagar impuestos.",
+            }
+        )
+    else:
+        notes.append(
+            {
+                "tone": "neutral",
+                "text": "Es un ETF: se compra en bolsa; al venderlo pagas impuestos por lo ganado (no se puede traspasar).",
+            }
+        )
+    if cls["distributes"]:
+        notes.append(
+            {
+                "tone": "warn",
+                "text": "Reparte dividendos: en España tributan cada año. Para largo plazo suele convenir uno de acumulación (los reinvierte sin pagar impuestos).",
+            }
+        )
+    elif cls["distributes"] is False:
+        notes.append(
+            {
+                "tone": "good",
+                "text": "Es de acumulación: reinvierte los dividendos sin que pagues impuestos hasta que vendas.",
+            }
+        )
+    if cls["hedged"]:
+        notes.append(
+            {
+                "tone": "neutral",
+                "text": "Está cubierto a euros: no le afectan los cambios del dólar, pero la cobertura tiene un coste y suele rendir algo distinto.",
+            }
+        )
+    if (
+        info
+        and info.kind == "equity"
+        and row["category"]
+        in ("tech", "semis", "clean_energy", "defense", "robotics", "water", "india", "china")
+    ):
+        notes.append(
+            {
+                "tone": "warn",
+                "text": "Es temático o de un solo país: mucho más concentrado y volátil que un fondo mundial.",
+            }
+        )
+    return row | {
+        "focus": info.focus if info else None,
+        "fits": info.fits if info else None,
+        "asset_kind": info.kind if info else None,
+        "share_class": cls,
+        "valuation": valuation.latest(session).get(row["category"]),
+        "top_holdings": profile.top_holdings if profile else None,
+        "sectors": profile.sectors if profile else None,
+        "asset_classes": profile.asset_classes if profile else None,
+        "notes": notes,
     }
