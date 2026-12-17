@@ -2,8 +2,6 @@
  *  Se guarda en este navegador: cada dispositivo puede tener la suya. */
 
 export const STYLES = {
-  sereno: { name: 'Sereno', swatch: 'linear-gradient(90deg, #f3f5f5 50%, #0e1212 50%)' },
-  editorial: { name: 'Editorial', swatch: 'linear-gradient(90deg, #f6f3ec 50%, #121419 50%)' },
   moderno: { name: 'Moderno', swatch: 'linear-gradient(90deg, #f4f5f9 50%, #0d0f15 50%)' },
 } as const
 export type StyleName = keyof typeof STYLES
@@ -49,7 +47,8 @@ export function savedAppearance(): Look {
   const mode = read(MODE_KEY)
   const accent = read(ACCENT_KEY)
   return {
-    style: style && style in STYLES ? (style as StyleName) : 'sereno',
+    // Un solo estilo: Moderno (Sereno y Editorial se quitaron en dic-2026).
+    style: style && style in STYLES ? (style as StyleName) : 'moderno',
     mode: mode === 'light' || mode === 'auto' ? mode : 'dark', // por defecto, fondo oscuro
     accent: accent === 'style' || (accent && HEX.test(accent)) ? accent : DEFAULT_ACCENT,
   }
@@ -113,8 +112,7 @@ function isDark(mode: ThemeMode): boolean {
 
 export function applyAppearance(look: Look) {
   const root = document.documentElement
-  if (look.style === 'sereno') delete root.dataset.style
-  else root.dataset.style = look.style
+  root.dataset.style = look.style
   if (look.mode === 'auto') delete root.dataset.theme
   else root.dataset.theme = look.mode
   for (const name of TINTED) root.style.removeProperty(name)

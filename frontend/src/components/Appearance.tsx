@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ACCENTS, STYLES, applyAppearance, savedAppearance, saveAppearance, type Look, type StyleName } from '../appearance'
+import { ACCENTS, applyAppearance, savedAppearance, saveAppearance, type Look } from '../appearance'
 
 export function Appearance() {
   const [look, setLook] = useState(savedAppearance)
@@ -15,15 +15,6 @@ export function Appearance() {
   return (
     <div className="appearance">
       <b>Apariencia</b>
-      <span className="muted small">Estilo</span>
-      <div className="style-swatches">
-        {(Object.keys(STYLES) as StyleName[]).map((s) => (
-          <button key={s} className={s === look.style ? 'active' : ''} aria-pressed={s === look.style} onClick={() => change({ style: s })}>
-            <i style={{ background: STYLES[s].swatch }} />
-            {STYLES[s].name}
-          </button>
-        ))}
-      </div>
       <span className="muted small">Fondo</span>
       <div className="segmented" role="group" aria-label="Modo">
         {(
