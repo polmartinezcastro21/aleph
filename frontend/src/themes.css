@@ -1799,3 +1799,44 @@ a.tile:hover {
 .val-badge.normal { color: var(--text); }
 .val-badge.caro { color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent); }
 .val-badge.muy-caro { color: var(--bad); background: color-mix(in srgb, var(--bad) 15%, transparent); }
+
+/* ---------- Constructor de cartera ---------- */
+.builder-profiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.builder-profiles button {
+  display: grid;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.builder-profiles button.active {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.builder-options,
+.builder-summary,
+.builder-apply {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 10px 0;
+}
+
+.builder-summary input {
+  width: 90px;
+}
+
+.builder td select {
+  max-width: 100%;
+  min-width: 0;
+}

@@ -110,6 +110,8 @@ def list_funds(session: Session, today: date | None = None) -> list[dict]:
                 # se compra en bolsa. Solo los fondos se traspasan sin pagar impuestos en España.
                 "is_etf": is_etf(inst),
                 "transferable": not is_etf(inst),
+                "hedged": share_class(inst.name)["hedged"],
+                "distributes": share_class(inst.name)["distributes"],
                 "category": p.category,
                 "category_label": CATEGORIES.get(p.category, (p.category, None))[0],
                 "category_group": GROUP_OF.get(p.category, "Otros"),

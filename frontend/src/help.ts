@@ -160,6 +160,15 @@ const HELP_DATA = {
       'No es una recomendación: elige primero la categoría que encaja contigo y después, dentro de ella, la opción más barata.',
     ],
   },
+  builder: {
+    title: 'Constructor de cartera',
+    what: 'Te propone una cartera de fondos indexados según cuánto riesgo quieras asumir: qué parte en acciones del mundo, en emergentes y en bonos, y para cada parte el fondo más barato que conoce Aleph (traspasable, si lo marcas). Te dice cuánto comprar de cada uno ahora y cada mes.',
+    how: 'Elige un perfil (de «Muy prudente», con un 20 % en acciones, a «Agresivo», con un 100 %), revisa los fondos (puedes cambiar cualquiera) y guárdalo como reparto objetivo de una cartera. Después, en «Objetivos y plan», Aleph te dice cada mes cómo repartir tu aportación para mantener ese reparto.',
+    points: [
+      'Cuanto más tiempo vayas a tener el dinero sin tocar, más riesgo puedes asumir: las caídas de la bolsa se recuperan con los años, pero no de un mes para otro.',
+      'Son los repartos clásicos de la inversión indexada, no una recomendación personal.',
+    ],
+  },
   fund_valuation: {
     title: '¿Está barato o caro?',
     what: 'Cuánto se paga por los beneficios de las empresas que tiene el fondo. Se mide con el PER del índice que copia: cuántos años de beneficios cuesta comprar esas empresas. Un PER de 20 significa que pagas 20 € por cada euro que ganan al año.',
@@ -586,6 +595,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   screens: 'Empresas → debajo de los filtros: «Filtros avanzados»',
   technical: 'Empresas → ficha → debajo del gráfico de precio (y en Precios)',
   fund_picks: 'Fondos y ETFs → arriba del todo',
+  builder: 'Fondos y ETFs → arriba: «Constructor de cartera»',
   fund_valuation: 'Fondos y ETFs → columna «¿Precio?» y botón «Ficha» de cada fondo',
   add_fund: 'Fondos y ETFs → al final: «¿No está el que buscas?»',
   scenarios: 'Empresas → abre una empresa → Tu escenario (debajo de Foso y estrellas)',
@@ -660,7 +670,7 @@ export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },
   { title: 'Impuestos', topics: ['tax_summary', 'sales', 'dividends', 'transfers', 'if_sold', 'sale_simulator', 'prior_losses'] },
-  { title: 'Fondos', topics: ['fund_picks', 'fund_valuation', 'add_fund', 'funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
+  { title: 'Fondos', topics: ['builder', 'fund_picks', 'fund_valuation', 'add_fund', 'funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
   { title: 'Empresas', topics: ['add_company', 'screens', 'conclusions', 'thesis', 'moat', 'scenarios', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'insiders', 'accounts', 'reliability', 'company_news', 'technical'] },
   { title: 'Laboratorio y alertas', topics: ['ic', 'reports'] },
 ]

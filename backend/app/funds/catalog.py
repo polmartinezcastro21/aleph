@@ -269,7 +269,7 @@ CATALOG: list[CatalogEntry] = [
     E("IE00BCRY6557", "euro_short_bonds", ("ultrashort", "ultra short"), "Bonos de empresas a muy corto plazo"),
     E("FR0010510800", "money_market", ("overnight", "smart overnight"), "€STR (tipo del BCE a un día)"),
     # --- Más fondos indexados ---
-    E("IE00B03HD209", "global", ("glb stk", "global stock"), "MSCI World (cubierto a euros)"),
+    E("IE00B03HD209", "global", ("glb stk", "global stock"), "MSCI World (clase en dólares)"),
     E("IE00B1G3DH73", "sp500", ("u.s. 500", "us 500"), "S&P 500 (cubierto a euros)"),
     E("LU0996177563", "sp500", ("s&p 500",), "S&P 500 (filtrado ESG)"),
     # --- Tanda 3: más opciones baratas ---

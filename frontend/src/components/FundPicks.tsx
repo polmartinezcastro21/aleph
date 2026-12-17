@@ -7,7 +7,9 @@ const pct = (v: number | null | undefined, digits = 2) =>
   v === null || v === undefined ? '—' : `${(v * 100).toLocaleString('es-ES', { maximumFractionDigits: digits, minimumFractionDigits: digits })} %`
 
 function cheapest(list: FundRow[], all: FundRow[]): FundRow | undefined {
-  return list
+  // Sin clases cubiertas a euros, salvo que no haya otra (son otro producto: sin efecto divisa).
+  const plain = list.filter((r) => !r.hedged)
+  return (plain.length ? plain : list)
     .filter((r) => realCost(r, all) !== null)
     .sort((a, b) => (realCost(a, all) as number) - (realCost(b, all) as number))[0]
 }

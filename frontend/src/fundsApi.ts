@@ -26,6 +26,8 @@ export type FundRow = {
   ticker: string
   is_etf: boolean
   transferable: boolean // fondo indexado: se traspasa sin pagar impuestos
+  hedged?: boolean // clase cubierta a euros
+  distributes?: boolean | null // reparte dividendos (null: no se sabe)
   category: string
   category_label: string
   category_group: string
