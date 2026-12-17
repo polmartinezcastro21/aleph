@@ -16,6 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.models import (
     AnalystEstimate,
+    CategoryValuation,
     CompanyProfile,
     EsefFiling,
     FinancialItem,
@@ -183,7 +184,7 @@ def sync(source_url: str, target_url: str) -> SyncReport:
         trades = InsiderTrade.__table__
         rows = _remap(_rows(source, select(trades)), ids, "instrument_id")
         _upsert(target, trades, rows, report, keys=["instrument_id", "key"])
-        for model in (FxRate, MacroRate, MacroObservation):
+        for model in (FxRate, MacroRate, MacroObservation, CategoryValuation):
             _upsert(target, model.__table__, _rows(source, select(model.__table__)), report)
         sync_news(source, target, ids, report)
     finally:

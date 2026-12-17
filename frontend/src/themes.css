@@ -1840,3 +1840,19 @@ a.tile:hover {
   max-width: 100%;
   min-width: 0;
 }
+
+/* ---------- Explícame la diferencia ---------- */
+.explain {
+  margin: 10px 0 16px;
+}
+
+.explain-text {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border-left: 4px solid var(--accent);
+  background: var(--hover);
+}
+
+.explain-text p {
+  margin: 0 0 8px;
+}

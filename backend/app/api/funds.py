@@ -66,6 +66,37 @@ def compare(session: SessionDep, ids: str = Query(description="ids separados por
     return service.compare(session, id_list)
 
 
+class ExplainIn(BaseModel):
+    ids: list[int] = Field(min_length=2, max_length=4)
+
+
+@router.post("/explain")
+def explain(body: ExplainIn, session: SessionDep) -> dict:
+    """La IA local explica en sencillo en qué se diferencian 2-4 fondos (con sus datos reales)."""
+    from app.funds import valuation
+    from app.funds.explain import explain as run
+    from app.news.llm import LLMUnavailable, OllamaClient
+
+    rows = {r["id"]: r for r in service.list_funds(session)}
+    funds = [rows[i] for i in body.ids if i in rows]
+    if len(funds) < 2:
+        raise HTTPException(404, "Elige al menos dos fondos")
+    comp = service.compare(session, [f["id"] for f in funds])
+    names = {f["id"]: f["name"] for f in funds}
+    corr = {
+        (names[a], names[b]): comp["correlation"].get(f"{a}-{b}")
+        for i, a in enumerate(names)
+        for b in list(names)[i + 1 :]
+    }
+    try:
+        text = run(funds, valuation.latest(session), corr, OllamaClient(timeout=240))
+    except LLMUnavailable as e:
+        raise HTTPException(
+            503, "La explicación usa la IA de tu ordenador (Ollama) y no está en marcha"
+        ) from e
+    return {"text": text}
+
+
 @router.get("/{instrument_id}/sheet")
 def sheet(instrument_id: int, session: SessionDep) -> dict:
     """Ficha del fondo: en qué invierte, si está barato o caro, coste y composición."""

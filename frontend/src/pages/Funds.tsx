@@ -195,7 +195,10 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
           {selected.length < 2 ? (
             <p className="muted">Marca al menos dos para compararlos.</p>
           ) : comparison ? (
-            <ComparisonView comparison={comparison} ids={selected} names={names} />
+            <>
+              <Explain ids={selected.slice(0, 4)} />
+              <ComparisonView comparison={comparison} ids={selected} names={names} />
+            </>
           ) : (
             <p className="muted">Calculando…</p>
           )}
@@ -256,5 +259,43 @@ function ComparisonView({ comparison, ids, names }: { comparison: Comparison; id
         </table>
       </div>
     </>
+  )
+}
+
+/** «Explícame la diferencia»: la IA local compara los fondos marcados con sus datos reales. */
+function Explain({ ids }: { ids: number[] }) {
+  const [state, setState] = useState<{ key: string; text?: string; error?: string; busy?: boolean } | null>(null)
+  const key = ids.join(',')
+  const current = state?.key === key ? state : null
+
+  async function ask() {
+    setState({ key, busy: true })
+    try {
+      const r = await fetch('/api/funds/explain', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) })
+      const body = await r.json().catch(() => null)
+      if (!r.ok) throw new Error(body?.detail ?? `Error ${r.status}`)
+      setState({ key, text: body.text })
+    } catch (e) {
+      setState({ key, error: (e as Error).message })
+    }
+  }
+
+  return (
+    <div className="explain">
+      {!current?.text && (
+        <button onClick={ask} disabled={current?.busy}>
+          {current?.busy ? 'Pensando… (la IA de tu ordenador tarda medio minuto)' : '🤖 Explícame la diferencia'}
+        </button>
+      )}
+      {current?.error && <p className="small bad">{current.error}</p>}
+      {current?.text && (
+        <div className="explain-text">
+          {current.text.split(/\n+/).map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+          <p className="muted small">Explicación de la IA local con los datos de Aleph. Puede equivocarse: comprueba las cifras en la tabla.</p>
+        </div>
+      )}
+    </div>
   )
 }
