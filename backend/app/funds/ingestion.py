@@ -43,8 +43,8 @@ def load_catalog(session: Session, provider: PriceProvider) -> list[LoadResult]:
             # Estaba guardado con otra cotización (p. ej. en dólares): se cambia a la indicada
             # y se vuelven a descargar sus precios, que estaban en otra moneda.
             session.execute(delete(Price).where(Price.instrument_id == inst.id))
-            inst.ticker = entry.ticker
-            inst.currency = provider.find(entry.ticker).currency
+            info = provider.find(entry.ticker)
+            inst.ticker, inst.currency, inst.name = entry.ticker, info.currency, info.name
             session.flush()
             status = "cotización cambiada"
         if inst is None:
@@ -130,7 +130,40 @@ def add_fund(
     update_fund_profiles(
         session, provider, fetch or fetch_fund_profile, progress=lambda _: None, ids=[inst.id]
     )
+    if fetch is None:  # en las pruebas no se consulta OpenFIGI
+        verify_identity(session, progress=lambda _: None)
     return inst
+
+
+def verify_identity(session: Session, only_new: bool = True, lookup=None, progress=print) -> int:
+    """Comprueba con OpenFIGI que cada fondo es el de su ISIN (solo los no comprobados, salvo
+    only_new=False). Devuelve cuántos han salido dudosos."""
+    from app.funds import openfigi
+
+    query = select(FundProfile, Instrument).join(
+        Instrument, Instrument.id == FundProfile.instrument_id
+    )
+    if only_new:
+        query = query.where(FundProfile.official_name.is_(None))
+    rows = [(p, i) for p, i in session.execute(query).all() if i.isin]
+    if not rows:
+        return 0
+    try:
+        found = (lookup or openfigi.lookup)([i.isin for _, i in rows])
+    except Exception as e:  # noqa: BLE001 - sin OpenFIGI se sigue como estaba
+        progress(f"OpenFIGI no disponible: {e}")
+        return 0
+    doubtful = 0
+    for profile, inst in rows:
+        figi = found.get(inst.isin)
+        status, note = openfigi.check(inst.ticker, inst.name, figi, inst.isin)
+        profile.official_name = figi["name"][:200] if figi else ""
+        profile.identity, profile.identity_note = status, note
+        if status == "dudoso":
+            doubtful += 1
+            progress(f"  dudoso {inst.isin} {inst.ticker}: {note}")
+    session.commit()
+    return doubtful
 
 
 def _num(x) -> float | None:

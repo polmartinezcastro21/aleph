@@ -28,6 +28,8 @@ type Sheet = FundRow & {
   sectors: Record<string, number> | null
   asset_classes: Record<string, number> | null
   notes: { tone: 'good' | 'warn' | 'neutral'; text: string }[]
+  official_name: string | null
+  identity_note: string | null
 }
 
 const pct = (v: number | null | undefined, d = 1) =>
@@ -76,6 +78,12 @@ export function FundSheet({ id, all, onClose, onOpenFull }: { id: number; all: F
               {s.isin} · {s.index_name} · <span className={`badge ${s.is_etf ? 'badge-etf' : ''}`}>{s.is_etf ? 'ETF' : 'Fondo · traspasable'}</span>
             </p>
 
+            {s.identity === 'dudoso' && <p className="banner warn small">⚠ {s.identity_note}</p>}
+            {s.identity === 'ok' && s.official_name && (
+              <p className="small muted" title="Comprobado con OpenFIGI (Bloomberg): el ISIN corresponde a este fondo">
+                ✓ Comprobado: {s.official_name}
+              </p>
+            )}
             <h3>En qué invierte</h3>
             <p>{s.focus ?? 'Sin descripción.'}</p>
             {s.fits && <p className="small muted">💡 {s.fits}</p>}
@@ -186,6 +194,23 @@ export function FundSheet({ id, all, onClose, onOpenFull }: { id: number; all: F
                 </ul>
               </>
             )}
+            <h3>Comprobar en fuentes oficiales</h3>
+            <p className="small">
+              <a href={`https://www.google.com/search?q=${encodeURIComponent(`${s.isin} KID documento datos fundamentales`)}`} target="_blank" rel="noreferrer">
+                Buscar su folleto oficial (KID) →
+              </a>
+              {s.is_etf && s.isin && (
+                <>
+                  {' · '}
+                  <a href={`https://www.justetf.com/es/etf-profile.html?isin=${s.isin}`} target="_blank" rel="noreferrer">
+                    Ver en justETF →
+                  </a>
+                </>
+              )}
+            </p>
+            <p className="muted small">
+              La comisión de la tabla sale de {s.expense_ratio_source ?? 'ninguna fuente'}. Si no coincide con el folleto, cámbiala en la ficha completa.
+            </p>
             <button className="button-link" onClick={() => onOpenFull(s.id)}>
               Ver la ficha completa (gráfico, años, comisión) →
             </button>

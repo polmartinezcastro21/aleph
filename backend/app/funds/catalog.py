@@ -181,8 +181,8 @@ CATALOG: list[CatalogEntry] = [
         "IE00BDBRDM35",
         "global_bonds",
         ("aggregate", "agg"),
-        "Bloomberg Global Aggregate",
-        "EUNU.DE",
+        "Bloomberg Global Aggregate (cubierto)",
+        "EUNA.DE",  # antes EUNU.DE, que es otra clase (lo detectó OpenFIGI)
     ),
     E(
         "IE00BG47KH54",

@@ -125,6 +125,7 @@ def list_funds(session: Session, today: date | None = None) -> list[dict]:
                 "morningstar_rating": p.morningstar_rating,
                 "metrics": fund_metrics(points, bench, rf3, today) if points else {},
                 "valuation_verdict": (valuations.get(p.category) or {}).get("verdict"),
+                "identity": p.identity,
             }
         )
     return rows
@@ -271,6 +272,9 @@ def fund_sheet(session: Session, instrument_id: int) -> dict | None:
         "asset_kind": info.kind if info else None,
         "share_class": cls,
         "valuation": valuation.latest(session).get(row["category"]),
+        "official_name": profile.official_name if profile else None,
+        "identity": profile.identity if profile else None,
+        "identity_note": profile.identity_note if profile else None,
         "top_holdings": profile.top_holdings if profile else None,
         "sectors": profile.sectors if profile else None,
         "asset_classes": profile.asset_classes if profile else None,

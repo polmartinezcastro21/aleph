@@ -152,6 +152,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
                           <button className="sheet-button" onClick={() => setSheet(r.id)} title="Ver su ficha: en qué invierte, si está caro…">Ficha</button>
                           <span className={`badge ${r.is_etf ? 'badge-etf' : ''}`} title={r.is_etf ? 'Se compra en bolsa; al venderlo se pagan impuestos' : 'Se puede traspasar a otro fondo sin pagar impuestos'}>{r.is_etf ? 'ETF' : 'Fondo · traspasable'}</span>
                           <div className="muted small">
+                            {r.identity === 'dudoso' && <span title="El ISIN no cuadra del todo con los datos de Yahoo: mira su ficha">⚠ </span>}
                             {r.isin} · {r.index_name}
                             {m.history_start && (
                               <span title="Las métricas solo cubren este periodo: con poca historia, la peor caída o la rentabilidad a 5 años pueden no ser comparables">

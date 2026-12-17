@@ -620,6 +620,12 @@ class FundProfile(Base):
     asset_classes: Mapped[dict | None] = mapped_column(JSONB)
     sectors: Mapped[dict | None] = mapped_column(JSONB)
     top_holdings: Mapped[list | None] = mapped_column(JSONB)
+    # Comprobación con OpenFIGI: nombre oficial del ISIN y si cuadra con lo que da Yahoo.
+    official_name: Mapped[str | None] = mapped_column(String(200))
+    identity: Mapped[str | None] = mapped_column(
+        String(10)
+    )  # "ok", "dudoso" o None (sin comprobar)
+    identity_note: Mapped[str | None] = mapped_column(String(400))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

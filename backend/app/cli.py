@@ -127,6 +127,9 @@ def cmd_funds(_: argparse.Namespace) -> int:
         for r in load_catalog(session, provider):
             print(f"{r.status:<10} {r.isin}  {r.message}")
         update_fund_profiles(session, provider)
+        from app.funds.ingestion import verify_identity
+
+        print(f"Comprobación con OpenFIGI: {verify_identity(session)} dudosos")
         print(f"Tipo del BCE: {update_ecb_rate(session)} datos nuevos")
         from app.funds import valuation
 
