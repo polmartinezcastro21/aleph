@@ -46,13 +46,13 @@ export function MenuSettings() {
     <div className="settings-block">
       <b className="small">🧭 Modo</b>
       <div className="segmented small" role="group" aria-label="Modo">
-        <button className={!expert ? 'active' : ''} onClick={() => setExpert(false)}>Sencillo</button>
         <button className={expert ? 'active' : ''} onClick={() => setExpert(true)}>Experto</button>
+        <button className={!expert ? 'active' : ''} onClick={() => setExpert(false)}>Sencillo</button>
       </div>
       <p className="small muted">
         {expert
-          ? 'Experto: además de fondos, análisis de empresas, rankings, mapa del mercado y experimentos.'
-          : 'Sencillo: lo de invertir en fondos indexados, tu dinero y tus impuestos. Lo de elegir acciones queda en el modo experto.'}
+          ? 'Experto: todo Aleph, también el análisis de empresas, los rankings, el mapa y los experimentos. Si te abruma, prueba el sencillo.'
+          : 'Sencillo: solo lo de invertir en fondos indexados, tu dinero y tus impuestos. Lo de elegir acciones está en el modo experto.'}
       </p>
     </div>
     <details className="settings-block">

@@ -24,7 +24,7 @@ export const GROUPS: Group[] = [
     ],
   },
   {
-    title: 'Modo experto',
+    title: 'Análisis',
     entries: [
       {
         key: 'explore',
@@ -79,15 +79,15 @@ export function setHidden(key: string, hidden: boolean): void {
 }
 
 // ---------- Modo sencillo o experto ----------
-// Sencillo (por defecto): lo de un inversor en fondos indexados. Experto: además, elegir acciones,
-// rankings, mapa y los experimentos. Así la app no empuja a hacer lo contrario de lo que conviene.
+// Experto (por defecto): todo. Sencillo (se elige en Ajustes, si la app abruma): solo lo de un
+// inversor en fondos indexados, sin elegir acciones, rankings, mapa ni experimentos.
 const MODE_KEY = 'aleph.expert'
 
 export function isExpert(): boolean {
   try {
-    return localStorage.getItem(MODE_KEY) === '1'
+    return localStorage.getItem(MODE_KEY) !== '0' // experto, salvo que se elija el sencillo
   } catch {
-    return false
+    return true
   }
 }
 
