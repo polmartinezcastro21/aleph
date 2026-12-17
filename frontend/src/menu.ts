@@ -13,7 +13,6 @@ export const GROUPS: Group[] = [
       { key: 'planning', label: 'Objetivos y plan' },
       { key: 'expenses', label: 'Gastos' },
       { key: 'tax', label: 'Impuestos' },
-      { key: 'calendar', label: 'Calendario' },
     ],
   },
   {
@@ -23,7 +22,7 @@ export const GROUPS: Group[] = [
       {
         key: 'explore',
         label: 'Explorar',
-        tabs: { rankings: 'Rankings', heatmap: 'Mapa', market: 'Precios', news: 'Noticias' },
+        tabs: { rankings: 'Rankings', heatmap: 'Mapa', news: 'Noticias' },
       },
       { key: 'macro', label: 'Economía' },
       { key: 'analysis', label: 'Empresas' },

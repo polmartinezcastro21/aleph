@@ -15,7 +15,7 @@ from app.models import SavedScreen, User
 
 OPS = {"gte", "lte", "eq", "ne"}
 TEXT_FIELDS = {"sector", "thesis", "moat"}
-NUMBER_FIELDS = {"health", "stars", "piotroski", "altman", "fair_upside"}
+NUMBER_FIELDS = {"health", "piotroski", "altman", "fair_upside"}
 PREFIXES = ("metrics.", "factors.")
 
 

@@ -16,7 +16,6 @@ import { Home } from './pages/Home'
 const GuidePage = lazy(() => import('./pages/GuidePage').then((x) => ({ default: x.GuidePage })))
 const Rankings = lazy(() => import('./pages/Rankings').then((x) => ({ default: x.Rankings })))
 const ComparePage = lazy(() => import('./pages/ComparePage').then((x) => ({ default: x.ComparePage })))
-const CalendarPage = lazy(() => import('./pages/CalendarPage').then((x) => ({ default: x.CalendarPage })))
 const MacroPage = lazy(() => import('./pages/MacroPage').then((x) => ({ default: x.MacroPage })))
 const StrategiesPage = lazy(() => import('./pages/StrategiesPage').then((x) => ({ default: x.StrategiesPage })))
 const HeatmapPage = lazy(() => import('./pages/HeatmapPage').then((x) => ({ default: x.HeatmapPage })))
@@ -26,7 +25,6 @@ const Analysis = lazy(() => import('./pages/Analysis').then((x) => ({ default: x
 const Expenses = lazy(() => import('./pages/Expenses').then((x) => ({ default: x.Expenses })))
 const Funds = lazy(() => import('./pages/Funds').then((x) => ({ default: x.Funds })))
 const Lab = lazy(() => import('./pages/Lab').then((x) => ({ default: x.Lab })))
-const Market = lazy(() => import('./pages/Market').then((x) => ({ default: x.Market })))
 const News = lazy(() => import('./pages/News').then((x) => ({ default: x.News })))
 const Planning = lazy(() => import('./pages/Planning').then((x) => ({ default: x.Planning })))
 const Portfolios = lazy(() => import('./pages/Portfolios').then((x) => ({ default: x.Portfolios })))
@@ -223,8 +221,6 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           <StrategiesPage onOpen={(id) => go('analysis', id)} />
         ) : route.page === 'macro' ? (
           <MacroPage />
-        ) : route.page === 'calendar' ? (
-          <CalendarPage onOpen={(id) => go('analysis', id)} />
         ) : route.page === 'compare' ? (
           <ComparePage />
         ) : route.page === 'rankings' ? (
@@ -247,8 +243,6 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
           <Alerts onOpen={(page, id) => go(page, id)} onChanged={refreshUnread} />
         ) : route.page === 'news' ? (
           <News onOpenCompany={(id) => go('analysis', id)} />
-        ) : route.page === 'market' ? (
-          <Market />
         ) : (
           <Portfolios />
         )}

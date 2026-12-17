@@ -67,10 +67,6 @@ const HELP_DATA = {
     what: 'Fondos indexados y ETFs para comparar: lo que cuestan, lo que han rendido, cuánto se mueven y lo que se han dejado frente al índice que copian.',
     how: 'Fíjate sobre todo en la comisión (TER) y en el «coste real» frente a su referencia: entre dos fondos que copian el mismo índice, suele ganar el más barato.',
   },
-  market: {
-    title: 'Precios',
-    what: 'Todos los valores que sigue Aleph y sus cotizaciones, actualizadas cada tarde, con el control de calidad de cada descarga.',
-  },
   news: {
     title: 'Noticias',
     what: 'Noticias de las empresas de la bolsa española, leídas por una IA en tu ordenador que dice de qué tratan, si son buenas o malas y si importan.',
@@ -104,11 +100,6 @@ const HELP_DATA = {
     how: 'La flecha ↑ indica que en esa cifra más es mejor; la ↓, que menos es mejor. En verde, la mejor de cada fila.',
   },
 
-  calendar: {
-    title: 'Calendario',
-    what: 'Las próximas presentaciones de resultados y fechas sin derecho a dividendo de las empresas que sigue Aleph, marcando las que tienes o sigues, y cuánto cobrarás en dividendos con lo que tienes hoy.',
-    how: 'Los días de resultados la cotización se mueve más de lo normal. Para cobrar un dividendo hay que tener la acción antes de su «fecha sin derecho».',
-  },
   wealth: {
     title: 'Patrimonio total',
     what: 'Todo lo que tienes menos lo que debes: tus inversiones (se suman solas desde tus carteras reales), tus cuentas y efectivo, tu casa, tu coche o tu plan de pensiones, y tus deudas (hipoteca, préstamos, tarjetas).',
@@ -210,11 +201,6 @@ const HELP_DATA = {
       'Fuentes oficiales y gratuitas: BCE, Eurostat, Reserva Federal de St. Louis (FRED) y Yahoo. Se actualizan cada día.',
       'Ningún dato macro dice cuándo comprar o vender: sirven para entender el entorno y no asustarse sin motivo.',
     ],
-  },
-  dividend_forecast: {
-    title: 'Dividendos previstos',
-    what: 'Cuánto cobrarías en un año con lo que tienes hoy, usando el dividendo anual que publica cada empresa.',
-    how: 'Es una estimación antes de impuestos: las empresas pueden subir, bajar o quitar el dividendo. Los fondos y ETFs de acumulación no reparten (lo reinvierten).',
   },
 
   add_company: {
@@ -453,15 +439,15 @@ const HELP_DATA = {
   },
 
   moat: {
-    title: 'Foso y estrellas',
-    what: 'El «foso» es la ventaja que protege a una empresa de sus competidores (marca, patentes, costes más bajos, clientes que no se pueden ir fácilmente…), como el foso de un castillo. Se nota en los números: gana mucho más de lo que le cuesta su capital y lo mantiene año tras año. Las estrellas (1 a 5) dicen lo barata que está frente a su valor justo.',
-    how: 'Foso amplio: rentabilidad sobre el capital (ROIC; en bancos, ROE) mediana del 15 % o más, casi todos los años por encima del 10 %, sin perder margen ni ventas. Estrecho: mediana del 10 % o más. Las estrellas exigen más descuento cuanto más difícil es estimar el valor (incertidumbre): 5 estrellas si cotiza un 20 % por debajo de su valor justo con incertidumbre baja, un 30 % con media, un 40 % con alta y un 55 % con muy alta.',
+    title: 'Foso económico',
+    what: 'El «foso» es la ventaja que protege a una empresa de sus competidores (marca, patentes, costes más bajos, clientes que no se pueden ir fácilmente…), como el foso de un castillo. Se nota en los números: gana mucho más de lo que le cuesta su capital y lo mantiene año tras año.',
+    how: 'Foso amplio: rentabilidad sobre el capital (ROIC; en bancos, ROE) mediana del 15 % o más, casi todos los años por encima del 10 %, sin perder margen ni ventas. Estrecho: mediana del 10 % o más. Ninguno: por debajo.',
     points: [
       'Idea de Morningstar; ellos deciden el foso con analistas que estudian cada negocio. Aquí sale solo de los números (normalmente 4-5 años de cuentas).',
-      'En el Laboratorio (experimento 9) las estrellas no han servido para elegir, y el foso es prometedor pero con pocos años de prueba: por eso no cuentan en los rankings.',
-      'Más estrellas = más barata. Foso amplio es mejor que estrecho, y estrecho mejor que ninguno.',
+      'En el Laboratorio (experimento 9) el foso es prometedor pero con pocos años de prueba: por eso no cuenta en los rankings.',
     ],
   },
+
 
   // ---------- Fondos ----------
   funds_table: {
@@ -586,27 +572,24 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   planning: 'Menú → Objetivos y plan',
   expenses: 'Menú → Gastos',
   tax: 'Menú → Impuestos',
-  calendar: 'Menú → Calendario',
   macro: 'Menú → Economía',
   strategies: 'Menú → Estrategias',
   heatmap: 'Menú → Mapa',
   wealth: 'Menú → Patrimonio',
   mobile_notify: 'Ajustes (rueda de arriba a la derecha) → Avisos en el móvil',
   screens: 'Empresas → debajo de los filtros: «Filtros avanzados»',
-  technical: 'Empresas → ficha → debajo del gráfico de precio (y en Precios)',
+  technical: 'Empresas → ficha → debajo del gráfico de precio',
   fund_picks: 'Fondos y ETFs → arriba del todo',
   builder: 'Fondos y ETFs → arriba: «Constructor de cartera»',
   fund_valuation: 'Fondos y ETFs → columna «¿Precio?» y botón «Ficha» de cada fondo',
   add_fund: 'Fondos y ETFs → al final: «¿No está el que buscas?»',
-  scenarios: 'Empresas → abre una empresa → Tu escenario (debajo de Foso y estrellas)',
+  scenarios: 'Empresas → abre una empresa → Tu escenario (debajo del Foso económico)',
   xray: 'Carteras → abre una cartera → Rayos X (debajo de tus inversiones)',
-  dividend_forecast: 'Calendario → Tus dividendos previstos',
   analysis: 'Menú → Empresas',
   add_company: 'Empresas → «¿No está la que buscas?» (arriba)',
   rankings: 'Menú → Rankings',
   comparator: 'Menú → Comparador (o marca la casilla «Comparar» en Rankings o en Fondos)',
   funds: 'Menú → Fondos',
-  market: 'Menú → Precios',
   news: 'Menú → Noticias',
   lab: 'Menú → Laboratorio',
   alerts: 'Menú → Alertas',
@@ -636,7 +619,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   prior_losses: 'Impuestos → Pérdidas de años anteriores',
   conclusions: 'Empresas → abre una empresa → Conclusiones',
   thesis: 'Empresas → abre una empresa → Prueba de la tesis (debajo de Conclusiones)',
-  moat: 'Empresas → abre una empresa → Foso y estrellas (debajo de la Prueba de la tesis)',
+  moat: 'Empresas → abre una empresa → Foso económico (debajo de la Prueba de la tesis)',
   fair_value: 'Empresas → columna Valor justo; y en la ficha → Conclusiones',
   health: 'Empresas → columna Salud; y en la ficha → Conclusiones',
   snowflake: 'Empresas → ficha → Conclusiones (el dibujo de cinco puntas)',
@@ -665,7 +648,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
 }
 
 export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
-  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'wealth', 'planning', 'expenses', 'tax', 'calendar', 'dividend_forecast', 'rankings', 'comparator', 'analysis', 'heatmap', 'funds', 'market', 'macro', 'news', 'strategies', 'lab', 'alerts', 'mobile_notify'] },
+  { title: 'Secciones de la app', topics: ['home', 'portfolios', 'wealth', 'planning', 'expenses', 'tax', 'rankings', 'comparator', 'analysis', 'heatmap', 'funds', 'macro', 'news', 'strategies', 'lab', 'alerts', 'mobile_notify'] },
   { title: 'Carteras', topics: ['evolution', 'operations', 'positions', 'twr', 'xirr', 'volatility', 'risk_class', 'xray', 'model_portfolios'] },
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },

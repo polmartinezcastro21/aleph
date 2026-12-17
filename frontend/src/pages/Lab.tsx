@@ -771,7 +771,7 @@ function MoatExperiment() {
           <p className={`banner ${starsWork ? 'good' : 'warn'} small`}>
             {starsWork
               ? 'Conclusión: sí han servido: las empresas baratas exigiendo margen lo hicieron mejor.'
-              : 'Conclusión: no han servido para elegir. Es lógico: las estrellas salen del valor justo, y el valor justo tampoco acertó (experimento 7). Que una empresa esté «barata» según sus números no basta: a menudo lo está por algo. Úsalas como orientación del precio, nunca como señal de compra.'}
+              : 'Conclusión: no han servido para elegir. Es lógico: las estrellas salen del valor justo, y el valor justo tampoco acertó (experimento 7). Que una empresa esté «barata» según sus números no basta: a menudo lo está por algo. Por eso se quitaron de Aleph (dic-2026).'}
           </p>
           <div className="alerts">
             <b>Cómo leer esto:</b>

@@ -13,7 +13,6 @@ type FieldDef = { key: string; label: string; kind: 'number' | 'text'; unit?: 'p
 function fields(defs: Definitions, sectors: string[]): FieldDef[] {
   return [
     { key: 'health', label: 'Salud (1-5)', kind: 'number' },
-    { key: 'stars', label: 'Estrellas (1-5)', kind: 'number' },
     { key: 'thesis', label: 'Prueba de la tesis', kind: 'text', options: THESIS },
     { key: 'moat', label: 'Foso', kind: 'text', options: MOAT },
     { key: 'sector', label: 'Sector', kind: 'text', options: sectors },

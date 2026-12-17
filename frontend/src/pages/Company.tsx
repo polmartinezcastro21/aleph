@@ -112,7 +112,7 @@ export function Company({
 
       {c.insights && <CompanyInsights ins={c.insights} currency={c.currency} />}
       {c.thesis && <ThesisTest thesis={c.thesis} />}
-      {c.insights && <MoatStars ins={c.insights} currency={c.currency} />}
+      {c.insights && <MoatStars ins={c.insights} />}
       <ScenarioCard instrumentId={c.id} />
       {c.peers && <PeersTable peers={c.peers} onOpen={onOpenPeer} />}
 

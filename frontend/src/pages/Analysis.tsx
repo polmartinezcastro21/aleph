@@ -261,9 +261,8 @@ export function Analysis({ companyId, onOpen }: { companyId: number | null; onOp
                       {r.fair_upside === null ? '—' : `${r.fair_upside > 0 ? '+' : ''}${formatMetric(r.fair_upside, 'pct')}`}
                     </td>
                     <td>{r.health ? `${r.health}/5` : '—'}</td>
-                    <td className="small" title={r.stars ? `${r.stars} de 5 estrellas` : undefined}>
+                    <td className="small">
                       {r.moat === 'amplio' ? 'Amplio' : r.moat === 'estrecho' ? 'Estrecho' : r.moat === 'ninguno' ? <span className="muted">No</span> : '—'}
-                      {r.stars ? <span className="stars-mini"> {'★'.repeat(r.stars)}</span> : null}
                     </td>
                     {COLUMNS.map((c) => (
                       <td key={c.key} className="num">

@@ -22,7 +22,6 @@ const ART: Record<string, ReactNode> = {
   planning: <GoalsArt />,
   expenses: <ExpensesArt />,
   tax: <TaxArt />,
-  calendar: <GoalsArt />,
   explore: <RankingsArt />,
   analysis: <CompaniesArt />,
   funds: <FundsArt />,

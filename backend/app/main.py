@@ -17,7 +17,6 @@ from app.api import (
     assistant,
     auth,
     bank,
-    calendar,
     expenses,
     exports,
     funds,
@@ -67,7 +66,7 @@ app.include_router(bank.public)  # vuelta desde la web del banco
 protected = [Depends(get_current_user)]
 ROUTERS = (
     instruments, portfolios, imports, analysis, funds, lab, news, alerts, reports, planning, tax,
-    expenses, goals, assistant, exports, bank, rankings, calendar, macro, scenarios, screens,
+    expenses, goals, assistant, exports, bank, rankings, macro, scenarios, screens,
     notify, wealth, home,
     strategies,
 )  # fmt: skip

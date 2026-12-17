@@ -26,7 +26,6 @@ export type Analysts = {
 export type ScreenerRow = {
   fair_upside: number | null
   health: number | null
-  stars?: number | null
   moat?: string | null
   thesis?: string
   id: number
@@ -101,14 +100,6 @@ export type CompanyInsights = {
     years: number
     history: { year: number; value: number }[]
     reasons: string[]
-  } | null
-  stars?: {
-    stars: number | null
-    uncertainty: 'baja' | 'media' | 'alta' | 'muy alta' | null
-    margin: number | null
-    reasons: string[]
-    buy_below: number | null
-    sell_above: number | null
   } | null
 }
 
