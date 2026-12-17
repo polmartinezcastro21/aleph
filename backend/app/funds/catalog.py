@@ -25,6 +25,7 @@ CATEGORIES: dict[str, tuple[str, str]] = {
     "global_momentum": ("Global: momento", "IE00B4L5Y983"),
     "global_dividend": ("Global: dividendos altos", "IE00B4L5Y983"),
     "small_cap": ("Pequeñas empresas globales", "IE00BF4RFH31"),
+    "global_ex_us": ("Mundo sin EE. UU.", "IE0006WW1TQ4"),
     # Por zonas y países
     "sp500": ("Estados Unidos (S&P 500)", "IE00B5BMR087"),
     "nasdaq": ("Estados Unidos: tecnológicas (Nasdaq 100)", "IE00B53SZB19"),
@@ -40,6 +41,17 @@ CATEGORIES: dict[str, tuple[str, str]] = {
     "emerging": ("Países emergentes", "IE00BKM4GZ66"),
     "china": ("China", "IE00BJ5JPG56"),
     "india": ("India", "IE00BZCQB185"),
+    # Sectores y temáticas (más concentrados y con más riesgo que un índice amplio)
+    "tech": ("Tecnología", "IE00BM67HT60"),
+    "semis": ("Semiconductores", "IE00BMC38736"),
+    "healthcare": ("Salud", "IE00BM67HK77"),
+    "financials": ("Bancos y seguros", "IE00BM67HL84"),
+    "staples": ("Consumo básico", "IE00BM67HN09"),
+    "energy": ("Energía (petróleo y gas)", "IE00BM67HM91"),
+    "clean_energy": ("Energía limpia", "IE00B1XNHC34"),
+    "defense": ("Defensa", "IE000YYE6WK5"),
+    "robotics": ("Robótica e inteligencia artificial", "IE00BYZK4552"),
+    "water": ("Agua", "IE00B1TXK627"),
     # Otros activos
     "reits": ("Inmobiliario cotizado (SOCIMIs/REITs)", "IE00B1FZS350"),
     "gold": ("Oro", "IE00B4ND3602"),
@@ -55,10 +67,12 @@ CATEGORIES: dict[str, tuple[str, str]] = {
 
 # Para ordenar y agrupar en la app.
 CATEGORY_GROUPS: dict[str, list[str]] = {
-    "Acciones de todo el mundo": ["global", "global_all", "global_esg", "small_cap", "global_value",
+    "Acciones de todo el mundo": ["global", "global_all", "global_ex_us", "global_esg", "small_cap", "global_value",
                                   "global_quality", "global_minvol", "global_momentum", "global_dividend"],
     "Por zonas y países": ["sp500", "nasdaq", "us_small", "europe", "eurozone", "europe_small", "spain", "germany", "uk", "japan", "pacific",
                            "emerging", "china", "india"],
+    "Sectores y temáticas": ["tech", "semis", "healthcare", "financials", "staples", "energy", "clean_energy",
+                             "defense", "robotics", "water"],
     "Otros activos": ["balanced", "reits", "gold"],
     "Renta fija y liquidez": ["global_bonds", "euro_gov_bonds", "euro_short_bonds", "euro_corp_bonds",
                               "inflation_bonds", "money_market"],
@@ -258,6 +272,27 @@ CATALOG: list[CatalogEntry] = [
     E("IE00B03HD209", "global", ("glb stk", "global stock"), "MSCI World (cubierto a euros)"),
     E("IE00B1G3DH73", "sp500", ("u.s. 500", "us 500"), "S&P 500 (cubierto a euros)"),
     E("LU0996177563", "sp500", ("s&p 500",), "S&P 500 (filtrado ESG)"),
+    # --- Tanda 3: más opciones baratas ---
+    E("IE00B3YLTY66", "global_all", ("investable market", "acwi imi"), "MSCI ACWI IMI"),
+    E("IE0006WW1TQ4", "global_ex_us", ("ex usa", "ex-usa"), "MSCI World ex USA"),
+    E("IE00B6YX5C33", "sp500", ("s&p 500",), "S&P 500"),
+    E("LU0490618542", "sp500", ("s&p 500",), "S&P 500"),
+    E("IE00B469F816", "emerging", ("emerging", "em imi"), "MSCI EM IMI"),
+    E("LU0378818131", "global_bonds", ("govt", "government", "sovereign"), "FTSE World Government Bond (cubierto)"),
+    E("IE00B3VTML14", "euro_gov_bonds", ("3-7",), "Euro Government 3-7 años"),
+    # --- Sectores y temáticas ---
+    E("IE00BM67HT60", "tech", ("information technology", "info tech"), "MSCI World Information Technology"),
+    E("IE00B3WJKG14", "tech", ("information technology", "info tech"), "S&P 500 Information Technology"),
+    E("IE00BMC38736", "semis", ("semiconductor",), "MVIS US Listed Semiconductor 25"),
+    E("IE00BM67HK77", "healthcare", ("health",), "MSCI World Health Care"),
+    E("IE00B43HR379", "healthcare", ("health",), "S&P 500 Health Care"),
+    E("IE00BM67HL84", "financials", ("financial",), "MSCI World Financials"),
+    E("IE00BM67HN09", "staples", ("consumer staples", "staples"), "MSCI World Consumer Staples"),
+    E("IE00BM67HM91", "energy", ("energy",), "MSCI World Energy"),
+    E("IE00B1XNHC34", "clean_energy", ("clean energy",), "S&P Global Clean Energy"),
+    E("IE000YYE6WK5", "defense", ("defense", "defence"), "MarketVector Global Defense Industry"),
+    E("IE00BYZK4552", "robotics", ("automation", "robotics"), "iSTOXX Automation & Robotics"),
+    E("IE00B1TXK627", "water", ("water",), "S&P Global Water"),
     # IE00BDRK7J14 se quitó: no era el fondo de emergentes (la comprobación lo detectó).
 ]
 # fmt: on
