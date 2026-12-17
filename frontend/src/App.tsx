@@ -4,7 +4,7 @@ import './themes.css'
 import { Settings } from './components/Settings'
 import { PageHeader } from './components/PageHeader'
 import type { HelpTopic } from './help'
-import { entryOf, firstPage, GROUPS, hiddenEntries, MENU_EVENT, PAGES, type Entry } from './menu'
+import { entryOf, firstPage, GROUPS, hiddenEntries, isExpert, MENU_EVENT, PAGES, showEntry, type Entry } from './menu'
 import { alertsApi } from './alertsApi'
 import { authApi, watchSessionExpiry, type AuthStatus, type AuthUser } from './authApi'
 import { Login } from './pages/Login'
@@ -120,9 +120,14 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
     ping()
     // Si se apaga el PC con la ventana abierta, se vuelve a conectar sola al arrancar Aleph.
     const timer = setInterval(ping, 15_000)
+    // Contador privado de qué secciones se usan (se guarda solo en este PC).
+    const count = (page: string) =>
+      fetch('/api/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page }) }).catch(() => {})
+    count(parseHash().page)
     const onHash = () => {
       const r = parseHash()
       setRoute(r)
+      count(r.page)
       const e = entryOf(r.page)
       if (e?.tabs) setLastTab((t) => ({ ...t, [e.key]: r.page }))
     }
@@ -140,8 +145,12 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
 
   const [moreOpen, setMoreOpen] = useState(false)
   const [hidden, setHidden] = useState(hiddenEntries)
+  const [expert, setExpertState] = useState(isExpert)
   useEffect(() => {
-    const update = () => setHidden(hiddenEntries())
+    const update = () => {
+      setHidden(hiddenEntries())
+      setExpertState(isExpert())
+    }
     window.addEventListener(MENU_EVENT, update)
     return () => window.removeEventListener(MENU_EVENT, update)
   }, [])
@@ -163,7 +172,7 @@ function MainApp({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
       </a>
     )
   }
-  const visible = (g: (typeof GROUPS)[number]) => g.entries.filter((e) => !hidden.has(e.key))
+  const visible = (g: (typeof GROUPS)[number]) => g.entries.filter((e) => showEntry(e, hidden, expert))
 
   return (
     <div className="shell">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { canInstall, install, INSTALL_EVENT, isInstalled } from '../install'
-import { FIXED, GROUPS, hiddenEntries, MENU_EVENT, setHidden } from '../menu'
+import { FIXED, GROUPS, hiddenEntries, isExpert, MENU_EVENT, setExpert, setHidden } from '../menu'
 
 /** Instalar Aleph como aplicación de Chrome (ventana e icono propios). */
 export function InstallApp() {
@@ -32,19 +32,36 @@ export function InstallApp() {
 /** Qué secciones salen en el menú (las ocultas siguen funcionando si llegas por un enlace). */
 export function MenuSettings() {
   const [hidden, setH] = useState(hiddenEntries)
+  const [expert, setE] = useState(isExpert)
   useEffect(() => {
-    const r = () => setH(hiddenEntries())
+    const r = () => {
+      setH(hiddenEntries())
+      setE(isExpert())
+    }
     window.addEventListener(MENU_EVENT, r)
     return () => window.removeEventListener(MENU_EVENT, r)
   }, [])
   return (
+    <>
+    <div className="settings-block">
+      <b className="small">🧭 Modo</b>
+      <div className="segmented small" role="group" aria-label="Modo">
+        <button className={!expert ? 'active' : ''} onClick={() => setExpert(false)}>Sencillo</button>
+        <button className={expert ? 'active' : ''} onClick={() => setExpert(true)}>Experto</button>
+      </div>
+      <p className="small muted">
+        {expert
+          ? 'Experto: además de fondos, análisis de empresas, rankings, mapa del mercado y experimentos.'
+          : 'Sencillo: lo de invertir en fondos indexados, tu dinero y tus impuestos. Lo de elegir acciones queda en el modo experto.'}
+      </p>
+    </div>
     <details className="settings-block">
       <summary className="small">
         <b>☰ Secciones del menú</b> {hidden.size > 0 && <span className="muted">({hidden.size} ocultas)</span>}
       </summary>
       <div className="menu-checks">
         {GROUPS.flatMap((g) => g.entries)
-          .filter((e) => !FIXED.has(e.key))
+          .filter((e) => !FIXED.has(e.key) && (expert || !e.expert))
           .map((e) => (
             <label key={e.key} className="small">
               <input type="checkbox" checked={!hidden.has(e.key)} onChange={(ev) => setHidden(e.key, !ev.target.checked)} /> {e.label}
@@ -52,5 +69,6 @@ export function MenuSettings() {
           ))}
       </div>
     </details>
+    </>
   )
 }

@@ -12,6 +12,7 @@ import {
   TaxArt,
 } from '../components/Illustrations'
 import { LineChart } from '../components/LineChart'
+import { isExpert } from '../menu'
 import { RiskBadge } from '../components/RiskBadge'
 import { expensesApi, type ExpensesSummary } from '../expensesApi'
 import type { HelpTopic } from '../help'
@@ -25,6 +26,8 @@ const sign = (n: number) => (n > 0 ? 'good' : n < 0 ? 'bad' : '')
 const NOW = new Date()
 const THIS_MONTH = NOW.toISOString().slice(0, 7)
 const HOUR = NOW.getHours()
+// En el modo sencillo no salen las tarjetas de elegir acciones.
+const EXPERT = isExpert()
 
 type Holding = { portfolio: Portfolio; summary: Summary }
 type HomeStatus = {
@@ -275,6 +278,8 @@ export function Home({ name }: { name: string }) {
           </Tile>
         )}
 
+        {EXPERT && (
+          <>
         <Tile href="#rankings" title="Explorar" topic="rankings" art={<RankingsArt />}>
           {topBalanced ? (
             <p className="tile-figure"><span className="muted small">Nº 1 equilibrado:</span> {topBalanced.name}</p>
@@ -286,11 +291,17 @@ export function Home({ name }: { name: string }) {
         <Tile href="#analysis" title="Empresas" topic="analysis" art={<CompaniesArt />}>
           <p className="tile-figure">{stocks.length ? `${stocks.length} empresas analizadas` : 'Buscar empresas →'}</p>
         </Tile>
+          </>
+        )}
 
 
       </div>
       <p className="home-footer small muted">
-        <a href="#lab">Laboratorio: 9 experimentos con datos reales</a> ·{' '}
+        {EXPERT && (
+          <>
+            <a href="#lab">Laboratorio: 9 experimentos con datos reales</a> ·{' '}
+          </>
+        )}
         <a href="/api/export/excel" download>
           Descargar el Excel{excel?.enabled && excel.updated_at ? ` (actualizado el ${formatDate(excel.updated_at)})` : ''}
         </a>

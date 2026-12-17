@@ -553,6 +553,20 @@ class CategoryValuation(Base):
     source: Mapped[str] = mapped_column(String(40))
 
 
+class PageVisit(Base):
+    """Cuántas veces abre cada usuario cada sección, por día (para saber qué se usa de verdad).
+    Solo se guarda aquí, en el PC: no sale a ningún sitio."""
+
+    __tablename__ = "page_visits"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    page: Mapped[str] = mapped_column(String(40), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    count: Mapped[int] = mapped_column(default=1)
+
+
 class FxRate(Base):
     """Tipo de cambio diario: cuántos euros vale una unidad de `currency`."""
 

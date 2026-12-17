@@ -1,6 +1,7 @@
 // El menú de Aleph: secciones agrupadas, algunas con pestañas, y las que el usuario oculta.
 
-export type Entry = { key: string; label: string; tabs?: Record<string, string> }
+// expert: solo en el modo experto (lo de elegir acciones y los experimentos).
+export type Entry = { key: string; label: string; tabs?: Record<string, string>; expert?: boolean }
 export type Group = { title: string; entries: Entry[] }
 
 export const GROUPS: Group[] = [
@@ -16,17 +17,23 @@ export const GROUPS: Group[] = [
     ],
   },
   {
-    title: 'Mercado',
+    title: 'Invertir',
     entries: [
       { key: 'funds', label: 'Fondos y ETFs' },
+      { key: 'macro', label: 'Economía' },
+    ],
+  },
+  {
+    title: 'Modo experto',
+    entries: [
       {
         key: 'explore',
         label: 'Explorar',
         tabs: { rankings: 'Rankings', heatmap: 'Mapa', news: 'Noticias' },
+        expert: true,
       },
-      { key: 'macro', label: 'Economía' },
-      { key: 'analysis', label: 'Empresas' },
-      { key: 'tests', label: 'Pruebas', tabs: { strategies: 'Estrategias', lab: 'Laboratorio' } },
+      { key: 'analysis', label: 'Empresas', expert: true },
+      { key: 'tests', label: 'Pruebas', tabs: { strategies: 'Estrategias', lab: 'Laboratorio' }, expert: true },
     ],
   },
   { title: '', entries: [{ key: 'alerts', label: 'Alertas' }] },
@@ -70,3 +77,28 @@ export function setHidden(key: string, hidden: boolean): void {
   }
   window.dispatchEvent(new Event(MENU_EVENT))
 }
+
+// ---------- Modo sencillo o experto ----------
+// Sencillo (por defecto): lo de un inversor en fondos indexados. Experto: además, elegir acciones,
+// rankings, mapa y los experimentos. Así la app no empuja a hacer lo contrario de lo que conviene.
+const MODE_KEY = 'aleph.expert'
+
+export function isExpert(): boolean {
+  try {
+    return localStorage.getItem(MODE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function setExpert(on: boolean): void {
+  try {
+    localStorage.setItem(MODE_KEY, on ? '1' : '0')
+  } catch {
+    // sin almacenamiento: dura hasta cerrar
+  }
+  window.dispatchEvent(new Event(MENU_EVENT))
+}
+
+/** ¿Sale esta sección en el menú? */
+export const showEntry = (e: Entry, hidden: Set<string>, expert: boolean) => !hidden.has(e.key) && (expert || !e.expert)

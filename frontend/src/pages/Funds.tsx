@@ -25,6 +25,8 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
   const [error, setError] = useState<string | null>(null)
   const [category, setCategory] = useState('')
   const [type, setType] = useState<'' | 'fund' | 'etf'>('')
+  // La lista completa (126 fondos) se despliega al pedirla o al elegir una categoría.
+  const [showAll, setShowAll] = useState(false)
   const [selected, setSelected] = useState<number[]>([])
   const [comparison, setComparison] = useState<Comparison | null>(null)
   const [sheet, setSheet] = useState<number | null>(null)
@@ -104,7 +106,10 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
         </div>
         {error && <p className="banner bad">{error}</p>}
 
-        {groups.map(([cat, list]) => (
+        {!showAll && !category && (
+          <button onClick={() => setShowAll(true)}>Ver los {rows.length} fondos y ETFs, por categorías</button>
+        )}
+        {(showAll || category) && groups.map(([cat, list]) => (
           <div key={cat} className="fund-group">
             <h3>{list[0].category_label}</h3>
             <div className="table-wrap">

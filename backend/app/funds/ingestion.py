@@ -13,6 +13,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.funds.catalog import CATALOG, CATEGORIES
+from app.funds.known_ter import KNOWN_TER
+from app.funds.known_ter import SOURCE as KNOWN_SOURCE
 from app.market_data.ingestion import InstrumentAlreadyExists, add_instrument, update_prices
 from app.market_data.provider import InstrumentNotFound, PriceProvider
 from app.models import FundProfile, Instrument, InstrumentType, MacroRate, Price
@@ -197,7 +199,10 @@ def update_fund_profiles(
         except Exception as e:  # noqa: BLE001
             progress(f"[{n}/{len(profiles)}] error {inst.ticker}: {e}")
             continue
-        manual_ter = profile.expense_ratio_source and profile.expense_ratio_source != "Yahoo"
+        manual_ter = profile.expense_ratio_source and profile.expense_ratio_source not in (
+            "Yahoo",
+            KNOWN_SOURCE,
+        )
         for key, value in data.items():
             if key == "expense_ratio":
                 if value is not None and not manual_ter:  # la comisión manual no se pisa
@@ -205,6 +210,10 @@ def update_fund_profiles(
                     profile.expense_ratio_source = "Yahoo"
             elif value is not None:
                 setattr(profile, key, value)
+        # Si Yahoo no la da, la comisión pública de la gestora (si la conocemos).
+        if profile.expense_ratio is None and inst.isin in KNOWN_TER:
+            profile.expense_ratio = KNOWN_TER[inst.isin]
+            profile.expense_ratio_source = KNOWN_SOURCE
         update_prices(session, provider, inst)
         session.commit()
         progress(f"[{n}/{len(profiles)}] ok {inst.ticker:<14} {inst.name}")
