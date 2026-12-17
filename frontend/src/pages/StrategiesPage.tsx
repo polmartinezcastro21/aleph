@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Help } from '../components/Help'
 import { LineChart, type LineData } from '../components/LineChart'
 import { formatMoney } from '../format'
+import { FundPortfolios } from '../components/FundPortfolios'
 
 type Holding = { id: number; name: string; ticker: string; price: number; return: number | null }
 type Strategy = {
@@ -53,10 +54,11 @@ export function StrategiesPage({ onOpen }: { onOpen: (id: number) => void }) {
 
   return (
     <div className="stack">
+      <FundPortfolios />
       <section className="card">
         <div className="card-head">
           <div>
-            <h2>Estrategias en directo <Help topic="strategies" /></h2>
+            <h2>Reglas para elegir acciones <Help topic="strategies" /></h2>
             <p className="muted small">
               Carteras ficticias de {formatMoney(data.start_value)} que cada mes «compran» las 10 primeras empresas de una regla. Se
               siguen con precios reales desde el {day(b.start)}: es la prueba honesta de nuestras puntuaciones, porque nadie conoce

@@ -9,6 +9,7 @@ import { Help } from '../components/Help'
 import { AddFund, FundPicks } from '../components/FundPicks'
 import { FundSheet, ValuationBadge } from '../components/FundSheet'
 import { PortfolioBuilder } from '../components/PortfolioBuilder'
+import { FundPortfolios } from '../components/FundPortfolios'
 import { realCost } from '../fundCost'
 
 const pct = (v: number | null | undefined, digits = 1) =>
@@ -74,6 +75,7 @@ export function Funds({ fundId, onOpen }: { fundId: number | null; onOpen: (id: 
   return (
     <div className="stack">
       {rows.length > 0 && <PortfolioBuilder rows={rows} onOpenSheet={(id) => setSheet(id)} />}
+      {rows.length > 0 && <FundPortfolios />}
       {rows.length > 0 && <FundPicks rows={rows} groups={catGroups} onOpen={(id) => setSheet(id)} />}
       <section className="card">
         <div className="card-head">

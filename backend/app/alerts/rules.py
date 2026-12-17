@@ -1,3 +1,4 @@
+# ruff: noqa: E501 - frases largas en español, más claras en una línea
 """Reglas de alerta, como funciones puras: reciben datos y devuelven avisos.
 
 Cada aviso lleva una clave (`key`): si ya existe una alerta con esa clave, no se repite.
@@ -281,3 +282,57 @@ def lab_ready(estimates_days: int, strategy_months: int) -> list[Draft]:
             "laboratorio:estrategias",
         ))  # fmt: skip
     return out
+
+
+# ---------- Entrenador del inversor en fondos ----------
+
+REBALANCE_DRIFT = 0.05  # 5 puntos fuera del reparto objetivo
+
+
+def rebalance_drift(
+    portfolio_id: int, name: str, max_drift: float, worst: str, today: date
+) -> list[Draft]:
+    """Tu cartera se ha alejado de tu reparto objetivo: toca rebalancear (un aviso al mes como mucho)."""
+    if max_drift < REBALANCE_DRIFT:
+        return []
+    return [Draft(
+        "rebalanceo", "aviso",
+        f"Tu cartera «{name}» se ha desviado de tu reparto",
+        f"{worst} está {max_drift * 100:.0f} puntos lejos de su peso objetivo. Para volver a tu reparto, "
+        "en Objetivos y plan Aleph te dice qué comprar con tu próxima aportación (sin vender, si se puede).",
+        f"rebalanceo:{portfolio_id}:{today:%Y-%m}",
+    )]  # fmt: skip
+
+
+def monthly_contribution(portfolio_id: int, name: str, today: date) -> list[Draft]:
+    """Recordatorio de la aportación del mes, los primeros días de cada mes."""
+    if today.day > 5:
+        return []
+    return [Draft(
+        "aportacion", "info",
+        f"Toca aportar este mes a «{name}»",
+        "Si haces tu aportación periódica, en Objetivos y plan Aleph te dice cuánto poner en cada fondo "
+        "para mantener tu reparto. Aportar siempre, suba o baje la bolsa, es lo que mejor funciona.",
+        f"aportacion:{portfolio_id}:{today:%Y-%m}",
+    )]  # fmt: skip
+
+
+MARKET_DROPS = (0.10, 0.20, 0.30)
+
+
+def market_drop(drawdown: float, peak: date) -> list[Draft]:
+    """La bolsa mundial ha caído mucho desde su máximo: un mensaje de calma (uno por nivel y caída)."""
+    level = max((d for d in MARKET_DROPS if drawdown <= -d), default=None)
+    if level is None:
+        return []
+    msgs = {
+        0.10: "Pasa casi todos los años: desde 1980, la bolsa mundial ha caído un 10 % o más en la mitad de los años y aun así ha subido en la mayoría.",
+        0.20: "Ha pasado unas 8 veces desde 1970 y la bolsa siempre se ha recuperado, normalmente en 1-3 años. Vender ahora suele ser el peor error.",
+        0.30: "Es una caída grande, como en 2008 o 2020. Quien siguió aportando en esas crisis fue quien más ganó después.",
+    }  # fmt: skip
+    return [Draft(
+        "calma", "aviso" if level >= 0.20 else "info",
+        f"La bolsa mundial ha caído un {abs(drawdown) * 100:.0f} % desde su máximo",
+        msgs[level] + " Si tu reparto encaja con tu plazo, no hace falta hacer nada; si sobra dinero, es buen momento para aportar.",
+        f"calma:{int(level * 100)}:{peak.isoformat()}",
+    )]  # fmt: skip

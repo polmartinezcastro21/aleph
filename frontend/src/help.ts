@@ -151,6 +151,12 @@ const HELP_DATA = {
       'No es una recomendación: elige primero la categoría que encaja contigo y después, dentro de ella, la opción más barata.',
     ],
   },
+  fund_portfolios: {
+    title: 'Carteras de fondos en directo',
+    what: 'Los repartos clásicos de la inversión indexada (todo acciones, 80/20, 60/40, 40/60 y un único fondo mundial), hechos con fondos indexados reales que se pueden comprar en MyInvestor. Se ve cómo les habría ido desde 2019 y se siguen en directo desde que se crearon, volviendo a su reparto cada mes.',
+    how: 'Compara lo que se gana («al año») con lo que se sufre («peor caída» y «peor año»). Elige el reparto cuya peor caída aguantarías sin vender: esa es tu cartera. El Constructor de cartera te propone los mismos repartos con los fondos más baratos.',
+    points: ['Pasado no garantiza futuro: desde 2019 la bolsa ha ido muy bien y los bonos sufrieron en 2022. Lo importante es la diferencia entre carteras, no la cifra exacta.'],
+  },
   builder: {
     title: 'Constructor de cartera',
     what: 'Te propone una cartera de fondos indexados según cuánto riesgo quieras asumir: qué parte en acciones del mundo, en emergentes y en bonos, y para cada parte el fondo más barato que conoce Aleph (traspasable, si lo marcas). Te dice cuánto comprar de cada uno ahora y cada mes.',
@@ -580,6 +586,7 @@ export const WHERE: Partial<Record<HelpTopic, string>> = {
   screens: 'Empresas → debajo de los filtros: «Filtros avanzados»',
   technical: 'Empresas → ficha → debajo del gráfico de precio',
   fund_picks: 'Fondos y ETFs → arriba del todo',
+  fund_portfolios: 'Fondos y ETFs → debajo del Constructor; y en Pruebas → Estrategias',
   builder: 'Fondos y ETFs → arriba: «Constructor de cartera»',
   fund_valuation: 'Fondos y ETFs → columna «¿Precio?» y botón «Ficha» de cada fondo',
   add_fund: 'Fondos y ETFs → al final: «¿No está el que buscas?»',
@@ -653,7 +660,7 @@ export const GUIDE_GROUPS: { title: string; topics: HelpTopic[] }[] = [
   { title: 'Objetivos y plan', topics: ['goals', 'allocation', 'contribution', 'simulator'] },
   { title: 'Gastos y banco', topics: ['spending_month', 'spending_year', 'categories', 'bank', 'watch_folder', 'excel'] },
   { title: 'Impuestos', topics: ['tax_summary', 'sales', 'dividends', 'transfers', 'if_sold', 'sale_simulator', 'prior_losses'] },
-  { title: 'Fondos', topics: ['builder', 'fund_picks', 'fund_valuation', 'add_fund', 'funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
+  { title: 'Fondos', topics: ['builder', 'fund_portfolios', 'fund_picks', 'fund_valuation', 'add_fund', 'funds_table', 'ter', 'real_cost', 'max_drawdown', 'sharpe', 'correlation', 'costs', 'fund_holdings', 'fund_years'] },
   { title: 'Empresas', topics: ['add_company', 'screens', 'conclusions', 'thesis', 'moat', 'scenarios', 'fair_value', 'health', 'snowflake', 'peers', 'factors', 'metrics', 'scores', 'analysts', 'estimates', 'insiders', 'accounts', 'reliability', 'company_news', 'technical'] },
   { title: 'Laboratorio y alertas', topics: ['ic', 'reports'] },
 ]

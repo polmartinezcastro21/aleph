@@ -142,6 +142,8 @@ def collect(session: Session, user: User, today: date | None = None) -> list[rul
     for screen, companies in screens.entries(session, user):
         drafts += rules.screen_entry(screen.id, screen.name, companies, today)
 
+    drafts += coach(session, user, today)
+
     from app.models import AnalystEstimate, StrategyRebalance
 
     first_estimate = session.scalar(select(func.min(AnalystEstimate.date)))
@@ -155,6 +157,40 @@ def collect(session: Session, user: User, today: date | None = None) -> list[rul
         )
     ).one()
     drafts += rules.update_errors(errors, total, today)
+    return drafts
+
+
+def coach(session: Session, user: User, today: date) -> list[rules.Draft]:
+    """Entrenador del inversor en fondos: rebalanceo, aportación del mes y calma en las caídas."""
+    from app.api.planning import _plan_state
+    from app.models import MacroObservation, PortfolioKind, TargetAllocation
+
+    drafts: list[rules.Draft] = []
+    with_targets = set(session.scalars(select(TargetAllocation.portfolio_id).distinct()))
+    for p in session.scalars(
+        select(Portfolio).where(Portfolio.user_id == user.id, Portfolio.kind == PortfolioKind.REAL)
+    ):
+        if p.id not in with_targets:
+            continue
+        state = _plan_state(session, p)
+        if abs(state["target_sum"] - 1) > 0.001:
+            continue
+        drafts += rules.monthly_contribution(p.id, p.name, today)
+        if state["total"] > 0 and state["rows"]:
+            worst = max(state["rows"], key=lambda r: abs(r["drift"]))
+            drafts += rules.rebalance_drift(p.id, p.name, abs(worst["drift"]), worst["name"], today)
+    # La bolsa mundial (MSCI World) frente a su máximo del último año.
+    points = session.execute(
+        select(MacroObservation.date, MacroObservation.value)
+        .where(
+            MacroObservation.series == "msci_world",
+            MacroObservation.date >= today - timedelta(days=365),
+        )
+        .order_by(MacroObservation.date)
+    ).all()
+    if points:
+        peak_date, peak = max(points, key=lambda x: x[1])
+        drafts += rules.market_drop(float(points[-1][1]) / float(peak) - 1, peak_date)
     return drafts
 
 

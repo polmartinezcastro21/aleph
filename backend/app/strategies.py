@@ -193,6 +193,9 @@ def rebalance_if_due(
         ).all()
     )
     due = [s for s in BY_KEY.values() if last.get(s.key) is None or last[s.key] < month]
+    from app import fund_portfolios  # las carteras de fondos compran a la vez
+
+    fund_portfolios.rebalance_if_due(session, today)
     if not due:
         return []
     rows = rows if rows is not None else candidates(session)
@@ -231,11 +234,14 @@ def track(
         seg_value = value
         while day <= end:
             if day.weekday() < 5 or day == end:
-                ratios = []
+                # Cada posición pesa lo que diga su «weight» (a partes iguales si no lo tiene).
+                total_w = sum(h.get("weight", 1.0) for h in holdings)
+                growth = 0.0
                 for h in holdings:
                     p = _on(prices.get(h["id"], []), day)
-                    ratios.append(p / h["price"] if p and h["price"] else 1.0)
-                seg_value = value * statistics.fmean(ratios)
+                    ratio = p / h["price"] if p and h["price"] else 1.0
+                    growth += h.get("weight", 1.0) / total_w * ratio
+                seg_value = value * growth
                 if not out or out[-1][0] != day:
                     out.append((day, seg_value))
                 else:
