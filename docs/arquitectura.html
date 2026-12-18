@@ -1,0 +1,637 @@
+<title>Arquitectura de Aleph</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: una guía larga de lectura, columna de texto de ~70 caracteres con índice lateral fijo en
+   escritorio; tablas y diagramas pueden ensancharse dentro de su propio contenedor. */
+:root {
+  --bg: #f6f5fb;
+  --surface: #ffffff;
+  --fg: #1a1726;
+  --muted: #615c75;
+  --line: #e2dff0;
+  --accent: #6d4ee0;
+  --accent-soft: #ece7fd;
+  --code-bg: #f0eef8;
+  --good: #1f8a5b;
+  --warn: #b26a00;
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0c13; --surface: #15131f; --fg: #ece9f6; --muted: #a39dba; --line: #2a2639;
+    --accent: #a48cff; --accent-soft: #221d38; --code-bg: #1c1929; --good: #4cc98d; --warn: #f0b24a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0c13; --surface: #15131f; --fg: #ece9f6; --muted: #a39dba; --line: #2a2639;
+  --accent: #a48cff; --accent-soft: #221d38; --code-bg: #1c1929; --good: #4cc98d; --warn: #f0b24a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.65 var(--font-body);
+  padding-inline: 20px;
+  padding-block: 0 80px;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 48px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+nav.toc {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 24px);
+  align-self: start;
+  padding-top: 40px;
+  font-size: 0.86rem;
+}
+nav.toc b { display: block; font-family: var(--font-display); font-size: 1.05rem; margin-bottom: 10px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; counter-reset: s; }
+nav.toc li { counter-increment: s; }
+nav.toc a { color: var(--muted); text-decoration: none; display: block; padding: 3px 0; }
+nav.toc a::before { content: counter(s, decimal-leading-zero) "  "; font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--fg); }
+main { min-width: 0; max-width: 780px; }
+header.hero { padding-block: 56px 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(2.2rem, 5vw, 3.3rem); line-height: 1.05; margin: 10px 0 16px; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.75rem; line-height: 1.2; margin: 0 0 14px; text-wrap: balance; }
+h3 { font-family: var(--font-display); font-weight: 500; font-size: 1.2rem; margin: 28px 0 8px; }
+h4 { font-size: 1rem; margin: 18px 0 4px; }
+p { margin: 0 0 14px; }
+.lead { font-size: 1.15rem; color: var(--muted); max-width: 62ch; }
+section { padding-block: 44px 8px; border-bottom: 1px solid var(--line); scroll-margin-top: 20px; }
+section:last-of-type { border-bottom: 0; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+code { background: var(--code-bg); padding: 1px 6px; border-radius: 6px; }
+ul, ol { padding-left: 22px; margin: 0 0 14px; }
+li { margin: 4px 0; }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 26px 0 6px; }
+.figures div { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.figures b { display: block; font-family: var(--font-display); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.figures span { font-size: 0.8rem; color: var(--muted); }
+.scroll { overflow-x: auto; margin: 0 0 18px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+td:first-child { white-space: nowrap; font-weight: 700; }
+.note { background: var(--accent-soft); border-radius: var(--radius); padding: 14px 16px; margin: 0 0 18px; font-size: 0.95rem; }
+.note b { color: var(--accent); }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; overflow-x: auto; margin: 0 0 18px; }
+pre.tree { background: var(--code-bg); border-radius: var(--radius); padding: 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.55; margin: 0 0 18px; }
+.parts { display: grid; gap: 14px; }
+details.part { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; }
+details.part summary { cursor: pointer; font-family: var(--font-display); font-weight: 500; font-size: 1.08rem; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+details.part summary::-webkit-details-marker { display: none; }
+details.part summary::after { content: "+"; color: var(--accent); font-family: var(--font-mono); }
+details.part[open] summary::after { content: "−"; }
+details.part summary small { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); font-weight: 400; align-self: center; margin-left: auto; margin-right: 8px; }
+details.part > div { margin-top: 12px; }
+.path { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+dl.glossary { display: grid; grid-template-columns: minmax(130px, 200px) minmax(0, 1fr); gap: 8px 18px; margin: 0 0 18px; }
+dl.glossary dt { font-weight: 700; }
+dl.glossary dd { margin: 0; color: var(--fg); }
+.timeline { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 0; }
+.timeline li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px dashed var(--line); margin: 0; }
+.timeline time { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); padding-top: 2px; }
+.tag { display: inline-block; font-family: var(--font-mono); font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); margin-right: 4px; }
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  nav.toc { position: static; padding-top: 24px; }
+  nav.toc ol { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  dl.glossary { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  dl.glossary dd { margin-bottom: 10px; }
+  .timeline li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="shell">
+<nav class="toc" aria-label="Índice">
+  <b>Aleph por dentro</b>
+  <ol>
+    <li><a href="#resumen">En una página</a></li>
+    <li><a href="#mapa">El mapa general</a></li>
+    <li><a href="#local">Cómo vive en tu PC</a></li>
+    <li><a href="#capas">Las cuatro capas</a></li>
+    <li><a href="#peticion">Una petición, paso a paso</a></li>
+    <li><a href="#datos">De dónde salen los datos</a></li>
+    <li><a href="#partes">Cada parte de Aleph</a></li>
+    <li><a href="#bd">La base de datos</a></li>
+    <li><a href="#calidad">Calidad y seguridad</a></li>
+    <li><a href="#construccion">Cómo lo construimos</a></li>
+    <li><a href="#carpetas">Las carpetas</a></li>
+    <li><a href="#glosario">Glosario</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Proyecto Aleph · diciembre 2026</div>
+  <h1>Cómo está hecho Aleph, pieza a pieza</h1>
+  <p class="lead">Una guía para entender toda la aplicación: qué piezas tiene, cómo se hablan entre ellas, de dónde salen los datos, qué hace cada sección por dentro y cómo la construimos entre el 7 y el 18 de diciembre de 2026.</p>
+  <div class="figures">
+    <div><b>~34.000</b><span>líneas de código (21.000 servidor, 13.000 web)</span></div>
+    <div><b>~280</b><span>pruebas automáticas</span></div>
+    <div><b>37</b><span>tablas en la base de datos</span></div>
+    <div><b>128</b><span>direcciones de la API</span></div>
+    <div><b>31</b><span>migraciones de la base de datos</span></div>
+    <div><b>126</b><span>fondos y ETF seguidos</span></div>
+  </div>
+</header>
+
+<section id="resumen">
+  <h2>En una página</h2>
+  <p>Aleph es una <b>aplicación web personal</b> para tu dinero: carteras de inversión, fondos indexados, impuestos españoles, gastos, patrimonio y análisis de mercado. Funciona <b>dentro de tu PC</b>: nada de tus datos sale a internet salvo lo que tú decides (avisos al móvil y copias en OneDrive).</p>
+  <p>Está hecha de cuatro piezas que trabajan juntas:</p>
+  <ol>
+    <li><b>La web</b> (lo que ves): una aplicación React que se abre en su propia ventana de Chrome.</li>
+    <li><b>El servidor</b> (el cerebro): un programa en Python (FastAPI) que calcula todo y responde a la web.</li>
+    <li><b>La base de datos</b> (la memoria): PostgreSQL, donde se guarda cada precio, operación, cuenta anual o alerta.</li>
+    <li><b>La IA local</b> (el ayudante): Ollama con el modelo Qwen3 8B, que lee noticias y explica cosas sin enviar nada fuera.</li>
+  </ol>
+  <p>Alrededor hay <b>tareas automáticas</b> de Windows que la encienden al iniciar sesión, la actualizan cada tarde y hacen copias de seguridad.</p>
+</section>
+
+<section id="mapa">
+  <h2>El mapa general</h2>
+  <p>Todo pasa por el servidor. La web nunca habla directamente con la base de datos ni con internet: le pide las cosas al servidor, y el servidor decide de dónde sacarlas.</p>
+<pre class="mermaid">
+flowchart LR
+  subgraph PC["Tu PC"]
+    WEB["Web de Aleph<br/>(React, en Chrome)"]
+    API["Servidor<br/>(Python + FastAPI)<br/>localhost:8000"]
+    DB[("PostgreSQL<br/>la memoria")]
+    IA["Ollama<br/>IA local"]
+    TAREAS["Tareas de Windows<br/>arranque · actualización diaria · copias"]
+    CARPETA["Carpeta vigilada<br/>extractos del banco"]
+  end
+  subgraph Internet["Fuentes gratuitas"]
+    Y["Yahoo Finance<br/>precios, cuentas, fondos"]
+    OF["Fuentes oficiales<br/>BCE · Eurostat · FRED · CNMV · ESEF · OpenFIGI"]
+    GN["Google News"]
+    EB["Enable Banking<br/>(banco, PSD2)"]
+  end
+  MOVIL["Tu móvil<br/>(ntfy)"]
+  NUBE["OneDrive<br/>copias"]
+  WEB -- "peticiones /api/..." --> API
+  API --> DB
+  API --> IA
+  API --> Y
+  API --> OF
+  API --> GN
+  API --> EB
+  CARPETA --> API
+  TAREAS --> API
+  API -- "avisos" --> MOVIL
+  TAREAS -- "copia diaria" --> NUBE
+</pre>
+  <p class="note"><b>Idea clave.</b> Separar la web (pintar) del servidor (calcular) del almacén (guardar) es la arquitectura más habitual en aplicaciones reales. Permite cambiar una pieza sin tocar las otras: por ejemplo, la misma web funciona igual con tu base de datos o con la de la demo pública.</p>
+</section>
+
+<section id="local">
+  <h2>Cómo vive en tu PC</h2>
+  <h3>«localhost» y el puerto 8000</h3>
+  <p><code>localhost</code> significa «este mismo ordenador». Cuando abres <code>http://localhost:8000</code>, Chrome no sale a internet: habla con el servidor de Aleph, que escucha en la «puerta» número 8000 de tu PC. Por eso Aleph solo funciona si ese programa está encendido.</p>
+  <p>El mismo servidor hace dos trabajos: sirve la web ya compilada (los archivos de <span class="path">frontend/dist</span>) y responde a las peticiones de datos en las direcciones que empiezan por <code>/api/</code>.</p>
+
+  <h3>Los scripts que lo encienden</h3>
+  <div class="scroll"><table>
+    <tr><th>Archivo</th><th>Qué hace</th></tr>
+    <tr><td>abrir-aleph.ps1</td><td>El script principal. Enciende PostgreSQL si está apagado, recompila la web si has cambiado su código, arranca el servidor oculto y abre la ventana de Aleph. Con <code>-SinVentana</code> solo lo enciende.</td></tr>
+    <tr><td>abrir-aleph.vbs</td><td>Lanza el anterior sin que se vea ninguna ventana negra. Es lo que ejecuta el acceso directo «Aleph» del escritorio.</td></tr>
+    <tr><td>arrancar-aleph.vbs</td><td>Igual, pero con <code>-SinVentana</code>. Lo ejecuta la tarea «Aleph - arrancar al iniciar sesion» 30 segundos después de entrar en Windows.</td></tr>
+    <tr><td>cerrar-aleph.ps1/.vbs</td><td>Apaga el servidor (el acceso directo «Cerrar Aleph»).</td></tr>
+    <tr><td>actualizar-diario.ps1</td><td>La actualización de cada tarde: precios, cuentas, fondos, economía, noticias con IA, alertas, estrategias, patrimonio, copia de seguridad, Excel y demo. Lo lanza la tarea «Cartera - actualizacion diaria».</td></tr>
+    <tr><td>notificar.ps1</td><td>Muestra una notificación de Windows (la esquina de abajo a la derecha).</td></tr>
+    <tr><td>ollama.ps1</td><td>Enciende la IA local si no está en marcha.</td></tr>
+  </table></div>
+
+  <h3>La aplicación instalable (PWA)</h3>
+  <p>La web incluye un <b>manifiesto</b> (<span class="path">public/manifest.json</span>: nombre, iconos, colores) y un <b>service worker</b> (<span class="path">public/sw.js</span>: un pequeño programa que guarda los archivos de la web para que abra rápido). Con eso, Chrome permite «instalarla»: tiene su ventana, su icono y su entrada en el menú Inicio, como Spotify. Por dentro sigue siendo la misma web hablando con <code>localhost:8000</code>.</p>
+  <p>Si el servidor está apagado, la ventana lo detecta, muestra «Aleph está apagado» y vuelve a intentarlo sola cada pocos segundos.</p>
+</section>
+
+<section id="capas">
+  <h2>Las cuatro capas</h2>
+
+  <h3>1. La web (frontend)</h3>
+  <p>Es lo que se ve y se toca. Está en <span class="path">frontend/src</span>.</p>
+  <ul>
+    <li><b>React 19</b>: una librería para construir la interfaz a base de <i>componentes</i>, piezas reutilizables (una tabla de fondos, una ficha, un gráfico) que se repintan solas cuando cambian sus datos.</li>
+    <li><b>TypeScript</b>: JavaScript con «tipos». Antes de ejecutar, comprueba que cada dato tiene la forma esperada (por ejemplo, que la comisión de un fondo es un número o «vacío»). Atrapa muchos errores antes de que lleguen a la pantalla.</li>
+    <li><b>Vite</b>: la herramienta que compila todo en unos pocos archivos optimizados (<span class="path">frontend/dist</span>). Cada sección se descarga solo al abrirla (<i>lazy loading</i>), así la primera carga pesa menos.</li>
+    <li><b>lightweight-charts</b>: la librería de gráficos financieros (precios, medias móviles, RSI). El mapa del mercado (treemap) y las barras están dibujados a mano.</li>
+    <li><b>Estilo</b>: CSS propio con «tokens» de color (<span class="path">index.css</span>, <span class="path">App.css</span>, <span class="path">themes.css</span>). El color de acento que eliges se calcula y se aplica a toda la app (<span class="path">appearance.ts</span>). Un solo estilo: Moderno, con fondo claro u oscuro.</li>
+    <li><b>Ayuda en todas partes</b>: <span class="path">help.ts</span> contiene las ~80 explicaciones de los «?», la Guía y «Cómo leer esta sección». <span class="path">essentials.ts</span> añade la frase sencilla y si «más es mejor» de cada cifra.</li>
+    <li><b>Menú</b>: <span class="path">menu.ts</span> define las secciones, las pestañas, las que ocultas y el modo experto o sencillo.</li>
+  </ul>
+
+  <h3>2. El servidor (backend)</h3>
+  <p>Hace todos los cálculos y guarda y lee los datos. Está en <span class="path">backend/app</span>.</p>
+  <ul>
+    <li><b>Python 3.12</b>, gestionado con <b>uv</b> (instala las librerías exactas que necesita el proyecto y ejecuta los comandos).</li>
+    <li><b>FastAPI</b>: el marco que convierte funciones de Python en direcciones web. Por ejemplo, la función <code>sheet()</code> de <span class="path">api/funds.py</span> responde a <code>GET /api/funds/31/sheet</code>. Hay 128 direcciones así, repartidas en 28 archivos de <span class="path">app/api</span>.</li>
+    <li><b>Pydantic</b>: comprueba que lo que llega a cada dirección es correcto (un ISIN con su formato, una comisión entre 0 y 5 %…) y responde con un error claro si no.</li>
+    <li><b>Uvicorn</b>: el programa que mantiene el servidor escuchando en el puerto 8000.</li>
+    <li><b>Separación por módulos</b>: cada carpeta es un tema (<span class="path">funds</span>, <span class="path">tax</span>, <span class="path">analysis</span>…). Dentro, los cálculos «puros» (que reciben números y devuelven números, como el FIFO o el foso) están separados de los que leen la base de datos. Así se pueden probar con datos inventados.</li>
+    <li><b>Línea de comandos</b>: <span class="path">cli.py</span> tiene órdenes como <code>update</code>, <code>funds</code>, <code>macro</code>, <code>news es</code>, <code>alerts</code> o <code>backup</code>. Son los pasos de la actualización diaria.</li>
+    <li><b>Bucle en directo</b>: <span class="path">live.py</span>. Mientras Aleph está encendida, cada hora busca noticias de 30 empresas (más las que tienes o sigues), refresca sus datos si hay novedades, lee la CNMV y revisa alertas.</li>
+  </ul>
+
+  <h3>3. La base de datos</h3>
+  <p><b>PostgreSQL 18</b>, instalada «portátil» en <span class="path">C:\Users\Pol\herramientas\pgdata</span>. Guarda la información en tablas, como hojas de Excel muy rápidas y seguras que se relacionan entre sí (una operación «apunta» a su cartera y a su fondo).</p>
+  <ul>
+    <li><b>SQLAlchemy</b> traduce entre Python y SQL: cada tabla es una clase en <span class="path">models.py</span> (por ejemplo, <code>FundProfile</code> o <code>Transaction</code>).</li>
+    <li><b>Alembic</b> lleva las <b>migraciones</b>: cada vez que una tabla cambia (añadir la columna «nombre oficial» a los fondos, por ejemplo) se crea un archivo en <span class="path">migrations/versions</span> que aplica ese cambio sin perder datos. Van 31.</li>
+  </ul>
+
+  <h3>4. La IA local</h3>
+  <p><b>Ollama</b> ejecuta el modelo <b>Qwen3 8B</b> en tu tarjeta gráfica y procesador. Aleph le habla por <code>localhost:11434</code>. Se usa para:</p>
+  <ul>
+    <li>analizar titulares de noticias: si son relevantes y si son buenas o malas para la empresa (en un formato fijo, comprobado para que no invente titulares);</li>
+    <li>el asistente «Preguntar», que puede consultar tus datos con herramientas;</li>
+    <li>«Explícame la diferencia» entre fondos, pasándole solo cifras reales de Aleph;</li>
+    <li>clasificar movimientos del banco que las reglas no saben clasificar.</li>
+  </ul>
+  <p class="note"><b>Por qué local.</b> Es gratis y privado: tus carteras y gastos nunca salen del PC. A cambio, es más lento y menos listo que un modelo en la nube, por eso se le dan siempre los datos ya calculados.</p>
+</section>
+
+<section id="peticion">
+  <h2>Una petición, paso a paso</h2>
+  <p>Ejemplo: abres la <b>Ficha</b> de un fondo en la página de Fondos.</p>
+<pre class="mermaid">
+sequenceDiagram
+  participant T as Tú
+  participant W as Web (React)
+  participant S as Servidor (FastAPI)
+  participant B as PostgreSQL
+  T->>W: pulsas «Ficha»
+  W->>S: GET /api/funds/31/sheet (con tu cookie de sesión)
+  S->>S: comprueba la sesión (¿quién eres?)
+  S->>B: precios, perfil del fondo, valoración de su categoría
+  B-->>S: filas de datos
+  S->>S: calcula rentabilidades, coste real, clase, avisos
+  S-->>W: respuesta JSON con todo
+  W->>T: pinta el panel lateral
+</pre>
+  <p>El intercambio es siempre en <b>JSON</b>, un formato de texto con datos (<code>{"name": "Vanguard Global Stock", "expense_ratio": 0.18}</code>). La web nunca hace cálculos importantes: los hace el servidor, para que haya una única fuente de verdad.</p>
+  <p>Los cálculos pesados (analizar 300 empresas, los experimentos del Laboratorio) se guardan en una <b>caché</b> de memoria unos minutos, para no repetirlos en cada clic.</p>
+</section>
+
+<section id="datos">
+  <h2>De dónde salen los datos</h2>
+  <p>Todo de fuentes gratuitas. Cuando es posible, una fuente oficial comprueba a la no oficial.</p>
+  <div class="scroll"><table>
+    <tr><th>Fuente</th><th>Qué da</th><th>Dónde se usa</th></tr>
+    <tr><td>Yahoo Finance</td><td>Precios diarios, cuentas anuales y trimestrales, perfil de empresas y fondos, comisiones, previsiones de analistas, operaciones de directivos</td><td>Casi todo (librería <code>yfinance</code>)</td></tr>
+    <tr><td>ESEF</td><td>Informes anuales oficiales de empresas europeas (formato XBRL)</td><td>Contraste de datos de empresas</td></tr>
+    <tr><td>CNMV</td><td>Información privilegiada y otra información relevante (RSS)</td><td>Noticias de empresas españolas</td></tr>
+    <tr><td>Google News</td><td>Titulares por empresa (RSS)</td><td>Noticias, que luego lee la IA</td></tr>
+    <tr><td>BCE, Eurostat, FRED</td><td>Tipos, bonos, inflación, paro</td><td>Economía y tipo sin riesgo</td></tr>
+    <tr><td>OpenFIGI (Bloomberg)</td><td>Nombre oficial y cotizaciones de cada ISIN</td><td>Comprobar que cada fondo es el que dice ser</td></tr>
+    <tr><td>ETF de EE. UU. del mismo índice</td><td>PER y dividendo del índice</td><td>¿Barato o caro? de cada categoría de fondo</td></tr>
+    <tr><td>Enable Banking (PSD2)</td><td>Movimientos de tu cuenta bancaria</td><td>Gastos (pendiente de activar)</td></tr>
+    <tr><td>Extractos de MyInvestor</td><td>Tus operaciones y movimientos (Excel/CSV)</td><td>Carteras y gastos (carpeta vigilada)</td></tr>
+  </table></div>
+
+  <h3>La actualización de cada tarde</h3>
+  <p>La tarea programada ejecuta <span class="path">actualizar-diario.ps1</span>. En orden:</p>
+  <ol>
+    <li>Precios de todo lo que sigues (<code>update</code>).</li>
+    <li>Cuentas, valoración y analistas de las empresas españolas y las añadidas por ti (<code>fundamentals</code>); los sábados, también Europa y EE. UU.</li>
+    <li>Informes oficiales ESEF.</li>
+    <li>Fondos: perfiles, comisiones, posiciones, comprobación con OpenFIGI, tipo del BCE y valoración por categoría (<code>funds</code>).</li>
+    <li>Economía (<code>macro</code>), compras de las estrategias (<code>strategies</code>), foto del patrimonio (<code>wealth</code>) y copia de seguridad (<code>backup</code>).</li>
+    <li>Noticias con la IA local y comunicaciones de la CNMV (<code>news es</code>).</li>
+    <li>Alertas (<code>alerts</code>) y, si hay nuevas, notificación de Windows y aviso al móvil.</li>
+    <li>Informe mensual en PDF, movimientos del banco, Excel y copia de los datos de mercado a la demo pública.</li>
+  </ol>
+  <p>Cada paso deja su registro en <span class="path">logs/actualizacion-AAAA-MM-DD.log</span>. Si una fuente falla, el paso sigue con las demás.</p>
+</section>
+
+<section id="partes">
+  <h2>Cada parte de Aleph</h2>
+  <p>Para cada sección: qué hace, cómo lo calcula y dónde está su código. Pulsa para desplegar.</p>
+  <div class="parts">
+
+  <details class="part" open><summary>Carteras <small>portfolio/</small></summary><div>
+    <p>Guarda tus operaciones (compras, ventas, dividendos y traspasos) y calcula, con los precios de cada día:</p>
+    <ul>
+      <li><b>Posiciones</b>: cuántas participaciones tienes, a qué precio medio y cuánto valen hoy (<span class="path">portfolio/calc.py</span>).</li>
+      <li><b>TWR</b> (rentabilidad ponderada por tiempo): cuánto ha rendido tu dinero sin que influyan las fechas de tus aportaciones. Es la que publican los fondos.</li>
+      <li><b>XIRR</b> (TIR): tu rentabilidad personal, teniendo en cuenta cuándo metiste cada euro. Se resuelve con el método de Newton.</li>
+      <li><b>Riesgo</b>: la volatilidad de la cartera, combinando la de cada fondo y cómo se mueven juntos (correlaciones), y la clase de riesgo de 1 a 7 (<span class="path">risk.py</span>).</li>
+      <li><b>Rayos X</b>: suma lo que hay dentro de cada fondo (sus 10 mayores empresas, sectores y zonas aproximadas) y mide cuánto se pisan tus fondos (<span class="path">funds/xray.py</span>).</li>
+      <li><b>Importación</b>: lee extractos de MyInvestor (<span class="path">importers/</span>) y no repite operaciones gracias a una «huella» de cada una.</li>
+    </ul>
+  </div></details>
+
+  <details class="part"><summary>Impuestos <small>tax/</small></summary><div>
+    <p>Calcula lo que declaras en la renta por tus inversiones, con las reglas españolas:</p>
+    <ul>
+      <li><b>FIFO</b> (<span class="path">tax/fifo.py</span>): al vender, se consideran vendidas primero las participaciones más antiguas. Así se calcula la ganancia o pérdida de cada venta.</li>
+      <li><b>Traspasos</b> entre fondos: no tributan. El coste y la fecha de compra pasan al fondo nuevo.</li>
+      <li><b>Regla de los dos meses</b>: si vendes con pérdidas y recompras lo mismo dentro de los dos meses anteriores o posteriores, esa pérdida no se puede usar todavía.</li>
+      <li><b>Compensación y arrastre</b> (<span class="path">tax/irpf.py</span>): las pérdidas restan de las ganancias, hasta un 25 % entre rendimientos y ganancias, y lo que sobra se arrastra 4 años. Tramos del ahorro del 19 % al 30 %.</li>
+      <li><b>PDF para la renta</b> (<span class="path">tax/pdf.py</span>) y vista por meses.</li>
+    </ul>
+  </div></details>
+
+  <details class="part"><summary>Gastos y banco <small>expenses/ · bank/</small></summary><div>
+    <ul>
+      <li>Los movimientos llegan de dos formas: dejando el extracto en la <b>carpeta vigilada</b> o desde el banco por <b>PSD2</b> con Enable Banking (<span class="path">bank/enable.py</span>). PSD2 es la ley europea que obliga a los bancos a dejar leer tus cuentas, con tu permiso y solo para leer.</li>
+      <li>Cada movimiento se clasifica en una categoría: primero tus reglas, luego palabras clave y, si no, la IA local (<span class="path">expenses/classify.py</span>).</li>
+      <li>Resumen del mes, media de gastos y capacidad de ahorro (<span class="path">expenses/stats.py</span>).</li>
+      <li>La vuelta desde la web del banco pasa por una página puente en GitHub Pages (el banco exige una dirección https), que te devuelve a <code>localhost</code>.</li>
+    </ul>
+  </div></details>
+
+  <details class="part"><summary>Patrimonio y objetivos <small>wealth.py · planning/</small></summary><div>
+    <ul>
+      <li><b>Patrimonio</b>: tus carteras reales más lo que apuntas a mano (cuentas, casa, deudas). Se guarda una foto cada día para ver la evolución, y calcula cuántos meses de gastos cubre tu liquidez.</li>
+      <li><b>Objetivos</b>: «quiero X € en tal fecha»; calcula la aportación mensual necesaria y si vas bien (<span class="path">planning/goals.py</span>).</li>
+      <li><b>Reparto objetivo y rebalanceo</b>: cómo repartir cada aportación para acercarte a tu reparto sin vender (<span class="path">planning/rebalance.py</span>).</li>
+      <li><b>Simulador de Montecarlo</b> (<span class="path">planning/simulate.py</span>): genera miles de futuros posibles combinando al azar meses reales del pasado, y da un rango de resultados en lugar de una sola cifra.</li>
+      <li><b>Carteras modelo</b>: qué tendrías si cada aportación tuya hubiera ido a una cartera de referencia.</li>
+    </ul>
+  </div></details>
+
+  <details class="part" open><summary>Fondos y ETFs <small>funds/</small></summary><div>
+    <ul>
+      <li><b>Catálogo</b> (<span class="path">funds/catalog.py</span>): 126 fondos y ETF en 43 categorías. Cada uno lleva su ISIN, su categoría y palabras clave. Si Yahoo devuelve otro nombre, se descarta.</li>
+      <li><b>Comprobación con OpenFIGI</b> (<span class="path">funds/openfigi.py</span>): en un ETF, su cotización tiene que ser de su ISIN; en un fondo, su nombre tiene que coincidir con el oficial, aunque venga abreviado. Detectó un error real (el ETF de bonos globales usaba otra clase).</li>
+      <li><b>Métricas</b> (<span class="path">funds/metrics.py</span>): rentabilidad a 1, 3 y 5 años, volatilidad, Sharpe, peor caída y su recuperación, y años naturales.</li>
+      <li><b>Coste real</b>: lo que el fondo se queda por detrás de un ETF del mismo índice, más la comisión de ese ETF. Solo se calcula si copian exactamente el mismo índice; si no, se usa la comisión (TER).</li>
+      <li><b>¿Barato o caro?</b> (<span class="path">funds/valuation.py</span>): el PER del índice que copia, frente a lo normal en ese mercado y frente al bono a 10 años. Se guarda cada día.</li>
+      <li><b>Ficha</b>: en qué invierte, para quién encaja, clase (acumulación o reparto, cubierta o no), si es traspasable, posiciones y sectores (<span class="path">funds/info.py</span>, <span class="path">service.py</span>).</li>
+      <li><b>Constructor de cartera</b>: 5 perfiles de riesgo, con el fondo traspasable más barato de cada parte; se guarda como reparto objetivo.</li>
+      <li><b>Carteras de fondos en directo</b> (<span class="path">fund_portfolios.py</span>): Mundo, 80/20, 60/40, 40/60 y Todo en uno, simuladas desde 2019 y seguidas desde el 17-dic-2026.</li>
+      <li><b>Explícame la diferencia</b> (<span class="path">funds/explain.py</span>): la IA local compara 2-4 fondos con sus cifras reales.</li>
+    </ul>
+  </div></details>
+
+  <details class="part"><summary>Empresas (análisis) <small>analysis/</small></summary><div>
+    <p>Para unas 330 empresas (España, Euro Stoxx 50, las mayores de EE. UU. y las que añades tú):</p>
+    <ul>
+      <li><b>Métricas</b> (<span class="path">analysis/metrics.py</span>): márgenes, ROE, ROIC, deuda, PER, EV/EBITDA, rentabilidad por dividendo… calculadas con las cuentas y el precio.</li>
+      <li><b>Puntuaciones clásicas</b>: Piotroski (9 señales de salud), Altman Z (riesgo de quiebra) y Beneish (posible maquillaje contable).</li>
+      <li><b>Fiabilidad</b> (<span class="path">analysis/reliability.py</span>): comprueba que las cuentas cuadran y las contrasta con el informe oficial ESEF.</li>
+      <li><b>Factores</b> (<span class="path">analysis/factors.py</span>): valor, calidad, crecimiento, solvencia, momento, estabilidad y revisiones de analistas, como percentil frente al resto.</li>
+      <li><b>Conclusiones</b> (<span class="path">analysis/insights.py</span>): valor justo (mediana de varios modelos), salud de 1 a 5, el «copo de nieve» y frases de puntos fuertes y débiles.</li>
+      <li><b>Prueba de la tesis</b> (<span class="path">analysis/thesis.py</span>): diez preguntas para ver si los números respaldan que una empresa «es buena». Para bancos hay métricas propias (<span class="path">analysis/banks.py</span>).</li>
+      <li><b>Foso económico</b> (<span class="path">analysis/moat.py</span>): rentabilidad sobre el capital alta y constante durante años.</li>
+      <li><b>Tu escenario</b> (<span class="path">analysis/scenario.py</span>): tus supuestos de ventas, margen y PER llevan a un precio y una rentabilidad.</li>
+      <li>Además: previsiones de analistas, últimos trimestres, directivos, indicadores técnicos, filtros guardados y añadir cualquier empresa del mundo.</li>
+    </ul>
+  </div></details>
+
+  <details class="part"><summary>Explorar: rankings, mapa y noticias <small>rankings.py · news/</small></summary><div>
+    <ul>
+      <li><b>Rankings</b>: todas las inversiones con las mismas cifras de precio, ordenadas según el perfil que elijas.</li>
+      <li><b>Mapa</b>: un treemap (rectángulos proporcionales a lo que vale cada empresa) agrupado por sectores y coloreado por lo que ha subido o bajado (<span class="path">frontend/src/treemap.ts</span>).</li>
+      <li><b>Noticias</b> (<span class="path">news/</span>): titulares de Google News y de la CNMV, analizados por la IA local.</li>
+    </ul>
+  </div></details>
+
+  <details class="part"><summary>Economía <small>macro/</small></summary><div>
+    <p>18 series: tipos del BCE y de la Fed, bonos a 10 años, inflación, paro, índices, euro/dólar, petróleo, oro y VIX. Se descargan de las fuentes oficiales (<span class="path">macro/sources.py</span>) y se leen en frases con reglas sencillas, por ejemplo «¿tu dinero parado pierde frente a la inflación?» (<span class="path">macro/service.py</span>).</p>
+  </div></details>
+
+  <details class="part"><summary>Alertas, entrenador y avisos al móvil <small>alerts/ · notify.py</small></summary><div>
+    <ul>
+      <li><b>Reglas</b> (<span class="path">alerts/rules.py</span>): funciones puras que, con los datos, proponen avisos. Por ejemplo: caída fuerte, señales de peligro, compras de directivos, cambios de previsiones, empresas que entran en un filtro, cartera desviada de tu reparto, «toca aportar», calma en las caídas de la bolsa o Laboratorio listo.</li>
+      <li>Cada aviso lleva una <b>clave</b> que impide repetirlo (por ejemplo, <code>rebalanceo:3:2026-12</code>, una vez al mes).</li>
+      <li><b>Avisos al móvil</b> (<span class="path">notify.py</span>) con <b>ntfy</b>: Aleph publica en un «canal» de nombre secreto y el móvil, suscrito a él, recibe la notificación. No viajan importes.</li>
+    </ul>
+  </div></details>
+
+  <details class="part"><summary>Laboratorio y estrategias <small>lab/ · strategies.py</small></summary><div>
+    <ul>
+      <li><b>Laboratorio</b> (<span class="path">lab/</span>): 9 experimentos con datos reales y sin trampas. Por ejemplo: si comprar tras una caída funciona, aportar de golpe o poco a poco, o si las puntuaciones aciertan. Cada fecha se calcula solo con lo que se sabía ese día.</li>
+      <li>Medidas estadísticas: el <b>IC</b> (correlación entre la puntuación y la rentabilidad posterior), el estadístico t, el bootstrap y la comparación con el azar.</li>
+      <li>Gracias a él se quitaron las estrellas: no acertaban.</li>
+      <li><b>Estrategias en directo</b>: 5 reglas para elegir acciones que «compran» cada mes y se comparan con la media.</li>
+    </ul>
+  </div></details>
+
+  <details class="part"><summary>Asistente, Excel e informes <small>assistant/ · exports/ · reports/</small></summary><div>
+    <ul>
+      <li><b>Asistente «Preguntar»</b>: la IA local con <i>herramientas</i>. Puede pedir al servidor tus posiciones, un fondo o una empresa antes de contestar (<span class="path">assistant/tools.py</span>).</li>
+      <li><b>Excel</b> (<span class="path">exports/</span>): un libro con carteras, operaciones, fondos y empresas, actualizado cada día.</li>
+      <li><b>Informe mensual en PDF</b> (<span class="path">reports/monthly.py</span>).</li>
+    </ul>
+  </div></details>
+
+  <details class="part"><summary>Usuarios, sesión y ajustes <small>auth.py · api/auth.py</small></summary><div>
+    <ul>
+      <li>Entrada con correo y contraseña (se guarda solo su huella con <b>scrypt</b>, nunca la contraseña), con Google o como invitado (datos aparte).</li>
+      <li>La sesión es una <b>cookie</b> que dura 30 días.</li>
+      <li>Los ajustes de apariencia, menú y modo se guardan en tu navegador (<code>localStorage</code>). Los avisos al móvil, en tu usuario.</li>
+      <li>Un contador privado registra qué secciones abres (<code>/api/usage</code>), para decidir qué sobra.</li>
+    </ul>
+  </div></details>
+  </div>
+</section>
+
+<section id="bd">
+  <h2>La base de datos</h2>
+  <p>Las 37 tablas, agrupadas por tema. Cada una es una clase en <span class="path">backend/app/models.py</span>.</p>
+  <div class="scroll"><table>
+    <tr><th>Tema</th><th>Tablas</th></tr>
+    <tr><td>Usuarios</td><td><code>users</code> · <code>auth_sessions</code> · <code>page_visits</code></td></tr>
+    <tr><td>Inversiones</td><td><code>instruments</code> (cada fondo, ETF, acción o índice) · <code>prices</code> · <code>price_ingestions</code> · <code>portfolios</code> · <code>transactions</code> · <code>target_allocations</code> · <code>watchlist</code></td></tr>
+    <tr><td>Fondos</td><td><code>fund_profiles</code> · <code>category_valuations</code> · <code>strategy_rebalances</code> (estrategias y carteras de fondos)</td></tr>
+    <tr><td>Empresas</td><td><code>universe_members</code> · <code>company_profiles</code> · <code>financial_items</code> (cada partida de cada año) · <code>market_snapshots</code> · <code>analyst_estimates</code> · <code>insider_trades</code> · <code>esef_filings</code> · <code>scenarios</code> · <code>saved_screens</code></td></tr>
+    <tr><td>Mercado y economía</td><td><code>fx_rates</code> · <code>macro_rates</code> · <code>macro_observations</code> · <code>news_items</code> · <code>news_analysis</code></td></tr>
+    <tr><td>Tu dinero</td><td><code>cash_movements</code> · <code>expense_categories</code> · <code>category_rules</code> · <code>bank_connections</code> · <code>imported_files</code> · <code>savings_goals</code> · <code>prior_losses</code> · <code>wealth_items</code> · <code>wealth_snapshots</code></td></tr>
+    <tr><td>Avisos</td><td><code>alerts</code></td></tr>
+  </table></div>
+<pre class="mermaid">
+erDiagram
+  USERS ||--o{ PORTFOLIOS : tiene
+  PORTFOLIOS ||--o{ TRANSACTIONS : contiene
+  INSTRUMENTS ||--o{ TRANSACTIONS : "se compra en"
+  INSTRUMENTS ||--o{ PRICES : "cotiza a"
+  INSTRUMENTS ||--o| FUND_PROFILES : "si es fondo"
+  INSTRUMENTS ||--o| COMPANY_PROFILES : "si es empresa"
+  INSTRUMENTS ||--o{ FINANCIAL_ITEMS : "sus cuentas"
+  PORTFOLIOS ||--o{ TARGET_ALLOCATIONS : "reparto objetivo"
+  USERS ||--o{ ALERTS : recibe
+  USERS ||--o{ CASH_MOVEMENTS : gasta
+</pre>
+  <p class="note"><b>Copias de seguridad.</b> Cada día, <code>pg_dump</code> guarda toda la base de datos comprimida (~27 MB) en <span class="path">Documentos\Aleph\copias</span> y en <span class="path">OneDrive\Aleph\copias</span>, y se conservan las 14 últimas. Para recuperar una: <code>pg_restore --clean -d cartera -U cartera aleph-AAAA-MM-DD.dump</code>.</p>
+</section>
+
+<section id="calidad">
+  <h2>Calidad y seguridad</h2>
+  <h3>Pruebas automáticas</h3>
+  <p>Unas 280 pruebas en <span class="path">backend/tests</span>, escritas con <b>pytest</b>. Cada una prepara datos inventados, ejecuta una parte del código y comprueba el resultado. Por ejemplo: «si compras 10 a 100 € y vendes 5, el FIFO da esta ganancia» o «si Yahoo da un PER de 300, se descarta». Usan una base de datos aparte (<code>cartera_test</code>) que se vacía entre prueba y prueba.</p>
+  <h3>El guardián antes de cada cambio</h3>
+  <p>Un <b>hook de pre-commit</b> (<span class="path">scripts/hooks/pre-commit</span>) se ejecuta antes de guardar cada cambio en git, y lo bloquea si algo falla:</p>
+  <ol>
+    <li><b>ruff</b>: estilo y errores típicos de Python (líneas de 100 caracteres como máximo, importaciones ordenadas…).</li>
+    <li><b>pytest</b>: todas las pruebas.</li>
+    <li><b>tsc</b>: los tipos de TypeScript de la web.</li>
+    <li><b>oxlint</b>: errores típicos de React.</li>
+  </ol>
+  <p>Además, <b>GitHub Actions</b> (<span class="path">.github/workflows/ci.yml</span>) repite las pruebas en la nube cada vez que se sube un cambio.</p>
+  <h3>Privacidad y seguridad</h3>
+  <ul>
+    <li>Tus datos solo están en tu PC y en tus copias de OneDrive.</li>
+    <li>Las claves (base de datos, Enable Banking, Google) están en <span class="path">.env</span>, que nunca se sube a GitHub. La clave privada del banco está fuera del proyecto.</li>
+    <li>El servidor solo escucha en <code>127.0.0.1</code>: nadie de fuera de tu PC puede conectarse.</li>
+    <li>Todas las direcciones de datos exigen sesión, salvo el inicio de sesión y la comprobación de estado.</li>
+  </ul>
+  <h3>La demo pública</h3>
+  <p>Hay una copia pública en <b>Render</b> (aleph-demo.onrender.com) con datos inventados y una base de datos aparte en <b>Neon</b>. Se construye con el <span class="path">Dockerfile</span>: compila la web y empaqueta el servidor en un contenedor. Como Yahoo bloquea los servidores en la nube, los datos de mercado se copian cada día desde tu PC (<span class="path">sync_demo.py</span>). Nunca tus carteras ni tus gastos.</p>
+</section>
+
+<section id="construccion">
+  <h2>Cómo lo construimos</h2>
+  <p>Aleph se ha construido en conversación con Claude Code: tú decides qué quieres y yo escribo el código, lo pruebo y te lo enseño. La forma de trabajar ha sido siempre la misma:</p>
+  <ol>
+    <li><b>Entender</b> qué pides y mirar el código que ya existe.</li>
+    <li><b>Comprobar los datos antes de construir</b>: por ejemplo, ver qué devuelve de verdad Yahoo o OpenFIGI antes de fiarse.</li>
+    <li><b>Escribir el cambio</b> en piezas pequeñas: el cálculo, después su dirección de la API, después la pantalla.</li>
+    <li><b>Escribir sus pruebas</b> y pasar todas las del proyecto.</li>
+    <li><b>Verlo funcionar</b> en el navegador con datos reales.</li>
+    <li><b>Guardarlo</b> en git con un mensaje claro y subirlo a GitHub. Llevamos más de 100 cambios guardados.</li>
+    <li><b>Anotarlo</b> en tus notas de Obsidian.</li>
+  </ol>
+
+  <h3>Cronología</h3>
+  <ol class="timeline">
+    <li><time>7–9 dic</time><div>Base: carteras, precios, impuestos españoles (FIFO, traspasos, dos meses), fondos con su coste real, análisis de empresas con métricas y puntuaciones, contraste con ESEF, noticias con IA local, alertas, Excel, informe PDF, gastos e importación de extractos.</div></li>
+    <li><time>9–11 dic</time><div>Laboratorio de experimentos, simulador de Montecarlo, objetivos, carteras modelo, demo pública (Docker, Render, Neon), conexión con el banco (Enable Banking) y aplicación instalable.</div></li>
+    <li><time>12 dic</time><div>Estilos y apariencia, ayuda «?» en todas partes y Guía, rankings y comparador, Prueba de la tesis, métricas de bancos. Fases 1 y 2 frente a la competencia: previsiones de analistas, trimestres, CNMV, cualquier empresa, directivos, foso, panel de economía, rayos X, escenarios y estrategias.</div></li>
+    <li><time>12–13 dic</time><div>Fase 3: indicadores técnicos, mapa de calor, filtros guardados, avisos al móvil y patrimonio total. Arreglo del arranque tras reiniciar.</div></li>
+    <li><time>16 dic</time><div>Aplicación instalada con su ventana, menú agrupado con pestañas, Inicio «¿cómo voy?», ilustraciones, revisión a fondo, copias de seguridad y arranque automático.</div></li>
+    <li><time>17 dic</time><div>Giro hacia los fondos: de 24 a 126 fondos y ETF, el más barato de cada categoría, ficha con «¿barato o caro?», constructor de cartera, IA comparando fondos, OpenFIGI, modo experto y sencillo, entrenador mensual y carteras de fondos en directo. Se quitaron las estrellas, el calendario y la pestaña de precios.</div></li>
+  </ol>
+
+  <h3>Decisiones que marcaron el proyecto</h3>
+  <ul>
+    <li><b>Todo gratis y privado</b>: solo fuentes gratuitas e IA local.</li>
+    <li><b>Medir antes de creer</b>: el Laboratorio comprueba con datos si una puntuación funciona. Lo que no funciona se dice o se quita (el valor justo no acierta; las estrellas se quitaron; la Prueba de la tesis sí sirve para evitar empresas débiles).</li>
+    <li><b>Desconfiar de los datos</b>: comprobaciones internas, contraste con ESEF, palabras clave del catálogo, OpenFIGI y descartar valores absurdos.</li>
+    <li><b>Fondos primero</b>: la indexación barata es lo que mejor funciona para la mayoría, y la aplicación se ordenó a su alrededor.</li>
+    <li><b>Explicarlo todo en sencillo</b>, pero sin enseñar más de lo necesario (modo sencillo, fichas, ayudas plegadas).</li>
+  </ul>
+
+  <h3>Lecciones aprendidas</h3>
+  <ul>
+    <li>Una fuente de datos gratuita puede equivocarse en silencio (PER invertidos, ISIN confundidos): siempre hace falta una segunda comprobación.</li>
+    <li>Cuantas más funciones, más difícil de entender. Quitar también es mejorar.</li>
+    <li>Una aplicación sin tus datos reales no se puede juzgar: el siguiente paso es usarla con tu cartera de verdad.</li>
+  </ul>
+</section>
+
+<section id="carpetas">
+  <h2>Las carpetas</h2>
+<pre class="tree">cartera/
+├── backend/                    El servidor (Python)
+│   ├── app/
+│   │   ├── main.py             Arranca FastAPI y registra todas las direcciones
+│   │   ├── config.py           Ajustes (lee el .env)
+│   │   ├── models.py           Las 37 tablas
+│   │   ├── db.py               Conexión con PostgreSQL
+│   │   ├── cli.py              Órdenes de la actualización diaria
+│   │   ├── live.py             Bucle horario mientras Aleph está abierta
+│   │   ├── api/                Las 128 direcciones (una por tema)
+│   │   ├── portfolio/          Posiciones, TWR, XIRR
+│   │   ├── tax/                FIFO, IRPF, PDF de la renta
+│   │   ├── funds/              Catálogo, métricas, ficha, valoración, OpenFIGI, rayos X
+│   │   ├── analysis/           Empresas: métricas, tesis, foso, factores, escenarios
+│   │   ├── fundamentals/       Descarga de cuentas, analistas, directivos, ESEF
+│   │   ├── market_data/        Precios y tipos de cambio
+│   │   ├── macro/              Economía (BCE, Eurostat, FRED)
+│   │   ├── news/               Noticias, CNMV e IA (Ollama)
+│   │   ├── alerts/             Reglas de alerta y entrenador
+│   │   ├── planning/           Objetivos, rebalanceo, Montecarlo, carteras modelo
+│   │   ├── expenses/ bank/     Gastos y banco (PSD2)
+│   │   ├── importers/          Lectura de extractos
+│   │   ├── lab/                Experimentos del Laboratorio
+│   │   ├── assistant/          El asistente con herramientas
+│   │   └── exports/ reports/   Excel e informe mensual
+│   ├── migrations/             Las 31 migraciones de Alembic
+│   └── tests/                  Las pruebas automáticas
+├── frontend/                   La web (React + TypeScript)
+│   ├── src/
+│   │   ├── App.tsx             Menú, rutas y estructura general
+│   │   ├── menu.ts             Secciones, pestañas, modo experto o sencillo
+│   │   ├── pages/              Una página por sección
+│   │   ├── components/         Piezas reutilizables (ficha, gráficos, ajustes…)
+│   │   ├── help.ts             Todas las explicaciones de los «?»
+│   │   └── *.css               Estilo y colores
+│   └── public/                 Iconos, manifiesto y service worker
+├── scripts/                    Abrir, cerrar, actualizar, notificar, pre-commit
+├── docs/                       Página puente del banco y esta guía
+├── Dockerfile · render.yaml    La demo pública
+└── logs/                       Registros (no se suben a GitHub)</pre>
+</section>
+
+<section id="glosario">
+  <h2>Glosario</h2>
+  <h3>Técnico</h3>
+  <dl class="glossary">
+    <dt>Frontend / backend</dt><dd>La parte que ves (la web) y la que calcula y guarda (el servidor).</dd>
+    <dt>API</dt><dd>El «menú» de peticiones que el servidor acepta. Cada una es una dirección, como <code>/api/funds</code>.</dd>
+    <dt>Endpoint</dt><dd>Una de esas direcciones concretas, con su método: GET para leer, POST para crear, PUT para cambiar, DELETE para borrar.</dd>
+    <dt>JSON</dt><dd>Formato de texto con datos que usan la web y el servidor para hablarse.</dd>
+    <dt>localhost · puerto</dt><dd>«Este ordenador» y la «puerta» por la que escucha un programa (8000 Aleph, 5432 PostgreSQL, 11434 Ollama).</dd>
+    <dt>Base de datos · tabla · SQL</dt><dd>Almacén ordenado en tablas relacionadas, y el lenguaje para consultarlas.</dd>
+    <dt>ORM (SQLAlchemy)</dt><dd>Traductor que permite usar las tablas como objetos de Python.</dd>
+    <dt>Migración (Alembic)</dt><dd>Un cambio en la forma de las tablas, aplicado paso a paso y sin perder datos.</dd>
+    <dt>Componente (React)</dt><dd>Pieza de interfaz reutilizable que se repinta sola cuando cambian sus datos.</dd>
+    <dt>Tipos (TypeScript)</dt><dd>Descripción de la forma de cada dato, que se comprueba antes de ejecutar.</dd>
+    <dt>Compilar (Vite)</dt><dd>Convertir el código de la web en archivos optimizados que entiende el navegador.</dd>
+    <dt>Caché</dt><dd>Guardar un resultado un rato para no recalcularlo.</dd>
+    <dt>Cookie de sesión</dt><dd>Un identificador que el navegador guarda y envía en cada petición para que el servidor sepa quién eres.</dd>
+    <dt>Hash (scrypt)</dt><dd>«Huella» de una contraseña: permite comprobarla sin guardarla.</dd>
+    <dt>PWA · service worker</dt><dd>Una web que se puede instalar como aplicación, y el pequeño programa que guarda sus archivos.</dd>
+    <dt>git · commit · GitHub</dt><dd>Historial de cambios del código, cada cambio guardado, y la copia en internet.</dd>
+    <dt>Test · hook · CI</dt><dd>Prueba automática, guardián que se ejecuta antes de cada commit y la repetición de las pruebas en la nube.</dd>
+    <dt>Docker · contenedor</dt><dd>Empaquetar la aplicación con todo lo que necesita para que funcione igual en cualquier servidor.</dd>
+    <dt>RSS</dt><dd>Formato estándar de listas de noticias (Google News, CNMV).</dd>
+    <dt>LLM (Ollama, Qwen3)</dt><dd>Modelo de lenguaje: una IA que lee y escribe texto. Aquí se ejecuta en tu PC.</dd>
+    <dt>PSD2</dt><dd>Ley europea que permite a aplicaciones autorizadas leer tus cuentas bancarias, con tu permiso.</dd>
+    <dt>OpenFIGI · ESEF · XBRL</dt><dd>Identificadores oficiales de valores (Bloomberg), y el formato oficial europeo de los informes anuales.</dd>
+    <dt>ntfy</dt><dd>Servicio gratuito de notificaciones al móvil por «canales» con nombre secreto.</dd>
+  </dl>
+  <h3>Financiero</h3>
+  <dl class="glossary">
+    <dt>ISIN</dt><dd>Código de 12 caracteres que identifica cada fondo, ETF o acción (p. ej. IE00B4L5Y983).</dd>
+    <dt>Fondo indexado · ETF</dt><dd>Los dos copian un índice. El fondo se traspasa sin impuestos en España; el ETF se compra en bolsa.</dd>
+    <dt>TER · coste real</dt><dd>La comisión anual del folleto, y lo que de verdad te cuesta: lo que el fondo se queda por detrás de su índice.</dd>
+    <dt>Acumulación · reparto</dt><dd>Reinvierte los dividendos (sin impuestos hasta vender) o los paga (tributan cada año).</dd>
+    <dt>Cubierto a euros</dt><dd>Neutraliza el efecto del dólar, con un pequeño coste.</dd>
+    <dt>Volatilidad · peor caída</dt><dd>Cuánto se mueve el precio (riesgo), y lo máximo que cayó desde un máximo.</dd>
+    <dt>Sharpe</dt><dd>Rentabilidad extra por cada unidad de riesgo.</dd>
+    <dt>TWR · XIRR</dt><dd>Rentabilidad del producto, y tu rentabilidad personal según cuándo aportaste.</dd>
+    <dt>FIFO</dt><dd>Al vender, salen primero las participaciones más antiguas (regla fiscal española).</dd>
+    <dt>Rebalancear</dt><dd>Volver a tu reparto objetivo, mejor con las aportaciones que vendiendo.</dd>
+    <dt>PER</dt><dd>Precio entre beneficio: cuántos años de beneficios pagas al comprar.</dd>
+    <dt>ROE · ROIC</dt><dd>Lo que gana una empresa sobre su patrimonio, y sobre todo el capital que usa.</dd>
+    <dt>Foso económico</dt><dd>Una ventaja duradera frente a la competencia, que se ve en un ROIC alto año tras año.</dd>
+    <dt>Piotroski · Altman · Beneish</dt><dd>Puntuaciones clásicas de salud, riesgo de quiebra y posible maquillaje contable.</dd>
+    <dt>Valor justo</dt><dd>Estimación de lo que «debería» valer una acción según varios modelos (en el Laboratorio no acertó).</dd>
+    <dt>IC (coeficiente de información)</dt><dd>Correlación entre una puntuación y la rentabilidad que vino después. De 0,05 en adelante ya es útil.</dd>
+    <dt>Montecarlo</dt><dd>Simular miles de futuros posibles para ver un rango de resultados.</dd>
+  </dl>
+</section>
+</main>
+</div>
